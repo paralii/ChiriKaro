@@ -9,15 +9,18 @@ import type { IGetPublicDoctorProfileUseCase } from "@application/interfaces/use
 
 function parseQueryString(value: unknown, field: string): string | undefined {
   if (value === undefined) return undefined;
-  if (typeof value !== "string") throw new ValidationError(`${field} must be a single string`);
+  if (typeof value !== "string")
+    throw new ValidationError(`${field} must be a single string`);
   return value;
 }
 
 function parseInteger(value: unknown, fallback: number, field: string): number {
   if (value === undefined) return fallback;
-  if (typeof value !== "string" || !/^\d+$/.test(value)) throw new ValidationError(`${field} must be a positive integer`);
+  if (typeof value !== "string" || !/^\d+$/.test(value))
+    throw new ValidationError(`${field} must be a positive integer`);
   const parsed = Number(value);
-  if (!Number.isSafeInteger(parsed)) throw new ValidationError(`${field} must be a positive integer`);
+  if (!Number.isSafeInteger(parsed))
+    throw new ValidationError(`${field} must be a positive integer`);
   return parsed;
 }
 
@@ -29,11 +32,18 @@ export class PublicDirectoryController {
     private readonly _doctorProfileUseCase: IGetPublicDoctorProfileUseCase,
   ) {}
 
-  search = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  search = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const query = parseQueryString(req.query.q, "q");
       const city = parseQueryString(req.query.city, "city");
-      const specialization = parseQueryString(req.query.specialization, "specialization");
+      const specialization = parseQueryString(
+        req.query.specialization,
+        "specialization",
+      );
       const result = await this._searchUseCase.execute({
         ...(query !== undefined ? { query } : {}),
         ...(city !== undefined ? { city } : {}),
@@ -41,42 +51,69 @@ export class PublicDirectoryController {
         page: parseInteger(req.query.page, 1, "page"),
         limit: parseInteger(req.query.limit, 12, "limit"),
       });
-      ApiResponse.paginated(res, MESSAGES.response.directoryResultsRetrieved, result.items, {
-        page: result.page,
-        limit: result.limit,
-        totalItems: result.totalItems,
-        totalPages: result.totalPages,
-      });
-    } catch (error) { next(error); }
+      ApiResponse.paginated(
+        res,
+        MESSAGES.response.directoryResultsRetrieved,
+        result.items,
+        {
+          page: result.page,
+          limit: result.limit,
+          totalItems: result.totalItems,
+          totalPages: result.totalPages,
+        },
+      );
+    } catch (error) {
+      next(error);
+    }
   };
 
-  clinicProfile = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  clinicProfile = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const listingId = req.params.listingId;
-      if (typeof listingId !== "string") throw new ValidationError("Directory listing is required");
+      if (typeof listingId !== "string")
+        throw new ValidationError("Directory listing is required");
       const result = await this._clinicProfileUseCase.execute(listingId);
       ApiResponse.success(res, "Clinic profile retrieved", result);
-    } catch (error) { next(error); }
+    } catch (error) {
+      next(error);
+    }
   };
 
-  doctorProfile = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  doctorProfile = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const listingId = req.params.listingId;
-      if (typeof listingId !== "string") throw new ValidationError("Directory listing is required");
+      if (typeof listingId !== "string")
+        throw new ValidationError("Directory listing is required");
       const result = await this._doctorProfileUseCase.execute(listingId);
       ApiResponse.success(res, "Doctor profile retrieved", result);
-    } catch (error) { next(error); }
+    } catch (error) {
+      next(error);
+    }
   };
 
-  availability = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  availability = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const listingId = req.params.listingId;
-      if (typeof listingId !== "string") throw new ValidationError("Directory listing is required");
+      if (typeof listingId !== "string")
+        throw new ValidationError("Directory listing is required");
       const date = parseQueryString(req.query.date, "date");
       if (!date) throw new ValidationError("date is required");
       const result = await this._availabilityUseCase.execute(listingId, date);
       ApiResponse.success(res, MESSAGES.response.availabilityRetrieved, result);
-    } catch (error) { next(error); }
+    } catch (error) {
+      next(error);
+    }
   };
 }
-

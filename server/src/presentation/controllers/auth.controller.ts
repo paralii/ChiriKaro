@@ -128,10 +128,7 @@ export class AuthController {
     try {
       await this._forgotPasswordUseCase.execute(req.body);
 
-      ApiResponse.success(
-        res,
-        MESSAGES.response.passwordResetInstructionsSent,
-      );
+      ApiResponse.success(res, MESSAGES.response.passwordResetInstructionsSent);
     } catch (error) {
       next(error);
     }
@@ -241,4 +238,3 @@ export class AuthController {
     }
   };
 }
-

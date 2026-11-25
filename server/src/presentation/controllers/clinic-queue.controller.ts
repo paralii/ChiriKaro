@@ -19,61 +19,147 @@ export class ClinicQueueController {
     private readonly listCheckInAppointments: ListCheckInAppointmentsUseCase,
   ) {}
 
-  createWalkIn = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  createWalkIn = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
-      if (!req.user?.clinicId) throw new BadRequestError(MESSAGES.request.authenticatedClinicScopeMissing);
+      if (!req.user?.clinicId)
+        throw new BadRequestError(
+          MESSAGES.request.authenticatedClinicScopeMissing,
+        );
       const result = await this.registerWalkIn.execute({
-        clinicId: req.user.clinicId, actorUserId: req.user.sub, actorRole: req.user.role,
-        doctorUserId: req.body?.doctorUserId, patientEmail: req.body?.patientEmail,
+        clinicId: req.user.clinicId,
+        actorUserId: req.user.sub,
+        actorRole: req.user.role,
+        doctorUserId: req.body?.doctorUserId,
+        patientEmail: req.body?.patientEmail,
         guestName: req.body?.guestName,
         idempotencyKey: req.get("Idempotency-Key"),
       });
       ApiResponse.created(res, MESSAGES.response.walkInAddedToQueue, result);
-    } catch (error) { next(error); }
+    } catch (error) {
+      next(error);
+    }
   };
 
-  checkInAppointment = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  checkInAppointment = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
-      if (!req.user?.clinicId) throw new BadRequestError(MESSAGES.request.authenticatedClinicScopeMissing);
+      if (!req.user?.clinicId)
+        throw new BadRequestError(
+          MESSAGES.request.authenticatedClinicScopeMissing,
+        );
       const appointmentId = req.params.appointmentId;
-      if (typeof appointmentId !== "string") throw new BadRequestError(MESSAGES.request.appointmentIdRequired);
-      const result = await this.checkInAppointmentUseCase.execute({ clinicId: req.user.clinicId, actorUserId: req.user.sub, actorRole: req.user.role, appointmentId });
-      ApiResponse.created(res, MESSAGES.response.appointmentCheckedIntoQueue, result);
-    } catch (error) { next(error); }
+      if (typeof appointmentId !== "string")
+        throw new BadRequestError(MESSAGES.request.appointmentIdRequired);
+      const result = await this.checkInAppointmentUseCase.execute({
+        clinicId: req.user.clinicId,
+        actorUserId: req.user.sub,
+        actorRole: req.user.role,
+        appointmentId,
+      });
+      ApiResponse.created(
+        res,
+        MESSAGES.response.appointmentCheckedIntoQueue,
+        result,
+      );
+    } catch (error) {
+      next(error);
+    }
   };
 
-  getQueue = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  getQueue = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
-      if (!req.user?.clinicId) throw new BadRequestError(MESSAGES.request.authenticatedClinicScopeMissing);
-      const requestedDoctorUserId = typeof req.query.doctorUserId === "string" ? req.query.doctorUserId : undefined;
+      if (!req.user?.clinicId)
+        throw new BadRequestError(
+          MESSAGES.request.authenticatedClinicScopeMissing,
+        );
+      const requestedDoctorUserId =
+        typeof req.query.doctorUserId === "string"
+          ? req.query.doctorUserId
+          : undefined;
       const result = await this.listQueue.execute({
-        clinicId: req.user.clinicId, actorUserId: req.user.sub, actorRole: req.user.role,
+        clinicId: req.user.clinicId,
+        actorUserId: req.user.sub,
+        actorRole: req.user.role,
         ...(requestedDoctorUserId ? { requestedDoctorUserId } : {}),
       });
       ApiResponse.success(res, MESSAGES.response.clinicQueueRetrieved, result);
-    } catch (error) { next(error); }
+    } catch (error) {
+      next(error);
+    }
   };
 
-  getDoctors = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  getDoctors = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
-      if (!req.user?.clinicId) throw new BadRequestError(MESSAGES.request.authenticatedClinicScopeMissing);
-      ApiResponse.success(res, MESSAGES.response.queueDoctorsRetrieved, await this.listDoctors.execute({ clinicId: req.user.clinicId, actorUserId: req.user.sub, actorRole: req.user.role }));
-    } catch (error) { next(error); }
+      if (!req.user?.clinicId)
+        throw new BadRequestError(
+          MESSAGES.request.authenticatedClinicScopeMissing,
+        );
+      ApiResponse.success(
+        res,
+        MESSAGES.response.queueDoctorsRetrieved,
+        await this.listDoctors.execute({
+          clinicId: req.user.clinicId,
+          actorUserId: req.user.sub,
+          actorRole: req.user.role,
+        }),
+      );
+    } catch (error) {
+      next(error);
+    }
   };
 
-  getCheckInAppointments = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  getCheckInAppointments = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
-      if (!req.user?.clinicId) throw new BadRequestError(MESSAGES.request.authenticatedClinicScopeMissing);
-      const result = await this.listCheckInAppointments.execute({ clinicId: req.user.clinicId, actorRole: req.user.role });
-      ApiResponse.success(res, MESSAGES.response.checkInAppointmentsRetrieved, result);
-    } catch (error) { next(error); }
+      if (!req.user?.clinicId)
+        throw new BadRequestError(
+          MESSAGES.request.authenticatedClinicScopeMissing,
+        );
+      const result = await this.listCheckInAppointments.execute({
+        clinicId: req.user.clinicId,
+        actorRole: req.user.role,
+      });
+      ApiResponse.success(
+        res,
+        MESSAGES.response.checkInAppointmentsRetrieved,
+        result,
+      );
+    } catch (error) {
+      next(error);
+    }
   };
 
-  updateStatus = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  updateStatus = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
-      if (!req.user?.clinicId) throw new BadRequestError(MESSAGES.request.authenticatedClinicScopeMissing);
+      if (!req.user?.clinicId)
+        throw new BadRequestError(
+          MESSAGES.request.authenticatedClinicScopeMissing,
+        );
       const queueEntryId = req.params.queueEntryId;
-      if (typeof queueEntryId !== "string") throw new BadRequestError(MESSAGES.request.queueEntryIdRequired);
+      if (typeof queueEntryId !== "string")
+        throw new BadRequestError(MESSAGES.request.queueEntryIdRequired);
       const result = await this.transitionQueueEntry.execute({
         clinicId: req.user.clinicId,
         actorUserId: req.user.sub,
@@ -82,7 +168,8 @@ export class ClinicQueueController {
         nextStatus: req.body?.status,
       });
       ApiResponse.success(res, MESSAGES.response.queueStatusUpdated, result);
-    } catch (error) { next(error); }
+    } catch (error) {
+      next(error);
+    }
   };
 }
-

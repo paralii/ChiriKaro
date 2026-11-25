@@ -48,7 +48,11 @@ export class DoctorController {
         req.user!.sub,
         req.user!.clinicId!,
       );
-      ApiResponse.success(res, MESSAGES.response.doctorOnboardingRetrieved, result);
+      ApiResponse.success(
+        res,
+        MESSAGES.response.doctorOnboardingRetrieved,
+        result,
+      );
     } catch (error) {
       next(error);
     }
@@ -101,7 +105,11 @@ export class DoctorController {
         req.body,
         req.header("content-type")?.split(";")[0]?.trim().toLowerCase() ?? "",
       );
-      ApiResponse.created(res, MESSAGES.response.doctorDocumentUploaded, result);
+      ApiResponse.created(
+        res,
+        MESSAGES.response.doctorDocumentUploaded,
+        result,
+      );
     } catch (error) {
       next(error);
     }
@@ -156,7 +164,11 @@ export class DoctorController {
         req.user!.sub,
         req.user!.clinicId!,
       );
-      ApiResponse.success(res, MESSAGES.response.doctorVerificationStatusRetrieved, result);
+      ApiResponse.success(
+        res,
+        MESSAGES.response.doctorVerificationStatusRetrieved,
+        result,
+      );
     } catch (error) {
       next(error);
     }
@@ -192,27 +204,58 @@ export class DoctorController {
         req.user!.sub,
         req.user!.clinicId!,
       );
-      ApiResponse.success(res, MESSAGES.response.doctorConsultationFeeRetrieved, result);
+      ApiResponse.success(
+        res,
+        MESSAGES.response.doctorConsultationFeeRetrieved,
+        result,
+      );
     } catch (error) {
       next(error);
     }
   };
 
-  listFeeChangeRequests = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  listFeeChangeRequests = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
-      const result = await this._feeChangeRequestsUseCase.listForDoctor(req.user!.sub, req.user!.clinicId!);
-      ApiResponse.success(res, MESSAGES.response.feeChangeRequestsRetrieved, result);
-    } catch (error) { next(error); }
+      const result = await this._feeChangeRequestsUseCase.listForDoctor(
+        req.user!.sub,
+        req.user!.clinicId!,
+      );
+      ApiResponse.success(
+        res,
+        MESSAGES.response.feeChangeRequestsRetrieved,
+        result,
+      );
+    } catch (error) {
+      next(error);
+    }
   };
 
-  requestFeeChange = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  requestFeeChange = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
-      const result = await this._feeChangeRequestsUseCase.request(req.user!.sub, req.user!.clinicId!, {
-        requestedFee: req.body?.requestedFee,
-        reason: req.body?.reason,
-      });
-      ApiResponse.created(res, MESSAGES.response.feeChangeRequestSubmitted, result);
-    } catch (error) { next(error); }
+      const result = await this._feeChangeRequestsUseCase.request(
+        req.user!.sub,
+        req.user!.clinicId!,
+        {
+          requestedFee: req.body?.requestedFee,
+          reason: req.body?.reason,
+        },
+      );
+      ApiResponse.created(
+        res,
+        MESSAGES.response.feeChangeRequestSubmitted,
+        result,
+      );
+    } catch (error) {
+      next(error);
+    }
   };
 
   getAvailability = async (
@@ -225,7 +268,11 @@ export class DoctorController {
         req.user!.sub,
         req.user!.clinicId!,
       );
-      ApiResponse.success(res, MESSAGES.response.doctorAvailabilityRetrieved, result);
+      ApiResponse.success(
+        res,
+        MESSAGES.response.doctorAvailabilityRetrieved,
+        result,
+      );
     } catch (error) {
       next(error);
     }
@@ -242,7 +289,11 @@ export class DoctorController {
         clinicId: req.user!.clinicId!,
         updates: req.body,
       });
-      ApiResponse.success(res, MESSAGES.response.doctorAvailabilityUpdated, result);
+      ApiResponse.success(
+        res,
+        MESSAGES.response.doctorAvailabilityUpdated,
+        result,
+      );
     } catch (error) {
       next(error);
     }
@@ -258,34 +309,66 @@ export class DoctorController {
         req.user!.sub,
         req.user!.clinicId!,
       );
-      ApiResponse.success(res, MESSAGES.response.doctorAvailabilitySlotsGenerated, result);
+      ApiResponse.success(
+        res,
+        MESSAGES.response.doctorAvailabilitySlotsGenerated,
+        result,
+      );
     } catch (error) {
       next(error);
     }
   };
 
-  listLeaves = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  listLeaves = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
-      const leaves = await this._listDoctorLeavesUseCase.execute(req.user!.sub, req.user!.clinicId!);
+      const leaves = await this._listDoctorLeavesUseCase.execute(
+        req.user!.sub,
+        req.user!.clinicId!,
+      );
       ApiResponse.success(res, "Doctor leave retrieved", leaves);
-    } catch (error) { next(error); }
+    } catch (error) {
+      next(error);
+    }
   };
 
-  createLeave = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  createLeave = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
-      const leaves = await this._createDoctorLeaveUseCase.execute(req.user!.sub, req.user!.clinicId!, req.body);
+      const leaves = await this._createDoctorLeaveUseCase.execute(
+        req.user!.sub,
+        req.user!.clinicId!,
+        req.body,
+      );
       ApiResponse.created(res, "Doctor leave saved", leaves);
-    } catch (error) { next(error); }
+    } catch (error) {
+      next(error);
+    }
   };
 
-  deleteLeave = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  deleteLeave = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const startDate = req.params.startDate;
-      if (typeof startDate !== "string") throw new ValidationError("startDate is required");
-      const leaves = await this._deleteDoctorLeaveUseCase.execute(req.user!.sub, req.user!.clinicId!, startDate);
+      if (typeof startDate !== "string")
+        throw new ValidationError("startDate is required");
+      const leaves = await this._deleteDoctorLeaveUseCase.execute(
+        req.user!.sub,
+        req.user!.clinicId!,
+        startDate,
+      );
       ApiResponse.success(res, "Doctor leave removed", leaves);
-    } catch (error) { next(error); }
+    } catch (error) {
+      next(error);
+    }
   };
 }
-
-

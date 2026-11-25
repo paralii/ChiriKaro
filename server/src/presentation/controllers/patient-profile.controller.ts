@@ -18,10 +18,13 @@ export class PatientProfileController {
         ...(req.body ?? {}),
         userId: req.user!.sub,
       });
-      ApiResponse.success(res, MESSAGES.response.patientProfileUpdated, profile);
+      ApiResponse.success(
+        res,
+        MESSAGES.response.patientProfileUpdated,
+        profile,
+      );
     } catch (error) {
       next(error);
     }
   };
 }
-

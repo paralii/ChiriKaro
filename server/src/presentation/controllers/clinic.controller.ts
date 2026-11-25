@@ -72,7 +72,11 @@ export class ClinicController {
       const result = await this._getClinicProfileUseCase.execute(
         req.user!.clinicId!,
       );
-      ApiResponse.success(res, MESSAGES.response.clinicProfileRetrieved, result);
+      ApiResponse.success(
+        res,
+        MESSAGES.response.clinicProfileRetrieved,
+        result,
+      );
     } catch (error) {
       next(error);
     }
@@ -103,7 +107,11 @@ export class ClinicController {
       const result = await this._getClinicDashboardUseCase.execute(
         req.user!.clinicId!,
       );
-      ApiResponse.success(res, MESSAGES.response.clinicDashboardRetrieved, result);
+      ApiResponse.success(
+        res,
+        MESSAGES.response.clinicDashboardRetrieved,
+        result,
+      );
     } catch (error) {
       next(error);
     }
@@ -144,7 +152,11 @@ export class ClinicController {
         req.body,
         req.header("content-type") ?? "",
       );
-      ApiResponse.created(res, MESSAGES.response.clinicDocumentUploaded, result);
+      ApiResponse.created(
+        res,
+        MESSAGES.response.clinicDocumentUploaded,
+        result,
+      );
     } catch (error) {
       next(error);
     }
@@ -178,11 +190,7 @@ export class ClinicController {
       const result = await this._submitClinicSetupUseCase.execute(
         req.user!.clinicId!,
       );
-      ApiResponse.success(
-        res,
-        MESSAGES.response.clinicSetupSubmitted,
-        result,
-      );
+      ApiResponse.success(res, MESSAGES.response.clinicSetupSubmitted, result);
     } catch (error) {
       next(error);
     }
@@ -202,24 +210,45 @@ export class ClinicController {
         clinicId: req.user!.clinicId!,
         consultationFee: req.body?.consultationFee,
       });
-      ApiResponse.success(res, MESSAGES.response.doctorConsultationFeeUpdated, result);
+      ApiResponse.success(
+        res,
+        MESSAGES.response.doctorConsultationFeeUpdated,
+        result,
+      );
     } catch (error) {
       next(error);
     }
   };
 
-  listDoctorFeeChangeRequests = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  listDoctorFeeChangeRequests = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
-      const result = await this._feeChangeRequestsUseCase.listPendingForClinic(req.user!.clinicId!);
-      ApiResponse.success(res, MESSAGES.response.pendingFeeChangeRequestsRetrieved, result);
-    } catch (error) { next(error); }
+      const result = await this._feeChangeRequestsUseCase.listPendingForClinic(
+        req.user!.clinicId!,
+      );
+      ApiResponse.success(
+        res,
+        MESSAGES.response.pendingFeeChangeRequestsRetrieved,
+        result,
+      );
+    } catch (error) {
+      next(error);
+    }
   };
 
-  reviewDoctorFeeChangeRequest = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  reviewDoctorFeeChangeRequest = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const doctorId = req.params.doctorId;
       const requestId = req.params.requestId;
-      if (typeof doctorId !== "string" || typeof requestId !== "string") throw new ValidationError(MESSAGES.request.doctorAndRequestRequired);
+      if (typeof doctorId !== "string" || typeof requestId !== "string")
+        throw new ValidationError(MESSAGES.request.doctorAndRequestRequired);
       const result = await this._feeChangeRequestsUseCase.review({
         doctorId,
         requestId,
@@ -228,8 +257,14 @@ export class ClinicController {
         decision: req.body?.decision,
         reason: req.body?.reason,
       });
-      ApiResponse.success(res, MESSAGES.response.feeChangeRequestReviewed, result);
-    } catch (error) { next(error); }
+      ApiResponse.success(
+        res,
+        MESSAGES.response.feeChangeRequestReviewed,
+        result,
+      );
+    } catch (error) {
+      next(error);
+    }
   };
 
   listDoctorSpecializations = async (
@@ -238,8 +273,14 @@ export class ClinicController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      const result = await this._listDoctorSpecializationsUseCase.execute(req.user!.clinicId!);
-      ApiResponse.success(res, MESSAGES.response.clinicDoctorSpecializationsRetrieved, result);
+      const result = await this._listDoctorSpecializationsUseCase.execute(
+        req.user!.clinicId!,
+      );
+      ApiResponse.success(
+        res,
+        MESSAGES.response.clinicDoctorSpecializationsRetrieved,
+        result,
+      );
     } catch (error) {
       next(error);
     }
@@ -252,13 +293,18 @@ export class ClinicController {
   ): Promise<void> => {
     try {
       const doctorId = req.params.doctorId;
-      if (typeof doctorId !== "string") throw new ValidationError(MESSAGES.request.doctorIdRequired);
+      if (typeof doctorId !== "string")
+        throw new ValidationError(MESSAGES.request.doctorIdRequired);
       const result = await this._updateDoctorSpecializationsUseCase.execute({
         clinicId: req.user!.clinicId!,
         doctorId,
         specializations: req.body?.specializations,
       });
-      ApiResponse.success(res, MESSAGES.response.doctorSpecializationsUpdated, result);
+      ApiResponse.success(
+        res,
+        MESSAGES.response.doctorSpecializationsUpdated,
+        result,
+      );
     } catch (error) {
       next(error);
     }
@@ -270,8 +316,14 @@ export class ClinicController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      const result = await this._listDoctorSchedulesUseCase.execute(req.user!.clinicId!);
-      ApiResponse.success(res, MESSAGES.response.clinicDoctorSchedulesRetrieved, result);
+      const result = await this._listDoctorSchedulesUseCase.execute(
+        req.user!.clinicId!,
+      );
+      ApiResponse.success(
+        res,
+        MESSAGES.response.clinicDoctorSchedulesRetrieved,
+        result,
+      );
     } catch (error) {
       next(error);
     }
@@ -284,13 +336,19 @@ export class ClinicController {
   ): Promise<void> => {
     try {
       const doctorId = req.params.doctorId;
-      if (typeof doctorId !== "string") throw new ValidationError(MESSAGES.request.doctorIdRequired);
-      const result = await this._updateDoctorWorkingHoursUseCase.executeForClinicAdmin({
-        clinicId: req.user!.clinicId!,
-        doctorId,
-        workingHours: req.body?.workingHours,
-      });
-      ApiResponse.success(res, MESSAGES.response.doctorWorkingHoursUpdated, result);
+      if (typeof doctorId !== "string")
+        throw new ValidationError(MESSAGES.request.doctorIdRequired);
+      const result =
+        await this._updateDoctorWorkingHoursUseCase.executeForClinicAdmin({
+          clinicId: req.user!.clinicId!,
+          doctorId,
+          workingHours: req.body?.workingHours,
+        });
+      ApiResponse.success(
+        res,
+        MESSAGES.response.doctorWorkingHoursUpdated,
+        result,
+      );
     } catch (error) {
       next(error);
     }
@@ -327,7 +385,11 @@ export class ClinicController {
         doctorId,
         req.user!.clinicId!,
       );
-      ApiResponse.success(res, MESSAGES.response.doctorVerificationDetailsRetrieved, result);
+      ApiResponse.success(
+        res,
+        MESSAGES.response.doctorVerificationDetailsRetrieved,
+        result,
+      );
     } catch (error) {
       next(error);
     }
@@ -380,7 +442,9 @@ export class ClinicController {
     try {
       const { doctorId, documentType } = req.params;
       if (typeof doctorId !== "string" || typeof documentType !== "string") {
-        throw new ValidationError(MESSAGES.request.doctorAndDocumentTypeRequired);
+        throw new ValidationError(
+          MESSAGES.request.doctorAndDocumentTypeRequired,
+        );
       }
       const result = await this._getClinicDoctorDocumentUseCase.execute(
         doctorId,
@@ -393,5 +457,3 @@ export class ClinicController {
     }
   };
 }
-
-

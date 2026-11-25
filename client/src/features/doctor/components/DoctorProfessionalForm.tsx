@@ -31,7 +31,7 @@ export function DoctorProfessionalForm({ initial, busy, onSave }: {
     <Form onSubmit={submit} className="max-w-[520px] p-[18px]">
       <TextField label="Professional title" {...bind('professionalTitle')} maxLength={100} required />
       <TextField label="Qualifications, separated by commas" value={qualifications} onChange={(event) => setQualifications(event.target.value)} placeholder="DDS, Orthodontics certification" maxLength={2040} required />
-      <TextField label="Years of experience" type="number" min="0" max="80" value={profile.yearsOfExperience ?? ''}
+      <TextField label="Years of experience" type="number" min="0" max={profile.dateOfBirth ? Math.max(0, new Date().getFullYear() - new Date(profile.dateOfBirth).getFullYear() - 18) : 0} value={profile.yearsOfExperience ?? ''}
         onChange={(event) => setProfile((current) => ({ ...current, yearsOfExperience: event.target.value === '' ? null : Number(event.target.value) }))} required />
       <TextField label="Registration number" {...bind('registrationNumber')} maxLength={100} required />
       <TextField label="Registration authority" {...bind('registrationAuthority')} maxLength={100} required />

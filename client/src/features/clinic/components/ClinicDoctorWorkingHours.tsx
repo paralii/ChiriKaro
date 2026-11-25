@@ -1,11 +1,8 @@
-import { WorkingHoursForm } from '@/features/clinic/components/WorkingHoursForm';
 import { toDisplayWorkingHours } from '@/shared/utils/doctor';
-import type { ClinicDoctorSchedule, WorkingHour } from '@/shared/types';
+import type { ClinicDoctorSchedule } from '@/shared/types';
 
-export function ClinicDoctorWorkingHours({ doctors, busy, onSave }: {
+export function ClinicDoctorWorkingHours({ doctors }: {
   doctors: ClinicDoctorSchedule[];
-  busy: boolean;
-  onSave: (doctorId: string, workingHours: WorkingHour[]) => void;
 }) {
   if (!doctors.length) return <p className="px-4 pb-5 text-sm text-text-muted sm:px-5">No doctor profiles are linked to this clinic yet.</p>;
 
@@ -17,12 +14,7 @@ export function ClinicDoctorWorkingHours({ doctors, busy, onSave }: {
             <p className="m-0 text-base font-semibold text-text-primary">{doctor.firstName} {doctor.lastName}</p>
             <p className="m-0 mt-1 text-sm text-text-muted">{doctor.verificationStatus.replaceAll('_', ' ')}</p>
           </div>
-          <WorkingHoursForm
-            initial={toDisplayWorkingHours(doctor.workingHours)}
-            busy={busy}
-            onSave={(hours) => onSave(doctor.doctorId, hours)}
-            submitLabel="Save doctor hours"
-          />
+          <div className="grid gap-2 px-4 pb-4 sm:grid-cols-2 sm:px-5">{toDisplayWorkingHours(doctor.workingHours).filter((hour) => hour.isOpen).map((hour) => <p key={hour.day} className="m-0 rounded border border-border px-3 py-2 text-sm"><strong>{hour.day}</strong> · {hour.startTime}–{hour.endTime}</p>)}</div>
         </div>
       ))}
     </div>

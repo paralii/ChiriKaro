@@ -1,0 +1,69 @@
+import { Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
+import { BrandLockup } from "@/components/atoms/BrandLockup";
+import { SideMark } from "@/components/molecules/NavItem";
+import { PageHeading } from "@/components/molecules/PageHeading";
+import { PortalTopbar } from "@/components/organisms/PortalTopbar";
+import { PortalTemplate } from "@/components/templates/PortalTemplate";
+import { useLogout } from "@/features/auth/hooks/useLogout";
+import { sideLinkClass } from "@/shared/utils/sideLinkClass";
+import { useAppSelector } from "@/store/hooks";
+
+const items = [
+  { path: "/staff/dashboard", label: "Overview" },
+  { path: "/staff/queue", label: "Clinic queue" },
+  { path: "/staff/treatment-plans", label: "Treatment plans" },
+];
+export default function StaffPortalLayout() {
+  const user = useAppSelector((state) => state.auth.user);
+  const location = useLocation();
+  const logout = useLogout();
+  if (user?.role !== "STAFF") return <Navigate to="/" replace />;
+  const title = location.pathname.includes("queue")
+    ? "Clinic queue"
+    : location.pathname.includes("treatment-plans")
+      ? "Treatment plans"
+      : "Overview";
+  return (
+    <PortalTemplate
+      sidebar={
+        <aside className="sticky top-0 flex h-screen flex-col border-r border-border bg-surface-elevated px-4 pt-6 pb-4 max-md:static max-md:h-auto max-md:border-r-0 max-md:border-b">
+          <BrandLockup />
+          <div className="mx-2 mt-8 text-sm font-semibold">{user.name}</div>
+          <nav
+            aria-label="Staff navigation"
+            className="mt-5 grid gap-1 max-md:flex"
+          >
+            {items.map((item) => (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                className={({ isActive }) =>
+                  `${sideLinkClass(isActive)} focus-visible:outline-2 focus-visible:outline-focus`
+                }
+              >
+                <SideMark />
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+          <button
+            className="mt-auto rounded p-3 text-left text-sm"
+            onClick={logout}
+          >
+            Sign out
+          </button>
+        </aside>
+      }
+      topbar={
+        <PortalTopbar
+          title={title}
+          userName={user.name}
+          profileTo="/staff/dashboard"
+        />
+      }
+    >
+      <PageHeading eyebrow="Staff workspace" title={title} />
+      <Outlet />
+    </PortalTemplate>
+  );
+}

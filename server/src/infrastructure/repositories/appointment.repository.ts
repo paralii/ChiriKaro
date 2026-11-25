@@ -175,7 +175,7 @@ export class AppointmentRepository implements IAppointmentRepository {
   }
 
   async findForPatient(patientUserId: string): Promise<AppointmentRecord[]> {
-    const docs = await AppointmentModel.find({ patientUserId: new Types.ObjectId(patientUserId) }).sort({ startsAt: -1, _id: -1 }).exec();
+    const docs = await AppointmentModel.find({ patientUserId: new Types.ObjectId(patientUserId), status: AppointmentStatus.CONFIRMED }).sort({ startsAt: -1, _id: -1 }).exec();
     return docs.map((doc) => this.toDomain(doc));
   }
 

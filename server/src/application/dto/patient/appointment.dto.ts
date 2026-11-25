@@ -10,6 +10,7 @@ export interface CreateAppointmentInput {
 
 export interface AppointmentDTO {
   appointmentId: string;
+  reference: string;
   listingId: string;
   clinicName: string;
   doctorName: string;

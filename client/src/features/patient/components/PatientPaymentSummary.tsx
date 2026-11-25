@@ -10,7 +10,7 @@ export function PatientPaymentSummary({ appointment, payment, amountMinor, compa
   return <div className="grid gap-4">
     <DetailList items={[
       ...(!compact ? [
-        ['Appointment reference', appointment.appointmentId] as [string, string],
+        ['Appointment reference', appointment.reference] as [string, string],
         ['Clinic', appointment.clinicName] as [string, string],
         ['Doctor', appointment.doctorName] as [string, string],
         ['Appointment date', appointment.localDate] as [string, string],
@@ -18,8 +18,6 @@ export function PatientPaymentSummary({ appointment, payment, amountMinor, compa
         ['Consultation fee', new Intl.NumberFormat('en-IN', { style: 'currency', currency: appointment.feeCurrency }).format(appointment.feeAmountMinor / 100)] as [string, string],
       ] : []),
       ['Payment amount', new Intl.NumberFormat('en-IN', { style: 'currency', currency: appointment.feeCurrency }).format(amount / 100)],
-      ['Appointment status', (payment?.appointmentStatus ?? appointment.status).replaceAll('_', ' ')],
-      ['Payment status', payment?.paymentStatus.replaceAll('_', ' ') ?? 'Not checked'],
       ...(payment?.refundReviewStatus && payment.refundReviewStatus !== 'NOT_REQUIRED' ? [['Refund review', payment.refundReviewStatus.replaceAll('_', ' ')] as [string, string]] : []),
     ]} />
     <Notice tone={status.tone}><strong>{status.title}</strong><span className="block mt-1">{status.message}</span></Notice>

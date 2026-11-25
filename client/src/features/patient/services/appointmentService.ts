@@ -6,9 +6,31 @@ type ApiEnvelope<T> = { data?: T };
 
 export type PaymentOrder = { appointmentId: string; orderId: string; amountMinor: number; currency: string; keyId: string; mode: 'MOCK' | 'RAZORPAY'; status: string };
 export type AppointmentPaymentStatus = { appointmentId: string; paymentStatus: string; appointmentStatus: PatientAppointment['status']; refundReviewStatus?: 'NOT_REQUIRED' | 'PENDING_REVIEW' };
+export type BookingOrder = { bookingIntentId: string; orderId: string; amountMinor: number; currency: string; keyId: string; mode: 'MOCK' | 'RAZORPAY'; status: string };
+export type BookingStatus = { bookingIntentId: string; paymentStatus: string; appointmentStatus: 'CONFIRMED' | 'NOT_CONFIRMED'; appointmentId: string | null; reviewRequired: boolean; reviewReason: string | null };
 export type PatientPrescription = { consultationId: string; doctorName: string; clinicName: string; prescribedAt: string; prescriptions: Array<{ medicine: string; dosage: string; frequency: string; duration: string; instructions: string }> };
 
 export const appointmentService = {
+  createBookingPaymentOrder: async (input: { listingId: string; date: string; startsAt: string }, idempotencyKey: string) => {
+    const response = await http.post<ApiEnvelope<BookingOrder>>(API_ROUTES.PATIENT.BOOKING_PAYMENT_ORDER, input, { headers: { 'Idempotency-Key': idempotencyKey } });
+    if (!response.data.data) throw new Error('Payment order was not returned.');
+    return response.data.data;
+  },
+  verifyBookingPayment: async (bookingIntentId: string, payload: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
+    const response = await http.post<ApiEnvelope<BookingStatus>>(API_ROUTES.PATIENT.BOOKING_PAYMENT_VERIFY(bookingIntentId), payload);
+    if (!response.data.data) throw new Error('Booking payment status was not returned.');
+    return response.data.data;
+  },
+  confirmTestBookingPayment: async (bookingIntentId: string) => {
+    const response = await http.post<ApiEnvelope<BookingStatus>>(API_ROUTES.PATIENT.BOOKING_PAYMENT_TEST_CONFIRM(bookingIntentId));
+    if (!response.data.data) throw new Error('Test booking status was not returned.');
+    return response.data.data;
+  },
+  getBookingPaymentStatus: async (bookingIntentId: string) => {
+    const response = await http.get<ApiEnvelope<BookingStatus>>(API_ROUTES.PATIENT.BOOKING_PAYMENT_STATUS(bookingIntentId));
+    if (!response.data.data) throw new Error('Booking status was not returned.');
+    return response.data.data;
+  },
   listPrescriptions: async () => {
     const response = await http.get<ApiEnvelope<PatientPrescription[]>>(API_ROUTES.PATIENT.PRESCRIPTIONS);
     if (!response.data.data) throw new Error('Prescriptions were not returned.');

@@ -20,6 +20,7 @@ import { isCalendarDate } from "@shared/utils/calendar-date.ts";
 function toDTO(appointment: AppointmentRecord, listingIdService: IPublicListingIdService): AppointmentDTO {
   return {
     appointmentId: appointment.id,
+    reference: `CK-${appointment.createdAt.toISOString().slice(0, 10).replaceAll('-', '')}-${createHash("sha256").update(appointment.id).digest("hex").slice(0, 6).toUpperCase()}`,
     listingId: listingIdService.create({ clinicId: appointment.clinicId, doctorUserId: appointment.doctorUserId }),
     clinicName: appointment.clinicNameSnapshot,
     doctorName: appointment.doctorNameSnapshot,
@@ -176,10 +177,12 @@ export class PatientAppointmentsUseCase implements IPatientAppointmentsUseCase {
       const payment = await AppointmentPaymentModel.findOne({ appointmentId: new Types.ObjectId(appointmentId) }).exec();
       return { ...toDTO(current, this._listingIdService), cancellationRefundReviewStatus: payment?.refundReviewStatus ?? "NOT_REQUIRED" };
     }
+    if (current.status !== AppointmentStatus.CONFIRMED) throw new ConflictError("Only paid and confirmed appointments can be cancelled");
+    const paidPayment = await AppointmentPaymentModel.findOne({ appointmentId: new Types.ObjectId(appointmentId), patientUserId: new Types.ObjectId(patientUserId), status: PaymentStatus.SUCCEEDED }).exec();
+    if (!paidPayment) throw new ConflictError("Only paid and confirmed appointments can be cancelled");
     const now = new Date();
     const cutoff = new Date(now.getTime() + APPOINTMENT_CHANGE_POLICY.cutoffHours * 60 * 60_000);
     if (current.slot.startsAt <= cutoff) throw new ConflictError("Appointments can only be cancelled at least 24 hours before their start time");
-    if (current.status === AppointmentStatus.PENDING_PAYMENT && current.holdExpiresAt <= now) throw new ConflictError("The payment hold expired; this appointment cannot be cancelled");
     if (![AppointmentStatus.CONFIRMED, AppointmentStatus.PENDING_PAYMENT].includes(current.status)) throw new ConflictError("This appointment can no longer be cancelled");
     const cancelled = await this._appointmentRepository.cancelOwned(appointmentId, patientUserId, now, cutoff);
     if (!cancelled) throw new ConflictError("The appointment changed while cancellation was being processed. Refresh and try again.");
@@ -189,17 +192,8 @@ export class PatientAppointmentsUseCase implements IPatientAppointmentsUseCase {
       patientUserId, appointmentId, startsAt: cancelled.slot.startsAt, endsAt: cancelled.slot.endsAt,
       holdExpiresAt: cancelled.holdExpiresAt,
     });
-    const payment = await AppointmentPaymentModel.findOne({ appointmentId: new Types.ObjectId(appointmentId) }).exec();
-    if (payment) {
-      await AppointmentPaymentModel.updateOne({ _id: payment._id, status: PaymentStatus.SUCCEEDED }, { $set: { refundReviewStatus: "PENDING_REVIEW" } }).exec();
-      await AppointmentPaymentModel.updateOne({ _id: payment._id, status: PaymentStatus.PENDING }, { $set: { status: PaymentStatus.CANCELLED } }).exec();
-      const latestPayment = await AppointmentPaymentModel.findById(payment._id).exec();
-      if (latestPayment?.status === PaymentStatus.SUCCEEDED) {
-        await AppointmentPaymentModel.updateOne({ _id: payment._id, status: PaymentStatus.SUCCEEDED }, { $set: { refundReviewStatus: "PENDING_REVIEW" } }).exec();
-        return { ...toDTO(cancelled, this._listingIdService), cancellationRefundReviewStatus: "PENDING_REVIEW" };
-      }
-    }
-    return { ...toDTO(cancelled, this._listingIdService), cancellationRefundReviewStatus: "NOT_REQUIRED" };
+    await AppointmentPaymentModel.updateOne({ _id: paidPayment._id, status: PaymentStatus.SUCCEEDED }, { $set: { refundReviewStatus: "PENDING_REVIEW" } }).exec();
+    return { ...toDTO(cancelled, this._listingIdService), cancellationRefundReviewStatus: "PENDING_REVIEW" };
   }
 
   async reschedule(input: RescheduleAppointmentInput): Promise<AppointmentDTO> {
@@ -209,11 +203,12 @@ export class PatientAppointmentsUseCase implements IPatientAppointmentsUseCase {
     if (typeof input.listingId !== "string" || input.listingId.length > 512) throw new ValidationError("Directory listing handle is invalid");
     const current = await this._appointmentRepository.findOwnedById(input.appointmentId, input.patientUserId);
     if (!current) throw new NotFoundError("Appointment");
+    if (current.status !== AppointmentStatus.CONFIRMED) throw new ConflictError("Only paid and confirmed appointments can be rescheduled");
+    const paidPayment = await AppointmentPaymentModel.findOne({ appointmentId: new Types.ObjectId(input.appointmentId), patientUserId: new Types.ObjectId(input.patientUserId), status: PaymentStatus.SUCCEEDED }).exec();
+    if (!paidPayment) throw new ConflictError("Only paid and confirmed appointments can be rescheduled");
     const now = new Date();
     const cutoff = new Date(now.getTime() + APPOINTMENT_CHANGE_POLICY.cutoffHours * 60 * 60_000);
     if (current.slot.startsAt <= cutoff) throw new ConflictError("Appointments can only be rescheduled at least 24 hours before their start time");
-    if (current.status === AppointmentStatus.PENDING_PAYMENT && current.holdExpiresAt <= now) throw new ConflictError("The payment hold expired; this appointment cannot be rescheduled");
-    if (![AppointmentStatus.CONFIRMED, AppointmentStatus.PENDING_PAYMENT].includes(current.status)) throw new ConflictError("This appointment can no longer be rescheduled");
     const claims = this._listingIdService.read(input.listingId);
     if (claims.clinicId !== current.clinicId || claims.doctorUserId !== current.doctorUserId) throw new BadRequestError("Rescheduling must use the same clinic and doctor");
     const startsAt = new Date(input.startsAt);
@@ -238,7 +233,7 @@ export class PatientAppointmentsUseCase implements IPatientAppointmentsUseCase {
       clinicId: current.clinicId, doctorUserId: current.doctorUserId, localDate: input.date,
       patientUserId: input.patientUserId, appointmentId: input.appointmentId,
       startsAt: newSlot.startsAt, endsAt: newSlot.endsAt, holdExpiresAt: current.holdExpiresAt,
-      status: current.status as "PENDING_PAYMENT" | "CONFIRMED",
+      status: "CONFIRMED" as const,
     };
     if (!await this._appointmentRepository.reserveSlot(reservation)) throw new ConflictError("That time was just reserved by another patient. Refresh availability and choose another time.");
     const updated = await this._appointmentRepository.rescheduleOwned(input.appointmentId, input.patientUserId, now, cutoff, newSlot);

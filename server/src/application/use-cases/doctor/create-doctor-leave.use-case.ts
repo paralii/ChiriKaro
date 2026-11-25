@@ -16,6 +16,8 @@ export class CreateDoctorLeaveUseCase implements ICreateDoctorLeaveUseCase {
     if (Object.keys(value).some((key) => !["startDate", "endDate", "reason"].includes(key))) throw new ValidationError("Leave details contain an unsupported field");
     if (typeof value.startDate !== "string" || !isCalendarDate(value.startDate)) throw new ValidationError("startDate must be a valid YYYY-MM-DD date");
     if (typeof value.endDate !== "string" || !isCalendarDate(value.endDate)) throw new ValidationError("endDate must be a valid YYYY-MM-DD date");
+    const today = new Date().toISOString().slice(0, 10);
+    if (value.startDate <= today || value.endDate <= today) throw new ValidationError("Leave dates must be in the future");
     if (value.reason !== undefined && value.reason !== null && typeof value.reason !== "string") throw new ValidationError("reason must be text");
     try {
       doctor.addLeave({ startDate: value.startDate, endDate: value.endDate, reason: (value.reason as string | null | undefined) ?? null });

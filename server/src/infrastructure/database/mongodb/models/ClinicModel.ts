@@ -25,7 +25,6 @@ export interface IClinicReviewDecision {
 export interface IClinicDocument extends Document {
   _id: Types.ObjectId;
   name: string;
-  clinicType?: string | null;
   description?: string | null;
   address?: string | null;
   city?: string | null;
@@ -81,7 +80,6 @@ const clinicSchema = new Schema<IClinicDocument>(
       minlength: 2,
       maxlength: 150,
     },
-    clinicType: { type: String, trim: true, default: null, maxlength: 100 },
     description: { type: String, trim: true, default: null, maxlength: 500 },
     address: {
       type: String,

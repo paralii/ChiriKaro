@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Button } from '@/components/atoms/Button';
 import { Card } from '@/components/atoms/Card';
 import { Notice } from '@/components/atoms/Notice';
@@ -42,9 +41,9 @@ function clinicScheduleAsDisplayHours(clinicHours: WorkingHour[]): WorkingHour[]
 }
 
 export default function DoctorOnboardingPage() {
-  const analytics = useAnalytics('DOCTOR');
   const user = useAppSelector((state) => state.auth.user)!;
   const [profile, setProfile] = useState<DoctorOnboardingProfile | null>(null);
+  const analytics = useAnalytics('DOCTOR', profile?.onboardingStatus === 'VERIFIED');
   const [clinicSpecializations, setClinicSpecializations] = useState<string[]>([]);
   const [clinicWorkingHours, setClinicWorkingHours] = useState<WorkingHour[]>([]);
   const [step, setStep] = useState(0);
@@ -214,27 +213,20 @@ export default function DoctorOnboardingPage() {
 
   return (
     <div className="grid gap-5 [&>section]:mt-0">
-      {analytics.error ? <Notices error={analytics.error} /> : null}
-      <AnalyticsPanel {...analytics} mode="doctor" />
+      {profile?.onboardingStatus === 'VERIFIED' && analytics.error ? <Notices error={analytics.error} /> : null}
+      {profile?.onboardingStatus === 'VERIFIED' ? <AnalyticsPanel {...analytics} mode="doctor" /> : null}
       <Notices error={error} message={message} />
       {!profile && busy ? <Card className="overflow-hidden p-4 text-sm text-text-muted sm:p-5">Loading your onboarding profile...</Card> : null}
       {profile ? (
         <>
-          {locked ? (
+          {profile.onboardingStatus === 'PENDING_VERIFICATION' ? (
             <Card className="overflow-hidden pb-5">
-              <Notice tone={profile.onboardingStatus === 'VERIFIED' ? 'success' : 'warning'} className="mx-4 mt-4 sm:mx-5 sm:mt-5">
-                <strong>{profile.onboardingStatus === 'VERIFIED' ? 'Your clinic approved your profile' : 'Your profile is awaiting clinic review'}</strong>
-                <p className="mb-0 mt-1">{profile.onboardingStatus === 'VERIFIED' ? 'Your onboarding is complete. Your verified details and submitted documents are shown below.' : 'Your details and documents were submitted to your Clinic Admin. You can review them here while the decision is pending.'}</p>
+              <Notice tone="warning" className="mx-4 mt-4 sm:mx-5 sm:mt-5">
+                <strong>Your profile is awaiting clinic review</strong>
+                <p className="mb-0 mt-1">Complete profile verification is required before you can access availability, workspace, queue, transactions, or analytics. Your Clinic Admin will review your submitted details.</p>
               </Notice>
-              <SectionHeading title="Submitted profile" description="Your saved details and verification status." />
-              <DetailList items={reviewItems} />
-              <div className="px-4 pb-4 sm:px-5">
-                <Link to="/doctor/availability" className="inline-flex min-h-9 items-center rounded-sm text-sm font-semibold text-primary-hover underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">Edit working hours and availability</Link>
-              </div>
-              <SectionHeading title="Submitted documents" description="Open a document to review the uploaded file." className="border-t" />
-              <DocumentList items={documents.map((document) => ({ key: document.documentType, label: document.documentType, status: document.status }))} onOpen={openDocument} busy={busy} />
             </Card>
-          ) : (
+          ) : profile.onboardingStatus === 'VERIFIED' ? <Notice tone="success">Your profile is verified. Doctor analytics and operational tools are available in the portal navigation.</Notice> : (
             <>
               {profile.onboardingStatus === 'REJECTED' && profile.rejectionReason ? <Notice tone="error"><strong>Changes requested</strong><p>{profile.rejectionReason}</p></Notice> : null}
               <StepTabs steps={steps} active={step} onSelect={selectStep} />
@@ -270,7 +262,7 @@ export default function DoctorOnboardingPage() {
               <div className="flex flex-col-reverse justify-between gap-3 px-4 pt-4 sm:flex-row sm:px-5">
                 <Button type="button" variant="secondary" onClick={() => setStep(4)}>Back to documents</Button>
                 <Button type="button" disabled={busy || locked || profile.onboardingStatus !== 'IN_PROGRESS' || !reviewReady} onClick={submitForVerification}>
-                  {busy ? 'Submitting...' : profile.onboardingStatus === 'PENDING_VERIFICATION' ? 'Pending verification' : profile.onboardingStatus === 'VERIFIED' ? 'Verified' : profile.onboardingStatus === 'REJECTED' ? 'Save a correction to resubmit' : 'Submit for verification'}
+                  {busy ? 'Submitting...' : profile.onboardingStatus === 'REJECTED' ? 'Save a correction to resubmit' : 'Submit for verification'}
                 </Button>
               </div>
             </Card>

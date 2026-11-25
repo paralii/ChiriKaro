@@ -11,7 +11,6 @@ import { toClinicProfileDTO } from "@application/mappers/clinic-profile.mapper.t
 
 const PROFILE_FIELDS = [
   "name",
-  "clinicType",
   "description",
   "address",
   "city",
@@ -44,7 +43,6 @@ const normalizeUpdates = (value: unknown) => {
   }
   return value as {
     name?: string;
-    clinicType?: string | null;
     description?: string | null;
     address?: string | null;
     city?: string | null;
@@ -68,12 +66,13 @@ export class UpdateClinicProfileUseCase implements IUpdateClinicProfileUseCase {
     if (clinic.setupStatus === ClinicSetupStatus.PENDING_VERIFICATION) {
       throw new ConflictError("Clinic application details cannot be edited while review is pending");
     }
-    if (clinic.setupStatus === ClinicSetupStatus.VERIFIED) {
-      throw new ConflictError("Verified clinic profile cannot be edited");
-    }
-
     try {
-      clinic.updateProfile(normalizeUpdates(dto.updates));
+      const updates = normalizeUpdates(dto.updates);
+      if (clinic.setupStatus === ClinicSetupStatus.VERIFIED) {
+        if (updates.name !== undefined && updates.name !== clinic.name) throw new ConflictError("Verified clinic name cannot be changed");
+        delete updates.name;
+      }
+      clinic.updateProfile(updates);
     } catch (error) {
       if (error instanceof DomainError) throw new ValidationError(error.message);
       throw error;

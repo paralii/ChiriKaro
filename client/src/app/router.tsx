@@ -32,12 +32,14 @@ import PatientAppointmentDetailsPage from '@/pages/portal/patient/PatientAppoint
 import PatientQueuePage from '@/pages/portal/patient/PatientQueuePage';
 import PatientClinicProfilePage from '@/pages/portal/patient/PatientClinicProfilePage';
 import PatientDoctorProfilePage from '@/pages/portal/patient/PatientDoctorProfilePage';
+import PatientAppointmentReviewPage from '@/pages/portal/patient/PatientAppointmentReviewPage';
 import PatientPrescriptionsPage from '@/pages/portal/patient/PatientPrescriptionsPage';
 import PatientClinicalRecordsPage from '@/pages/portal/patient/PatientClinicalRecordsPage';
 import ClinicQueuePage from '@/pages/portal/clinic/ClinicQueuePage';
 import ClinicTreatmentPlansPage from '@/pages/portal/clinic/ClinicTreatmentPlansPage';
 import DoctorConsultationPage from '@/pages/portal/doctor/DoctorConsultationPage';
 import BillingPage from '@/pages/portal/billing/BillingPage';
+import StaffPortalLayout from '@/pages/portal/StaffPortalLayout';
 
 export default function AppRouter() {
   return (
@@ -58,6 +60,7 @@ export default function AppRouter() {
           <Route path="clinics" element={<PatientClinicsPage />} />
           <Route path="clinics/:listingId" element={<PatientClinicProfilePage />} />
           <Route path="doctors/:listingId" element={<PatientDoctorProfilePage />} />
+          <Route path="booking/review" element={<PatientAppointmentReviewPage />} />
           <Route path="appointments" element={<PatientAppointmentsPage />} />
           <Route path="appointments/:appointmentId" element={<PatientAppointmentDetailsPage />} />
           <Route path="prescriptions" element={<PatientPrescriptionsPage />} />
@@ -80,9 +83,12 @@ export default function AppRouter() {
         </Route>
       </Route>
       <Route element={<RequireStaff />}>
-        <Route path="/staff/dashboard" element={<TeamAccessPage />} />
-        <Route path="/staff/queue" element={<ClinicQueuePage />} />
-        <Route path="/staff/treatment-plans" element={<ClinicTreatmentPlansPage />} />
+        <Route path="/staff" element={<StaffPortalLayout />}>
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="dashboard" element={<TeamAccessPage />} />
+          <Route path="queue" element={<ClinicQueuePage />} />
+          <Route path="treatment-plans" element={<ClinicTreatmentPlansPage />} />
+        </Route>
       </Route>
 
       <Route element={<RequireClinicAdmin />}>

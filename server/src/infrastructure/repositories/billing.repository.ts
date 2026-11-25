@@ -44,7 +44,7 @@ export class BillingRepository implements IBillingRepository {
       paymentId: r._id.toString(), appointmentId: r.appointmentId.toString(), appointmentDate: r.appointment.startsAt.toISOString(),
       clinicId: r.appointment.clinicId.toString(), clinicName: r.appointment.clinicNameSnapshot, doctorId: r.appointment.doctorUserId.toString(), doctorName: r.appointment.doctorNameSnapshot,
       ...(scope.role !== "DOCTOR" ? { patientId: r.appointment.patientUserId.toString(), patientName: patientNames.get(r.appointment.patientUserId.toString()) ?? "Patient" } : {}),
-      amountMinor: r.amountMinor, currency: r.currency, paymentStatus: r.status, refundReviewStatus: r.refundReviewStatus ?? "NOT_REQUIRED",
+      amountMinor: r.amountMinor, currency: r.currency, paymentStatus: r.status, refundReviewStatus: r.appointment.status === "CANCELLED" ? r.refundReviewStatus ?? "NOT_REQUIRED" : "NOT_REQUIRED",
       razorpayPaymentReference: r.providerPaymentId, settlementEligible: scope.role === "SUPER_ADMIN" && r.status === PaymentStatus.SUCCEEDED && r.appointment.status === "COMPLETED" && r.refundReviewStatus === "NOT_REQUIRED" && !r.activeSettlementId && !r.completedSettlementId,
       createdAt: r.createdAt.toISOString(), updatedAt: r.updatedAt.toISOString(),
     }));
@@ -54,7 +54,7 @@ export class BillingRepository implements IBillingRepository {
     const clinicId = scope.role === "CLINIC_ADMIN" ? new Types.ObjectId(scope.clinicId) : null;
     const date = from || to ? { ...(from ? { $gte: from } : {}), ...(to ? { $lte: to } : {}) } : undefined;
     const filter: Record<string, unknown> = { status: "SUCCEEDED", ...(date ? { createdAt: date } : {}) };
-    const pipeline: Record<string, unknown>[] = [{ $match: filter }, { $lookup: { from: "appointments", localField: "appointmentId", foreignField: "_id", as: "appointment" } }, { $unwind: "$appointment" }, ...(clinicId ? [{ $match: { "appointment.clinicId": clinicId } }] : []), { $group: { _id: null, gross: { $sum: "$amountMinor" }, count: { $sum: 1 }, reviewAmount: { $sum: { $cond: [{ $eq: ["$refundReviewStatus", "PENDING_REVIEW"] }, "$amountMinor", 0] } }, reviewCount: { $sum: { $cond: [{ $eq: ["$refundReviewStatus", "PENDING_REVIEW"] }, 1, 0] } } } }];
+    const pipeline: Record<string, unknown>[] = [{ $match: filter }, { $lookup: { from: "appointments", localField: "appointmentId", foreignField: "_id", as: "appointment" } }, { $unwind: "$appointment" }, ...(clinicId ? [{ $match: { "appointment.clinicId": clinicId } }] : []), { $group: { _id: null, gross: { $sum: "$amountMinor" }, count: { $sum: 1 }, reviewAmount: { $sum: { $cond: [{ $and: [{ $eq: ["$refundReviewStatus", "PENDING_REVIEW"] }, { $eq: ["$appointment.status", "CANCELLED"] }] }, "$amountMinor", 0] } }, reviewCount: { $sum: { $cond: [{ $and: [{ $eq: ["$refundReviewStatus", "PENDING_REVIEW"] }, { $eq: ["$appointment.status", "CANCELLED"] }] }, 1, 0] } } } }];
     const [grossRows, pendingRows, completedRows] = await Promise.all([
       AppointmentPaymentModel.aggregate<{ gross: number; count: number; reviewAmount: number; reviewCount: number }>(pipelineStages(pipeline)).exec(),
       SettlementModel.aggregate<{ amount: number; count: number }>([{ $match: { ...(clinicId ? { clinicId } : {}), status: SettlementStatus.PENDING, ...(date ? { createdAt: date } : {}) } }, { $group: { _id: null, amount: { $sum: "$totalAmountMinor" }, count: { $sum: 1 } } }]).exec(),

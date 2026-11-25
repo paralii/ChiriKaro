@@ -96,8 +96,7 @@ export class PatientAppointmentPaymentsUseCase implements IPatientAppointmentPay
     // and the conditional confirmation above. A captured payment for a cancelled or expired
     // hold must remain visible for manual refund reconciliation.
     const latestAppointment = await AppointmentModel.findById(appointment._id).select({ status: 1, holdExpiresAt: 1 }).exec();
-    if (latestAppointment?.status === AppointmentStatus.CANCELLED ||
-      (latestAppointment?.status === AppointmentStatus.PENDING_PAYMENT && latestAppointment.holdExpiresAt <= now)) {
+    if (latestAppointment?.status === AppointmentStatus.CANCELLED) {
       await AppointmentPaymentModel.updateOne({ _id: payment._id, status: PaymentStatus.SUCCEEDED }, { $set: { refundReviewStatus: "PENDING_REVIEW" } }).exec();
     }
     if (!confirmed) return; // Late captured payment remains recorded for reconciliation, without confirming an expired or reallocated slot.

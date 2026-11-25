@@ -3,11 +3,12 @@ import type { IPatientAppointmentPaymentsUseCase } from "@application/interfaces
 import { ApiResponse } from "@shared/utils/ApiResponse.ts";
 import { ValidationError } from "@shared/errors/index.ts";
 import { MESSAGES } from "@shared/constants/messages.constants.ts";
+import type { PatientBookingCheckoutUseCase } from "@application/use-cases/patient/patient-booking-checkout.use-case.ts";
 
 type RawBodyRequest = Request & { rawBody?: Buffer };
 
 export class PatientAppointmentPaymentsController {
-  constructor(private readonly payments: IPatientAppointmentPaymentsUseCase) {}
+  constructor(private readonly payments: IPatientAppointmentPaymentsUseCase, private readonly bookingCheckout?: PatientBookingCheckoutUseCase) {}
 
   createOrder = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -53,6 +54,13 @@ export class PatientAppointmentPaymentsController {
       const signature = req.get("x-razorpay-signature");
       if (!signature) throw new ValidationError(MESSAGES.request.webhookSignatureRequired);
       await this.payments.handleWebhook(req.rawBody, signature, req.get("x-razorpay-event-id") ?? undefined);
+      if (this.bookingCheckout) {
+        const event = JSON.parse(req.rawBody.toString("utf8")) as { event?: string; payload?: { payment?: { entity?: { id?: string; order_id?: string; amount?: number; currency?: string } } } };
+        const entity = event.payload?.payment?.entity;
+        if ((event.event === "payment.captured" || event.event === "payment.failed") && entity?.id && entity.order_id && typeof entity.amount === "number" && typeof entity.currency === "string") {
+          await this.bookingCheckout.handleWebhookOrder(entity.order_id, entity.id, entity.amount, entity.currency, event.event, req.get("x-razorpay-event-id") ?? undefined);
+        }
+      }
       res.status(200).json({ received: true });
     } catch (error) { next(error); }
   };

@@ -55,7 +55,6 @@ export class GetPublicClinicProfileUseCase implements IGetPublicClinicProfileUse
     return {
       name: clinic.name,
       description: clinic.description,
-      clinicType: clinic.clinicType,
       address: clinic.address ?? null,
       city: clinic.city ?? null,
       state: clinic.state ?? null,

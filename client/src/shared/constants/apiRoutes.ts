@@ -187,6 +187,11 @@ export const API_ROUTES = {
     APPOINTMENT_PAYMENT_VERIFY: (appointmentId: string) => `/patient/appointments/${encodeURIComponent(appointmentId)}/payment/verify`,
     APPOINTMENT_PAYMENT_TEST_CONFIRM: (appointmentId: string) => `/patient/appointments/${encodeURIComponent(appointmentId)}/payment/test-confirm`,
     APPOINTMENT_PAYMENT_STATUS: (appointmentId: string) => `/patient/appointments/${encodeURIComponent(appointmentId)}/payment/status`,
+    DOCTOR_RECOMMENDATIONS: '/patient/recommendations',
+    BOOKING_PAYMENT_ORDER: '/patient/booking/payment/order',
+    BOOKING_PAYMENT_VERIFY: (bookingIntentId: string) => `/patient/booking/payment/${encodeURIComponent(bookingIntentId)}/verify`,
+    BOOKING_PAYMENT_TEST_CONFIRM: (bookingIntentId: string) => `/patient/booking/payment/${encodeURIComponent(bookingIntentId)}/test-confirm`,
+    BOOKING_PAYMENT_STATUS: (bookingIntentId: string) => `/patient/booking/payment/${encodeURIComponent(bookingIntentId)}/status`,
   },
 
   STAFF: {

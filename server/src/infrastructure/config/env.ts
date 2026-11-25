@@ -80,7 +80,7 @@ const envSchema = Joi.object({
     .default("info"),
   AI_PROVIDER: Joi.string().valid("gemini").default("gemini"),
   GEMINI_API_KEY: Joi.string().allow("").default(""),
-  GEMINI_MODEL: Joi.string().default("gemini-2.5-flash"),
+  GEMINI_MODEL: Joi.string().default("gemini-3.8-flash"),
 }).unknown(true);
 
 const { error, value } = envSchema.validate(process.env, { abortEarly: false });

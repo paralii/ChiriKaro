@@ -10,7 +10,7 @@ import { retryCountdownSeconds, retryDelaySeconds } from './AIRetryPolicy';
 type Feature = AIRequestFeature;
 type AIResult = SymptomAnalysis | PatientBrief | PatientInsights;
 type FeatureState = { result: AIResult | null; error: string; busy: boolean; retryAt: number | null; stale: boolean; reviewed: boolean; symptomSnapshot: string | null };
-const features: Feature[] = ['symptoms', 'brief', 'insights'];
+const features: Feature[] = ['brief', 'insights'];
 const headings: Record<Feature, string> = { symptoms: 'Symptom analysis', brief: 'Patient brief', insights: 'Patient insights' };
 const emptyState = (): FeatureState => ({ result: null, error: '', busy: false, retryAt: null, stale: false, reviewed: false, symptomSnapshot: null });
 const outputList = (title: string, rows: string[]) => <section className="grid gap-2"><h4 className="m-0 text-sm font-semibold">{title}</h4>{rows.length ? <ul className="m-0 grid gap-1 pl-5 text-sm text-text-secondary">{rows.map((row, index) => <li key={`${title}-${index}`}>{row}</li>)}</ul> : <p className="m-0 text-sm text-text-muted">No information returned.</p>}</section>;
@@ -24,7 +24,7 @@ const retrySeconds = (error: unknown, attempt: number): number | null => {
 };
 
 export function ConsultationAIAssistance({ consultationId, patientAvailable, editable, data, medicalHistory }: { consultationId: string; patientAvailable: boolean; editable: boolean; data: ConsultationData; medicalHistory: MedicalHistory }) {
-  const [feature, setFeature] = useState<Feature>('symptoms');
+  const [feature, setFeature] = useState<Feature>('brief');
   const [states, setStates] = useState<Record<Feature, FeatureState>>({ symptoms: emptyState(), brief: emptyState(), insights: emptyState() });
   const [now, setNow] = useState(Date.now());
   const requestGuard = useRef(new AIRequestGuard());
@@ -77,11 +77,6 @@ export function ConsultationAIAssistance({ consultationId, patientAvailable, edi
   };
 
   useEffect(() => {
-    const generatedSnapshot = stateRef.current.symptoms.symptomSnapshot;
-    if (generatedSnapshot && generatedSnapshot !== symptomSnapshot) setStates((previous) => ({ ...previous, symptoms: { ...previous.symptoms, stale: true, reviewed: false } }));
-    void checkFreshness('symptoms');
-  }, [symptomSnapshot, consultationId]);
-  useEffect(() => {
     const refresh = () => { for (const key of features) void checkFreshness(key); };
     window.addEventListener('focus', refresh);
     const timer = window.setInterval(refresh, 30000);
@@ -118,13 +113,13 @@ export function ConsultationAIAssistance({ consultationId, patientAvailable, edi
 
   const dismiss = (key: Feature) => setStates((previous) => ({ ...previous, [key]: { ...emptyState() } }));
   const current = states[feature];
-  const canRequest = editable && (feature === 'symptoms' || patientAvailable);
+  const canRequest = editable && patientAvailable;
   const waitSeconds = retryCountdownSeconds(current.retryAt, now);
 
   return <Card className="grid gap-4 p-4 sm:p-5">
     <div><div className="flex flex-wrap items-center gap-2"><h2 className="m-0 text-base font-semibold">AI clinical assistance</h2><span className="rounded-full bg-info-soft px-2.5 py-1 text-xs font-semibold text-info">AI-generated suggestions</span></div><p className="mb-0 mt-1 text-sm text-text-muted">Relevant clinical information from this consultation and authorized history is shared with the configured AI provider for analysis. Free-text notes may contain identifying details despite safeguards. Review all output independently; it does not create or change the clinical record.</p></div>
     <div className="flex flex-wrap gap-2" role="tablist" aria-label="AI assistance features">{features.map((key) => <button key={key} type="button" role="tab" aria-selected={feature === key} onClick={() => setFeature(key)} className={`rounded-ui border px-3 py-2 text-sm font-medium ${feature === key ? 'border-focus-ring bg-info-soft text-info' : 'border-border bg-surface-elevated text-text-secondary'}`}>{headings[key]}{states[key].busy ? ' · running' : ''}</button>)}</div>
-    {!editable ? <p className="m-0 text-sm text-text-muted">AI assistance is available while a consultation is in progress.</p> : !canRequest ? <p className="m-0 text-sm text-text-muted">A registered patient account is needed to review historical records. Symptom analysis is available for this visit.</p> : null}
+    {!editable ? <p className="m-0 text-sm text-text-muted">AI assistance is available while a consultation is in progress.</p> : !canRequest ? <p className="m-0 text-sm text-text-muted">A registered patient account is needed to review follow-up history and insights.</p> : null}
     {current.error ? <div className="grid gap-2 rounded-md border border-danger/30 bg-danger-soft p-3 text-sm text-danger" role="alert"><p className="m-0">{current.error}</p>{current.retryAt === null ? <p className="m-0">This issue cannot be retried here. Check the input or contact support if the service is unavailable.</p> : <><p className="m-0">{waitSeconds ? `You can retry in ${waitSeconds} second${waitSeconds === 1 ? '' : 's'}.` : 'The provider is available to retry.'}</p><div><Button size="xs" variant="secondary" disabled={current.busy || waitSeconds > 0} onClick={() => void generate(feature)}>Retry</Button></div></>}</div> : null}
     {current.busy ? <div className="rounded-md border border-border p-3 text-sm text-text-muted" role="status">Generating {headings[feature].toLowerCase()}…</div> : null}
     {!current.busy && !current.error && !current.result ? <div className="rounded-md border border-dashed border-border p-3 text-sm text-text-muted">Generate an advisory {headings[feature].toLowerCase()} from the information currently available to this doctor.</div> : null}

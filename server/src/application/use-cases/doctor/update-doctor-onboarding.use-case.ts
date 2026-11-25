@@ -113,6 +113,11 @@ export class UpdateDoctorOnboardingUseCase implements IUpdateDoctorOnboardingUse
       else if (typeof updates.dateOfBirth === "string" && isCalendarDate(updates.dateOfBirth)) dateOfBirth = new Date(`${updates.dateOfBirth}T00:00:00.000Z`);
       else throw new ValidationError("dateOfBirth must be an ISO date string or null");
       if (dateOfBirth && Number.isNaN(dateOfBirth.getTime())) throw new ValidationError("dateOfBirth must be a valid date");
+      if (dateOfBirth) {
+        const today = new Date();
+        const age = today.getUTCFullYear() - dateOfBirth.getUTCFullYear() - (today.getUTCMonth() < dateOfBirth.getUTCMonth() || (today.getUTCMonth() === dateOfBirth.getUTCMonth() && today.getUTCDate() < dateOfBirth.getUTCDate()) ? 1 : 0);
+        if (age < 18) throw new ValidationError("Doctors must be at least 18 years old");
+      }
     }
     doctor.updateBasicInformation({
       ...(typeof updates.firstName === "string" ? { firstName: updates.firstName } : {}),
@@ -131,6 +136,12 @@ export class UpdateDoctorOnboardingUseCase implements IUpdateDoctorOnboardingUse
     if (updates.qualifications !== undefined) validateStringList(updates.qualifications, "qualifications");
     if (updates.yearsOfExperience !== undefined && updates.yearsOfExperience !== null && typeof updates.yearsOfExperience !== "number") {
       throw new ValidationError("yearsOfExperience must be a number or null");
+    }
+    if (updates.yearsOfExperience !== undefined && updates.yearsOfExperience !== null) {
+      if (!doctor.dateOfBirth) throw new ValidationError("Enter date of birth before years of experience");
+      const now = new Date();
+      const age = now.getUTCFullYear() - doctor.dateOfBirth.getUTCFullYear() - (now.getUTCMonth() < doctor.dateOfBirth.getUTCMonth() || (now.getUTCMonth() === doctor.dateOfBirth.getUTCMonth() && now.getUTCDate() < doctor.dateOfBirth.getUTCDate()) ? 1 : 0);
+      if (updates.yearsOfExperience > age - 18) throw new ValidationError("Years of experience cannot exceed the time since age 18");
     }
     doctor.updateProfessionalInformation({
       ...(updates.professionalTitle !== undefined ? { professionalTitle: updates.professionalTitle as string | null } : {}),

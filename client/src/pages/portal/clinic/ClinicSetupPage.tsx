@@ -16,8 +16,8 @@ import { clinicService } from '@/features/clinic/services/clinicService';
 import { openSignedUrl } from '@/services/storageService';
 import { useAppDispatch } from '@/store/hooks';
 import { patchClinic } from '@/features/clinic/store/clinicSlice';
-import { findClinicHoursConflict, findInvalidHours, parseList, toDoctorWorkingHours } from '@/shared/utils/doctor';
-import type { ClinicDoctorSchedule, ClinicDoctorSpecialization, ClinicProfile, WorkingHour } from '@/shared/types';
+import { findInvalidHours, parseList } from '@/shared/utils/doctor';
+import type { ClinicDoctorSchedule, ClinicDoctorSpecialization, ClinicProfile } from '@/shared/types';
 
 const normalizeWorkingHours = (value: unknown): ClinicProfile['workingHours'] => {
   const rows = Array.isArray(value) ? value.filter((row) => row && typeof row === 'object') as Array<Record<string, unknown>> : [];
@@ -77,30 +77,10 @@ export default function ClinicSetupPage() {
     void run(async () => merge(await clinicService.updateSetup({ specializations })), { success: 'Clinic specializations saved.', fallback: 'Could not save specializations.' });
   };
 
-  const saveDoctorSpecializations = (doctorId: string, specializations: string[]) => void run(async () => {
-    const updated = await clinicService.updateDoctorSpecializations(doctorId, specializations);
-    setDoctorAssignments((current) => current.map((doctor) => doctor.doctorId === doctorId ? updated : doctor));
-  }, { success: 'Doctor specializations saved.', fallback: 'Could not save doctor specializations.' });
-
   const saveHours = (hours: ClinicProfile['workingHours']) => {
     const invalid = findInvalidHours(hours);
     if (invalid) return setError(`${invalid.day}: closing time must be later than opening time.`);
     void run(async () => merge(await clinicService.updateSetup({ workingHours: hours })), { success: 'Clinic working hours saved.', fallback: 'Could not save working hours.' });
-  };
-
-  const saveDoctorHours = (doctorId: string, hours: WorkingHour[]) => {
-    const invalid = findInvalidHours(hours);
-    if (invalid) return setError(`${invalid.day}: closing time must be later than opening time.`);
-    if (!hours.some((hour) => hour.isOpen)) return setError('Open at least one doctor working day.');
-    if (!profile) return;
-    const conflict = findClinicHoursConflict(hours, profile.workingHours);
-    if (conflict) return setError(`${conflict.day}: doctor hours must fit within the clinic working hours.`);
-    void run(async () => {
-      const updated = await clinicService.updateDoctorWorkingHours(doctorId, toDoctorWorkingHours(hours));
-      setDoctorSchedules((current) => current.map((doctor) => doctor.doctorId === doctorId
-        ? { ...doctor, workingHours: updated.workingHours }
-        : doctor));
-    }, { success: 'Doctor working hours saved.', fallback: 'Could not save doctor working hours.' });
   };
 
   const upload = (type: string, file: File) =>
@@ -141,15 +121,15 @@ export default function ClinicSetupPage() {
         <>
           {isRejected ? <Notice tone="error"><strong>Application rejected</strong><p className="mb-0 mt-1">{profile.rejectionReason || 'Update the requested details and resubmit your application.'}</p></Notice> : null}
           {reviewPending ? <Notice tone="warning">Your application is under review. Editing and document uploads are disabled until a decision is made.</Notice> : null}
-          <Card className="overflow-hidden pb-5"><SectionHeading title="Clinic location" description="Add the complete location required for clinic verification." /><ClinicProfileForm initial={profile} busy={editingDisabled} onSave={saveProfile} setupOnly /></Card>
+          {profile.setupStatus !== 'VERIFIED' ? <Card className="overflow-hidden pb-5"><SectionHeading title="Clinic location" description="Add the complete location required for clinic verification." /><ClinicProfileForm initial={profile} busy={editingDisabled} onSave={saveProfile} setupOnly /></Card> : null}
           <Card className="overflow-hidden pb-5"><SectionHeading title="Specializations" description={profile.setupStatus === 'VERIFIED' ? 'Manage the services offered by your approved clinic. Assigned specializations must be reassigned before removal.' : 'List the services your clinic provides.'} /><SpecializationsForm initial={profile.specializations} busy={specializationsDisabled} onSave={saveSpecializations} /></Card>
-          <Card className="overflow-hidden pb-5"><SectionHeading title="Doctor specializations" description="Assign each doctor only specializations offered by this clinic." /><DoctorSpecializationAssignments doctors={doctorAssignments} clinicSpecializations={profile.specializations} busy={busy} onSave={saveDoctorSpecializations} /></Card>
+          <Card className="overflow-hidden pb-5"><SectionHeading title="Doctor specializations" description="Doctor specializations are displayed read-only after onboarding." /><DoctorSpecializationAssignments doctors={doctorAssignments} /></Card>
           <Card className="overflow-hidden pb-5"><SectionHeading title="Working hours" description="Set the hours patients can contact your clinic. Doctor schedules must fit within these hours." /><WorkingHoursForm initial={profile.workingHours} busy={workingHoursDisabled} onSave={saveHours} /></Card>
-          <Card className="overflow-hidden pb-5"><SectionHeading title="Doctor working hours" description="Set schedules for doctors in this clinic. Doctor hours must fit clinic operating hours." /><ClinicDoctorWorkingHours doctors={doctorSchedules} busy={busy} onSave={saveDoctorHours} /></Card>
-          <Card className="overflow-hidden pb-5">
+          <Card className="overflow-hidden pb-5"><SectionHeading title="Doctor working hours" description="Doctor working hours are displayed read-only after onboarding." /><ClinicDoctorWorkingHours doctors={doctorSchedules} /></Card>
+          {profile.setupStatus !== 'VERIFIED' ? <Card className="overflow-hidden pb-5">
             <SectionHeading title="Clinic documents" description="Private PDF, JPG, or PNG files up to 10 MB." />
             <DocumentUploader types={['Clinic registration', 'Operating license', 'Insurance certificate', 'Other']} documents={documents} busy={editingDisabled} onUpload={upload} onOpen={open} />
-          </Card>
+          </Card> : null}
           <Card className="flex flex-col items-start justify-between gap-4 overflow-hidden p-4 sm:flex-row sm:items-center sm:p-5">
             <div><strong className="text-base font-semibold text-text-primary">Setup status: {profile.setupStatus?.replaceAll('_', ' ') ?? 'IN PROGRESS'}</strong><p className="mt-1 text-sm text-text-muted">Submit completed clinic information and documents for verification.</p></div>
             <Button disabled={busy || profile.setupStatus === 'PENDING_VERIFICATION' || profile.setupStatus === 'VERIFIED'} onClick={submitSetup}>

@@ -35,7 +35,7 @@ export default function PatientClinicProfilePage() {
 
   return <>
     <div className="mb-5"><Link to="/patient/clinics" className="text-sm font-semibold text-primary-hover underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">← Back to discovery</Link></div>
-    <PageHeading eyebrow="CLINIC PROFILE" title={loading ? 'Loading clinic…' : profile?.name ?? 'Clinic profile'} chip={profile?.clinicType ?? undefined} />
+    <PageHeading eyebrow="CLINIC PROFILE" title={loading ? 'Loading clinic…' : profile?.name ?? 'Clinic profile'} />
     {loading ? <div aria-busy="true" className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)]"><div className="h-56 animate-pulse rounded-lg border border-border bg-surface-elevated" /><div className="h-56 animate-pulse rounded-lg border border-border bg-surface-elevated" /><span className="sr-only">Loading clinic profile</span></div> : null}
     {!loading && error ? <Card className="p-4 sm:p-5"><Notice tone={notFound ? 'warning' : 'error'}>{notFound ? 'This clinic profile is no longer available.' : error}</Notice><Link to="/patient/clinics"><Button variant="secondary">Return to discovery</Button></Link></Card> : null}
     {!loading && !error && profile ? <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)]">
@@ -43,7 +43,6 @@ export default function PatientClinicProfilePage() {
         <DetailList items={[
           ['Address', [profile.address, profile.city, profile.state, profile.pincode].filter(Boolean).join(', ') || 'Not provided'],
           ['Phone', profile.phone ?? 'Not provided'],
-          ['Clinic type', profile.clinicType ?? 'Not provided'],
         ]} />
         <div className="px-4 pb-5 sm:px-5"><h2 className="mb-2 mt-0 text-sm font-semibold text-text-primary">Specializations</h2>
           {profile.specializations.length ? <div className="flex flex-wrap gap-2">{profile.specializations.map((item) => <Badge key={item} tone="pill">{item}</Badge>)}</div> : <p className="m-0 text-sm text-text-muted">No clinic specializations listed.</p>}

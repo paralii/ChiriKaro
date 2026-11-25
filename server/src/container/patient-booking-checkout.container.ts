@@ -1,0 +1,21 @@
+import { Role } from "@domain/value-objects/Role.ts";
+import { AppointmentRepository } from "@infrastructure/repositories/appointment.repository.ts";
+import { ClinicRepository } from "@infrastructure/repositories/clinic.repository.ts";
+import { DoctorRepository } from "@infrastructure/repositories/doctor.repository.ts";
+import { MongoUserRepository } from "@infrastructure/repositories/user.repository.ts";
+import { PublicListingIdService } from "@infrastructure/services/public-listing-id.service.ts";
+import { RazorpayService } from "@infrastructure/services/razorpay.service.ts";
+import { TokenService } from "@infrastructure/services/jwt/jwt.token.service.ts";
+import { GetPublicListingAvailabilityUseCase } from "@application/use-cases/search/get-public-listing-availability.use-case.ts";
+import { PatientBookingCheckoutUseCase } from "@application/use-cases/patient/patient-booking-checkout.use-case.ts";
+import { PatientBookingCheckoutController } from "@presentation/controllers/patient-booking-checkout.controller.ts";
+import { PatientBookingCheckoutRouter } from "@presentation/routes/patient-booking-checkout.routes.ts";
+import { AuthMiddleware } from "@presentation/middleware/auth.middleware.ts";
+
+const clinics = new ClinicRepository();
+const doctors = new DoctorRepository();
+const appointments = new AppointmentRepository();
+const listingIds = new PublicListingIdService();
+const availability = new GetPublicListingAvailabilityUseCase(listingIds, clinics, doctors, appointments);
+const auth = new AuthMiddleware({ tokenService: new TokenService(), userRepository: new MongoUserRepository(), clinicRepository: clinics });
+export const patientBookingCheckoutRouter = PatientBookingCheckoutRouter(new PatientBookingCheckoutController(new PatientBookingCheckoutUseCase(new RazorpayService(), appointments, clinics, doctors, listingIds, availability)), { authenticate: auth.authenticate, authorizePatient: auth.authorize(Role.PATIENT) });

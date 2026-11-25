@@ -10,7 +10,6 @@ export interface PublicClinicDoctorDTO {
 export interface PublicClinicProfileDTO {
   name: string;
   description: string | null;
-  clinicType: string | null;
   address: string | null;
   city: string | null;
   state: string | null;

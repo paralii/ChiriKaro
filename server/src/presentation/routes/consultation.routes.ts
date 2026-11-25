@@ -16,7 +16,6 @@ export function ConsultationRouter(controller: ConsultationController, auth: Req
   r.post(API_ROUTES.DOCTOR.CONSULTATION_ATTACHMENTS, auth, doctor, express.raw({ type: ["application/pdf", "image/jpeg", "image/png"], limit: "10mb" }), controller.upload);
   r.get(API_ROUTES.DOCTOR.CONSULTATION_ATTACHMENT, auth, doctor, controller.readAttachment);
   r.delete(API_ROUTES.DOCTOR.CONSULTATION_ATTACHMENT, auth, doctor, controller.deleteAttachment);
-  r.post(API_ROUTES.DOCTOR.CONSULTATION_AI_SYMPTOM_ANALYSIS, auth, doctor, ai.symptomAnalysis);
   r.post(API_ROUTES.DOCTOR.CONSULTATION_AI_PATIENT_BRIEF, auth, doctor, ai.patientBrief);
   r.post(API_ROUTES.DOCTOR.CONSULTATION_AI_INSIGHTS, auth, doctor, ai.insights);
   r.post(API_ROUTES.DOCTOR.CONSULTATION_AI_FRESHNESS, auth, doctor, ai.freshness);

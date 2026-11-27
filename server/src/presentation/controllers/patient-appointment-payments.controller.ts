@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import type { IPatientAppointmentPaymentsUseCase } from "@application/interfaces/use-cases/patient/IPatientAppointmentPaymentsUseCase.ts";
-import { ApiResponse } from "@shared/utils/ApiResponse.ts";
+import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { ValidationError } from "@shared/errors/index.ts";
 import { MESSAGES } from "@shared/constants/messages.constants.ts";
 import type { PatientBookingCheckoutUseCase } from "@application/use-cases/patient/patient-booking-checkout.use-case.ts";

@@ -7,7 +7,7 @@ import type {
   SettlementFilters,
 } from "@application/dto/billing/billing.dto.ts";
 import type { IBillingUseCase } from "@application/interfaces/use-cases/IBillingUseCase.ts";
-import { ApiResponse } from "@shared/utils/ApiResponse.ts";
+import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { BadRequestError, ForbiddenError } from "@shared/errors/index.ts";
 const stringQuery = (value: unknown): string | null =>
   typeof value === "string" && value.trim() ? value.trim() : null;

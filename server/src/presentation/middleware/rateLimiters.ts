@@ -1,6 +1,6 @@
 import type { Request } from "express";
 import { ipKeyGenerator } from "express-rate-limit";
-import { createRateLimiter } from "../../presentation/middleware/index.js";
+import { createRateLimiter } from "./index.js";
 
 const emailAndIpKey = (req: Request): string => {
   const email =

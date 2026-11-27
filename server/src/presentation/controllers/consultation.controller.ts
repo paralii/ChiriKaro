@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import type { IConsultationUseCase } from "@application/interfaces/use-cases/consultation/IConsultationUseCase.ts";
-import { ApiResponse } from "@shared/utils/ApiResponse.ts";
+import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { BadRequestError } from "@shared/errors/index.ts";
 
 export class ConsultationController {

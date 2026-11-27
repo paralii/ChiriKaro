@@ -5,7 +5,7 @@ import type {
   AnalyticsScope,
 } from "@application/dto/dashboard/analytics.dto.ts";
 import type { IGetAnalyticsUseCase } from "@application/interfaces/use-cases/dashboard/IGetAnalyticsUseCase.ts";
-import { ApiResponse } from "@shared/utils/ApiResponse.ts";
+import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { ValidationError, ForbiddenError } from "@shared/errors/index.ts";
 
 export class AnalyticsController {

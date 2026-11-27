@@ -1,6 +1,6 @@
 import { Router } from "express";
 import type { RequestHandler } from "express";
-import { API_ROUTES } from "@shared/constants/apiRoutes.ts";
+import { API_ROUTES } from "@presentation/config/apiRoutes.ts";
 
 import type { AuthController } from "@presentation/controllers/auth.controller.ts";
 

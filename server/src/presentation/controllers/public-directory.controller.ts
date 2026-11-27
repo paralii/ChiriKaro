@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import { MESSAGES } from "@shared/constants/messages.constants.ts";
 import type { ISearchPublicDirectoryUseCase } from "@application/interfaces/use-cases/search/ISearchPublicDirectoryUseCase.ts";
-import { ApiResponse } from "@shared/utils/ApiResponse.ts";
+import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { ValidationError } from "@shared/errors/index.ts";
 import type { IGetPublicListingAvailabilityUseCase } from "@application/interfaces/use-cases/search/IGetPublicListingAvailabilityUseCase.ts";
 import type { IGetPublicClinicProfileUseCase } from "@application/interfaces/use-cases/search/IGetPublicClinicProfileUseCase.ts";

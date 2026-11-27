@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { MESSAGES } from "@shared/constants/messages.constants.ts";
-import { ApiResponse } from "@shared/utils/ApiResponse.ts";
+import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { UnauthorizedError } from "@shared/errors/index.ts";
 
 import type { IRegisterUseCase } from "@application/interfaces/use-cases/auth/IRegisterUseCase.ts";

@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
-import { HttpStatus } from "@shared/enums/http-status.enum.ts";
-import { ApiResponse } from "@shared/utils/ApiResponse.ts";
+import { HttpStatus } from "@presentation/http/http-status.enum.ts";
+import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { ValidationError } from "@shared/errors/index.ts";
 import { MESSAGES } from "@shared/constants/messages.constants.ts";
 import type { IUpdateDoctorConsultationFeeUseCase } from "@application/interfaces/use-cases/doctor/IUpdateDoctorConsultationFeeUseCase.ts";

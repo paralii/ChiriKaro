@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import { ApiResponse } from "@shared/utils/ApiResponse.ts";
+import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { BadRequestError } from "@shared/errors/index.ts";
 import type { PatientHealthRecordUseCase } from "@application/use-cases/patient/patient-health-record.use-case.ts";
 import type { ClinicalRecordsUseCase } from "@application/use-cases/clinical-records/clinical-records.use-case.ts";

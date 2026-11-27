@@ -1,7 +1,7 @@
 import { Router } from "express";
 import express from "express";
 import type { RequestHandler } from "express";
-import { API_ROUTES } from "@shared/constants/apiRoutes.ts";
+import { API_ROUTES } from "@presentation/config/apiRoutes.ts";
 
 import type { ClinicController } from "@presentation/controllers/clinic.controller.ts";
 import type { ClinicDoctorManagementController } from "@presentation/controllers/clinic-doctor-management.controller.ts";

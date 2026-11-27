@@ -1,8 +1,8 @@
 import type { NextFunction, Request, Response } from "express";
 import { MESSAGES } from "@shared/constants/messages.constants.ts";
 import { ValidationError } from "@shared/errors/index.ts";
-import { HttpStatus } from "@shared/enums/http-status.enum.ts";
-import { ApiResponse } from "@shared/utils/ApiResponse.ts";
+import { HttpStatus } from "@presentation/http/http-status.enum.ts";
+import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 
 import type { ClinicListQueryDTO } from "@application/dto/super-admin/clinic-management.dto.ts";
 import type { IListClinicsUseCase } from "@application/interfaces/use-cases/super-admin/IListClinicsUseCase.ts";

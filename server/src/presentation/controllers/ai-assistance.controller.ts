@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { BadRequestError } from "@shared/errors/index.ts";
-import { ApiResponse } from "@shared/utils/ApiResponse.ts";
+import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import type { AIAssistanceUseCase } from "@application/use-cases/consultation/ai-assistance.use-case.ts";
 
 export class AIAssistanceController {

@@ -4,7 +4,6 @@ import type { IDeleteDoctorDocumentUseCase } from "@application/interfaces/use-c
 import type { DoctorOnboardingDTO } from "@application/dto/doctor/doctor-onboarding.dto.ts";
 import { BadRequestError, NotFoundError, ValidationError } from "@shared/errors/index.ts";
 import { toDoctorOnboardingDTO } from "@application/mappers/doctor-onboarding.mapper.ts";
-import { logger } from "@infrastructure/logger/logger.ts";
 
 export class DeleteDoctorDocumentUseCase implements IDeleteDoctorDocumentUseCase {
   constructor(
@@ -25,12 +24,7 @@ export class DeleteDoctorDocumentUseCase implements IDeleteDoctorDocumentUseCase
     const saved = await this._doctorRepository.save(doctor);
     try {
       await this._storage.delete(documentKey);
-    } catch (error) {
-      logger.warn("Doctor document metadata removed but stored file cleanup failed", {
-        documentType,
-        message: error instanceof Error ? error.message : "Unknown storage error",
-      });
-    }
+    } catch { /* Metadata is already removed; storage cleanup is best effort. */ }
     return toDoctorOnboardingDTO(saved);
   }
 }

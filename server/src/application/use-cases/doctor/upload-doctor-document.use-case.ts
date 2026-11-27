@@ -5,7 +5,6 @@ import type { IUploadDoctorDocumentUseCase } from "@application/interfaces/use-c
 import type { DoctorOnboardingDTO } from "@application/dto/doctor/doctor-onboarding.dto.ts";
 import { BadRequestError, NotFoundError, ValidationError } from "@shared/errors/index.ts";
 import { toDoctorOnboardingDTO } from "@application/mappers/doctor-onboarding.mapper.ts";
-import { logger } from "@infrastructure/logger/logger.ts";
 
 export class UploadDoctorDocumentUseCase implements IUploadDoctorDocumentUseCase {
   constructor(
@@ -48,7 +47,7 @@ export class UploadDoctorDocumentUseCase implements IUploadDoctorDocumentUseCase
     const saved = await this._doctorRepository.save(doctor);
     if (previousKey) {
       try { await this._storage.delete(previousKey); }
-      catch (error) { logger.warn("Replaced doctor document cleanup failed", { documentType, message: error instanceof Error ? error.message : "Unknown storage error" }); }
+      catch { /* Best effort cleanup; keep the successful replacement result. */ }
     }
     return toDoctorOnboardingDTO(saved);
   }

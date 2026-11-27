@@ -8,6 +8,9 @@ import { DoctorRepository } from "@infrastructure/repositories/doctor.repository
 import { ClinicRepository } from "@infrastructure/repositories/clinic.repository.ts";
 import { QueueClinicContextService } from "@application/services/queue-clinic-context.service.ts";
 import { ConsultationUseCase } from "@application/use-cases/consultation/consultation.use-case.ts";
+import { MedicalHistoryUseCase } from "@application/use-cases/consultation/medical-history.use-case.ts";
+import { ConsultationAttachmentUseCase } from "@application/use-cases/consultation/consultation-attachment.use-case.ts";
+import { PrescriptionUseCase } from "@application/use-cases/consultation/prescription.use-case.ts";
 import { ConsultationController } from "@presentation/controllers/consultation.controller.ts";
 import { ConsultationRouter, PatientPrescriptionRouter } from "@presentation/routes/consultation.routes.ts";
 import { AuthMiddleware } from "@presentation/middleware/auth.middleware.ts";
@@ -31,7 +34,8 @@ const users = new MongoUserRepository();
 const auth = new AuthMiddleware({ tokenService: new TokenService(), userRepository: users, clinicRepository: clinics });
 const clinicContext = new QueueClinicContextService(clinics, doctors);
 const consultationRepository = new ConsultationRepository();
-const consultationUseCase = new ConsultationUseCase(consultationRepository, new QueueRepository(), users, clinicContext, new CloudinaryDocumentStorage("patient-records"), new AppointmentRepository());
+const makeConsultationUseCase = () => new ConsultationUseCase(consultationRepository, new QueueRepository(), users, clinicContext, new AppointmentRepository(), new MedicalHistoryUseCase(users, clinicContext), new ConsultationAttachmentUseCase(consultationRepository, clinicContext, new CloudinaryDocumentStorage("patient-records")), new PrescriptionUseCase(consultationRepository, users, clinicContext));
+const consultationUseCase = makeConsultationUseCase();
 const aiProvider = createAIProvider(env.AI_PROVIDER, { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL });
 const aiClinicalContext = new AIClinicalContextService(new AIClinicalContextRepository(), users);
 const aiPrivacyFilter = new AIPrivacyFilter();
@@ -43,4 +47,4 @@ const aiHandlers = {
 };
 const aiUseCase = new AIAssistanceUseCase(consultationRepository, new MongoObjectIdValidator(), clinicContext, aiHandlers);
 export const consultationRouter = ConsultationRouter(new ConsultationController(consultationUseCase), auth.authenticate, auth.authorize(Role.DOCTOR), new AIAssistanceController(aiUseCase));
-export const patientPrescriptionRouter = PatientPrescriptionRouter(new ConsultationController(new ConsultationUseCase(new ConsultationRepository(), new QueueRepository(), users, new QueueClinicContextService(clinics, doctors), new CloudinaryDocumentStorage("patient-records"), new AppointmentRepository())), auth.authenticate, auth.authorize(Role.PATIENT));
+export const patientPrescriptionRouter = PatientPrescriptionRouter(new ConsultationController(makeConsultationUseCase()), auth.authenticate, auth.authorize(Role.PATIENT));

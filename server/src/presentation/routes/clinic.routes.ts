@@ -4,6 +4,7 @@ import type { RequestHandler } from "express";
 import { API_ROUTES } from "@shared/constants/apiRoutes.ts";
 
 import type { ClinicController } from "@presentation/controllers/clinic.controller.ts";
+import type { ClinicDoctorManagementController } from "@presentation/controllers/clinic-doctor-management.controller.ts";
 
 export interface ClinicRouterMiddlewares {
   authenticate: RequestHandler;
@@ -12,6 +13,7 @@ export interface ClinicRouterMiddlewares {
 
 export function ClinicRouter(
   clinicController: ClinicController,
+  doctorController: ClinicDoctorManagementController,
   middlewares: ClinicRouterMiddlewares,
 ): Router {
   const router = Router();
@@ -73,51 +75,61 @@ export function ClinicRouter(
     API_ROUTES.CLINIC.DOCTOR_SPECIALIZATION_ASSIGNMENTS,
     authenticate,
     authorizeClinicAdmin,
-    clinicController.listDoctorSpecializations,
+    doctorController.listDoctorSpecializations,
   );
   router.get(
     API_ROUTES.CLINIC.DOCTOR_SCHEDULES,
     authenticate,
     authorizeClinicAdmin,
-    clinicController.listDoctorSchedules,
+    doctorController.listDoctorSchedules,
   );
   router.get(
     API_ROUTES.CLINIC.PENDING_VERIFICATIONS,
     authenticate,
     authorizeClinicAdmin,
-    clinicController.listPendingVerifications,
+    doctorController.listPendingVerifications,
   );
   router.get(
     API_ROUTES.CLINIC.DOCTOR_VERIFICATION,
     authenticate,
     authorizeClinicAdmin,
-    clinicController.getVerificationDetails,
+    doctorController.getVerificationDetails,
   );
   router.patch(
     API_ROUTES.CLINIC.DOCTOR_CONSULTATION_FEE,
     authenticate,
     authorizeClinicAdmin,
-    clinicController.updateConsultationFee,
+    doctorController.updateConsultationFee,
   );
-  router.get(API_ROUTES.CLINIC.DOCTOR_FEE_CHANGE_REQUESTS, authenticate, authorizeClinicAdmin, clinicController.listDoctorFeeChangeRequests);
-  router.patch(API_ROUTES.CLINIC.DOCTOR_FEE_CHANGE_REQUEST, authenticate, authorizeClinicAdmin, clinicController.reviewDoctorFeeChangeRequest);
+  router.get(
+    API_ROUTES.CLINIC.DOCTOR_FEE_CHANGE_REQUESTS,
+    authenticate,
+    authorizeClinicAdmin,
+    doctorController.listDoctorFeeChangeRequests,
+  );
+  router.patch(
+    API_ROUTES.CLINIC.DOCTOR_FEE_CHANGE_REQUEST,
+    authenticate,
+    authorizeClinicAdmin,
+    doctorController.reviewDoctorFeeChangeRequest,
+  );
   router.get(
     API_ROUTES.CLINIC.DOCTOR_VERIFICATION_DOCUMENT,
     authenticate,
     authorizeClinicAdmin,
-    clinicController.getClinicDoctorDocument,
+    doctorController.getClinicDoctorDocument,
   );
   router.post(
     API_ROUTES.CLINIC.DOCTOR_VERIFICATION_APPROVE,
     authenticate,
     authorizeClinicAdmin,
-    clinicController.approveVerification,
+    doctorController.approveVerification,
   );
   router.post(
     API_ROUTES.CLINIC.DOCTOR_VERIFICATION_REJECT,
     authenticate,
     authorizeClinicAdmin,
-    clinicController.rejectVerification,
+    doctorController.rejectVerification,
   );
 
   return router;

@@ -103,7 +103,7 @@ export const consultationRouter = ConsultationRouter(
   new AIAssistanceController(aiUseCase),
 );
 export const patientPrescriptionRouter = PatientPrescriptionRouter(
-  new ConsultationController(makeConsultationUseCase()),
+  new ConsultationController(consultationUseCase),
   auth.authenticate,
   auth.authorize(Role.PATIENT),
 );

@@ -3,6 +3,7 @@ import type { IConsultationRepository } from "@application/interfaces/repositori
 import type { IAppointmentRepository } from "@application/interfaces/repositories/IAppointmentRepository.ts";
 import type { IQueueRepository } from "@application/interfaces/repositories/IQueueRepository.ts";
 import type { IUserRepository } from "@application/interfaces/repositories/IUserRepository.ts";
+import type { IPatientHistoryRepository } from "@application/interfaces/repositories/IPatientHistoryRepository.ts";
 import type { IQueueClinicContext } from "@application/interfaces/services/IQueueClinicContext.ts";
 import type { IMedicalHistoryUseCase } from "@application/interfaces/use-cases/consultation/IMedicalHistoryUseCase.ts";
 import type { IConsultationUseCase } from "@application/interfaces/use-cases/consultation/IConsultationUseCase.ts";
@@ -65,6 +66,7 @@ export class ConsultationUseCase implements IConsultationUseCase {
     private readonly medicalHistory: IMedicalHistoryUseCase,
     private readonly attachments: IConsultationAttachmentUseCase,
     private readonly prescriptions: PrescriptionUseCase,
+    private readonly patientHistory: IPatientHistoryRepository,
   ) {}
   private async authorize(clinicId: string, doctorUserId: string) {
     if (!Types.ObjectId.isValid(doctorUserId))
@@ -85,7 +87,7 @@ export class ConsultationUseCase implements IConsultationUseCase {
     patientUserId: string | null,
   ): Promise<MedicalHistory> {
     if (!patientUserId) return { ...EMPTY_HISTORY };
-    const current = await this.users.getMedicalHistory(patientUserId);
+    const current = await this.patientHistory.getMedicalHistory(patientUserId);
     return current?.history ?? { ...EMPTY_HISTORY };
   }
   async open(queueEntryId: string, clinicId: string, doctorUserId: string) {
@@ -174,9 +176,15 @@ export class ConsultationUseCase implements IConsultationUseCase {
       dto,
     );
   }
-  listPatientPrescriptions(patientUserId: string) { return this.prescriptions.listPatient(patientUserId); }
-  patientPrescriptionPdf(id: string, patientUserId: string) { return this.prescriptions.patientPdf(id, patientUserId); }
-  doctorPrescriptionPdf(id: string, clinicId: string, doctorUserId: string) { return this.prescriptions.doctorPdf(id, clinicId, doctorUserId); }
+  listPatientPrescriptions(patientUserId: string) {
+    return this.prescriptions.listPatient(patientUserId);
+  }
+  patientPrescriptionPdf(id: string, patientUserId: string) {
+    return this.prescriptions.patientPdf(id, patientUserId);
+  }
+  doctorPrescriptionPdf(id: string, clinicId: string, doctorUserId: string) {
+    return this.prescriptions.doctorPdf(id, clinicId, doctorUserId);
+  }
   async save(
     id: string,
     clinicId: string,

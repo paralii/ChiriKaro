@@ -1,12 +1,12 @@
 import { Types } from "mongoose";
-import type { IUserRepository } from "@application/interfaces/repositories/IUserRepository.ts";
+import type { IPatientHistoryRepository } from "@application/interfaces/repositories/IPatientHistoryRepository.ts";
 import type { IQueueClinicContext } from "@application/interfaces/services/IQueueClinicContext.ts";
 import type { IMedicalHistoryUseCase } from "@application/interfaces/use-cases/consultation/IMedicalHistoryUseCase.ts";
 import { parseMedicalHistory } from "@application/services/consultation-data.validation.ts";
 import { BadRequestError, NotFoundError } from "@shared/errors/index.ts";
 export class MedicalHistoryUseCase implements IMedicalHistoryUseCase {
   constructor(
-    private readonly users: IUserRepository,
+    private readonly patientHistory: IPatientHistoryRepository,
     private readonly context: IQueueClinicContext,
   ) {}
   private async authorize(clinicId: string, doctorUserId: string) {
@@ -25,7 +25,7 @@ export class MedicalHistoryUseCase implements IMedicalHistoryUseCase {
     await this.authorize(clinicId, doctorUserId);
     if (!Types.ObjectId.isValid(patientUserId))
       throw new BadRequestError("Patient identity is invalid");
-    const updated = await this.users.updateMedicalHistory(
+    const updated = await this.patientHistory.updateMedicalHistory(
       patientUserId,
       actorUserId,
       parseMedicalHistory(value),
@@ -37,7 +37,7 @@ export class MedicalHistoryUseCase implements IMedicalHistoryUseCase {
     await this.authorize(clinicId, doctorUserId);
     if (!Types.ObjectId.isValid(patientUserId))
       throw new BadRequestError("Patient identity is invalid");
-    const result = await this.users.getMedicalHistory(patientUserId);
+    const result = await this.patientHistory.getMedicalHistory(patientUserId);
     if (!result) throw new NotFoundError("Patient account");
     return result;
   }

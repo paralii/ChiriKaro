@@ -1,10 +1,10 @@
-export interface DoctorConsultationFeeDTO {
+export interface DoctorConsultationFeeDto {
   doctorId: string;
   consultationFee: number | null;
   updatedAt: Date;
 }
 
-export interface UpdateDoctorConsultationFeeDTO {
+export interface UpdateDoctorConsultationFeeDto {
   doctorId: string;
   clinicId: string;
   consultationFee: unknown;

@@ -14,7 +14,8 @@ import type { IGetDoctorConsultationFeeUseCase } from "@application/interfaces/u
 import type { IGetDoctorAvailabilityUseCase } from "@application/interfaces/use-cases/doctor/IGetDoctorAvailabilityUseCase.ts";
 import type { IConfigureDoctorAvailabilityUseCase } from "@application/interfaces/use-cases/doctor/IConfigureDoctorAvailabilityUseCase.ts";
 import type { IGenerateDoctorAvailabilitySlotsUseCase } from "@application/interfaces/use-cases/doctor/IGenerateDoctorAvailabilitySlotsUseCase.ts";
-import type { IManageDoctorFeeChangeRequestsUseCase } from "@application/interfaces/use-cases/doctor/IManageDoctorFeeChangeRequestsUseCase.ts";
+import type { IListDoctorFeeChangeRequestsUseCase } from "@application/interfaces/use-cases/doctor/IListDoctorFeeChangeRequestsUseCase.ts";
+import type { IRequestDoctorFeeChangeUseCase } from "@application/interfaces/use-cases/doctor/IRequestDoctorFeeChangeUseCase.ts";
 import type { DoctorOnboardingStep } from "@application/dto/doctor/doctor-onboarding.dto.ts";
 import type { IListDoctorLeavesUseCase } from "@application/interfaces/use-cases/doctor/IListDoctorLeavesUseCase.ts";
 import type { ICreateDoctorLeaveUseCase } from "@application/interfaces/use-cases/doctor/ICreateDoctorLeaveUseCase.ts";
@@ -32,7 +33,8 @@ export class DoctorController {
     private readonly _getAvailabilityUseCase: IGetDoctorAvailabilityUseCase,
     private readonly _configureAvailabilityUseCase: IConfigureDoctorAvailabilityUseCase,
     private readonly _generateAvailabilitySlotsUseCase: IGenerateDoctorAvailabilitySlotsUseCase,
-    private readonly _feeChangeRequestsUseCase: IManageDoctorFeeChangeRequestsUseCase,
+    private readonly _listDoctorFeeChangeRequestsUseCase: IListDoctorFeeChangeRequestsUseCase,
+    private readonly _requestDoctorFeeChangeUseCase: IRequestDoctorFeeChangeUseCase,
     private readonly _listDoctorLeavesUseCase: IListDoctorLeavesUseCase,
     private readonly _createDoctorLeaveUseCase: ICreateDoctorLeaveUseCase,
     private readonly _deleteDoctorLeaveUseCase: IDeleteDoctorLeaveUseCase,
@@ -220,7 +222,7 @@ export class DoctorController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      const result = await this._feeChangeRequestsUseCase.listForDoctor(
+      const result = await this._listDoctorFeeChangeRequestsUseCase.execute(
         req.user!.sub,
         req.user!.clinicId!,
       );
@@ -240,7 +242,7 @@ export class DoctorController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      const result = await this._feeChangeRequestsUseCase.request(
+      const result = await this._requestDoctorFeeChangeUseCase.execute(
         req.user!.sub,
         req.user!.clinicId!,
         {

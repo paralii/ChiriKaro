@@ -1,5 +1,10 @@
-import type { ConfigureClinicDoctorWorkingHoursInput, DoctorAvailabilityDTO } from "@application/dto/doctor/doctor-availability.dto.ts";
+import type {
+  ConfigureClinicDoctorWorkingHoursDto,
+  DoctorAvailabilityDto,
+} from "@application/dto/doctor/doctor-availability.dto.ts";
 
 export interface IConfigureClinicDoctorWorkingHoursUseCase {
-  executeForClinicAdmin(input: ConfigureClinicDoctorWorkingHoursInput): Promise<DoctorAvailabilityDTO>;
+  executeForClinicAdmin(
+    input: ConfigureClinicDoctorWorkingHoursDto,
+  ): Promise<DoctorAvailabilityDto>;
 }

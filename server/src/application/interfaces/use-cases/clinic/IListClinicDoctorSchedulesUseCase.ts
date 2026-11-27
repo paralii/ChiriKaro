@@ -1,5 +1,5 @@
-import type { ClinicDoctorScheduleDTO } from "@application/dto/doctor/doctor-availability.dto.ts";
+import type { ClinicDoctorScheduleDto } from "@application/dto/doctor/doctor-availability.dto.ts";
 
 export interface IListClinicDoctorSchedulesUseCase {
-  execute(clinicId: string): Promise<ClinicDoctorScheduleDTO[]>;
+  execute(clinicId: string): Promise<ClinicDoctorScheduleDto[]>;
 }

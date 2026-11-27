@@ -7,7 +7,7 @@ import type { ClinicWorkingHour } from "@domain/entities/clinic.entity.ts";
 
 export type DoctorOnboardingStep = "basic" | "professional" | "practice";
 
-export interface DoctorOnboardingProfileDTO {
+export interface DoctorOnboardingProfileDto {
   id: string;
   firstName: string;
   lastName: string;
@@ -39,21 +39,21 @@ export interface DoctorOnboardingProfileDTO {
   updatedAt: Date;
 }
 
-export interface DoctorOnboardingDTO {
+export interface DoctorOnboardingDto {
   onboardingStatus: DoctorVerificationStatus | "NOT_STARTED";
-  profile: DoctorOnboardingProfileDTO | null;
+  profile: DoctorOnboardingProfileDto | null;
   clinicSpecializations?: string[];
   clinicWorkingHours?: ClinicWorkingHour[];
 }
 
-export interface UpdateDoctorOnboardingDTO {
+export interface UpdateDoctorOnboardingDto {
   userId: string;
   clinicId: string;
   step: DoctorOnboardingStep;
   updates: unknown;
 }
 
-export interface DoctorVerificationSummaryDTO {
+export interface DoctorVerificationSummaryDto {
   doctorId: string;
   firstName: string;
   lastName: string;

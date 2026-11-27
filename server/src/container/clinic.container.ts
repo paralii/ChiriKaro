@@ -52,8 +52,8 @@ import { ListClinicDoctorSchedulesUseCase } from "@application/use-cases/clinic/
 import type { IListClinicDoctorSchedulesUseCase } from "@application/interfaces/use-cases/clinic/IListClinicDoctorSchedulesUseCase.ts";
 import { ConfigureDoctorAvailabilityUseCase } from "@application/use-cases/doctor/configure-doctor-availability.use-case.ts";
 import type { IConfigureClinicDoctorWorkingHoursUseCase } from "@application/interfaces/use-cases/doctor/IConfigureClinicDoctorWorkingHoursUseCase.ts";
-import { ManageDoctorFeeChangeRequestsUseCase } from "@application/use-cases/doctor/manage-doctor-fee-change-requests.use-case.ts";
-import { IdGenerator } from "@infrastructure/services/UuidGenerator.ts";
+import { ListPendingDoctorFeeChangeRequestsUseCase } from "@application/use-cases/doctor/list-pending-doctor-fee-change-requests.use-case.ts";
+import { ReviewDoctorFeeChangeRequestUseCase } from "@application/use-cases/doctor/review-doctor-fee-change-request.use-case.ts";
 
 const clinicRepository = new ClinicRepository();
 const userRepository = new MongoUserRepository();
@@ -112,10 +112,10 @@ const listDoctorSchedulesUseCase: IListClinicDoctorSchedulesUseCase =
   new ListClinicDoctorSchedulesUseCase(doctorRepository);
 const updateDoctorWorkingHoursUseCase: IConfigureClinicDoctorWorkingHoursUseCase =
   new ConfigureDoctorAvailabilityUseCase(doctorRepository, clinicRepository);
-const feeChangeRequestsUseCase = new ManageDoctorFeeChangeRequestsUseCase(
-  doctorRepository,
-  new IdGenerator(),
-);
+const listPendingDoctorFeeChangeRequestsUseCase =
+  new ListPendingDoctorFeeChangeRequestsUseCase(doctorRepository);
+const reviewDoctorFeeChangeRequestUseCase =
+  new ReviewDoctorFeeChangeRequestUseCase(doctorRepository);
 
 export const clinicController = new ClinicController(
   registerClinicUseCase,
@@ -138,7 +138,8 @@ const clinicDoctorManagementController = new ClinicDoctorManagementController(
   approveDoctorVerificationUseCase,
   rejectDoctorVerificationUseCase,
   getClinicDoctorDocumentUseCase,
-  feeChangeRequestsUseCase,
+  listPendingDoctorFeeChangeRequestsUseCase,
+  reviewDoctorFeeChangeRequestUseCase,
 );
 
 const authMiddleware = new AuthMiddleware({

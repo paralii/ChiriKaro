@@ -6,7 +6,6 @@ import { API_ROUTES } from "@presentation/config/apiRoutes.ts";
 export interface DoctorRouterMiddlewares {
   authenticate: RequestHandler;
   authorizeDoctor: RequestHandler;
-  authorizeClinicAdmin: RequestHandler;
 }
 
 export function DoctorRouter(

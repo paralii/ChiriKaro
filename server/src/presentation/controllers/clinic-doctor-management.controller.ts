@@ -13,7 +13,8 @@ import type { IGetDoctorVerificationDetailsUseCase } from "@application/interfac
 import type { IApproveDoctorVerificationUseCase } from "@application/interfaces/use-cases/doctor/IApproveDoctorVerificationUseCase.ts";
 import type { IRejectDoctorVerificationUseCase } from "@application/interfaces/use-cases/doctor/IRejectDoctorVerificationUseCase.ts";
 import type { IGetClinicDoctorDocumentUseCase } from "@application/interfaces/use-cases/doctor/IGetClinicDoctorDocumentUseCase.ts";
-import type { IManageDoctorFeeChangeRequestsUseCase } from "@application/interfaces/use-cases/doctor/IManageDoctorFeeChangeRequestsUseCase.ts";
+import type { IListPendingDoctorFeeChangeRequestsUseCase } from "@application/interfaces/use-cases/doctor/IListPendingDoctorFeeChangeRequestsUseCase.ts";
+import type { IReviewDoctorFeeChangeRequestUseCase } from "@application/interfaces/use-cases/doctor/IReviewDoctorFeeChangeRequestUseCase.ts";
 
 export class ClinicDoctorManagementController {
   constructor(
@@ -27,7 +28,8 @@ export class ClinicDoctorManagementController {
     private readonly approve: IApproveDoctorVerificationUseCase,
     private readonly reject: IRejectDoctorVerificationUseCase,
     private readonly doctorDocument: IGetClinicDoctorDocumentUseCase,
-    private readonly feeChanges: IManageDoctorFeeChangeRequestsUseCase,
+    private readonly _listPendingDoctorFeeChangeRequestsUseCase: IListPendingDoctorFeeChangeRequestsUseCase,
+    private readonly _reviewDoctorFeeChangeRequestUseCase: IReviewDoctorFeeChangeRequestUseCase,
   ) {}
   updateConsultationFee = async (
     req: Request,
@@ -60,7 +62,9 @@ export class ClinicDoctorManagementController {
       ApiResponse.success(
         res,
         MESSAGES.response.pendingFeeChangeRequestsRetrieved,
-        await this.feeChanges.listPendingForClinic(req.user!.clinicId!),
+        await this._listPendingDoctorFeeChangeRequestsUseCase.execute(
+          req.user!.clinicId!,
+        ),
       );
     } catch (e) {
       next(e);
@@ -78,7 +82,7 @@ export class ClinicDoctorManagementController {
       ApiResponse.success(
         res,
         MESSAGES.response.feeChangeRequestReviewed,
-        await this.feeChanges.review({
+        await this._reviewDoctorFeeChangeRequestUseCase.execute({
           doctorId,
           requestId,
           clinicId: req.user!.clinicId!,

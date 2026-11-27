@@ -1,3 +1,4 @@
+import { MESSAGES } from "@shared/constants/messages.constants.ts";
 import type { NextFunction, Request, Response } from "express";
 import type { PatientBookingCheckoutUseCase } from "@application/use-cases/patient/patient-booking-checkout.use-case.ts";
 import { ApiResponse } from "@presentation/http/ApiResponse.ts";
@@ -13,7 +14,7 @@ export class PatientBookingCheckoutController {
     try {
       ApiResponse.created(
         res,
-        "Payment order created",
+        MESSAGES.response.paymentOrderCreated,
         await this.checkout.createOrder({
           ...req.body,
           patientUserId: req.user!.sub,
@@ -32,10 +33,10 @@ export class PatientBookingCheckoutController {
     try {
       const id = req.params.bookingIntentId;
       if (typeof id !== "string")
-        throw new ValidationError("Booking request is required");
+        throw new ValidationError(MESSAGES.request.bookingRequestIsRequired);
       ApiResponse.success(
         res,
-        "Payment verification completed",
+        MESSAGES.response.paymentVerificationCompleted,
         await this.checkout.verify(
           id,
           req.user!.sub,
@@ -56,10 +57,10 @@ export class PatientBookingCheckoutController {
     try {
       const id = req.params.bookingIntentId;
       if (typeof id !== "string")
-        throw new ValidationError("Booking request is required");
+        throw new ValidationError(MESSAGES.request.bookingRequestIsRequired);
       ApiResponse.success(
         res,
-        "Test payment completed",
+        MESSAGES.response.testPaymentCompleted,
         await this.checkout.confirmTest(id, req.user!.sub),
       );
     } catch (error) {
@@ -74,10 +75,10 @@ export class PatientBookingCheckoutController {
     try {
       const id = req.params.bookingIntentId;
       if (typeof id !== "string")
-        throw new ValidationError("Booking request is required");
+        throw new ValidationError(MESSAGES.request.bookingRequestIsRequired);
       ApiResponse.success(
         res,
-        "Booking status retrieved",
+        MESSAGES.response.bookingStatusRetrieved,
         await this.checkout.status(id, req.user!.sub),
       );
     } catch (error) {

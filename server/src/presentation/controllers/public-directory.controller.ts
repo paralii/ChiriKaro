@@ -10,17 +10,23 @@ import type { IGetPublicDoctorProfileUseCase } from "@application/interfaces/use
 function parseQueryString(value: unknown, field: string): string | undefined {
   if (value === undefined) return undefined;
   if (typeof value !== "string")
-    throw new ValidationError(`${field} must be a single string`);
+    throw new ValidationError(
+      MESSAGES.request.fieldMustBeSingleString.replace("{field}", field),
+    );
   return value;
 }
 
 function parseInteger(value: unknown, fallback: number, field: string): number {
   if (value === undefined) return fallback;
   if (typeof value !== "string" || !/^\d+$/.test(value))
-    throw new ValidationError(`${field} must be a positive integer`);
+    throw new ValidationError(
+      MESSAGES.request.fieldMustBePositiveInteger.replace("{field}", field),
+    );
   const parsed = Number(value);
   if (!Number.isSafeInteger(parsed))
-    throw new ValidationError(`${field} must be a positive integer`);
+    throw new ValidationError(
+      MESSAGES.request.fieldMustBePositiveInteger.replace("{field}", field),
+    );
   return parsed;
 }
 
@@ -75,9 +81,9 @@ export class PublicDirectoryController {
     try {
       const listingId = req.params.listingId;
       if (typeof listingId !== "string")
-        throw new ValidationError("Directory listing is required");
+        throw new ValidationError(MESSAGES.request.directoryListingIsRequired);
       const result = await this._clinicProfileUseCase.execute(listingId);
-      ApiResponse.success(res, "Clinic profile retrieved", result);
+      ApiResponse.success(res, MESSAGES.response.clinicProfileRetrieved, result);
     } catch (error) {
       next(error);
     }
@@ -91,9 +97,9 @@ export class PublicDirectoryController {
     try {
       const listingId = req.params.listingId;
       if (typeof listingId !== "string")
-        throw new ValidationError("Directory listing is required");
+        throw new ValidationError(MESSAGES.request.directoryListingIsRequired);
       const result = await this._doctorProfileUseCase.execute(listingId);
-      ApiResponse.success(res, "Doctor profile retrieved", result);
+      ApiResponse.success(res, MESSAGES.response.doctorProfileRetrieved, result);
     } catch (error) {
       next(error);
     }
@@ -107,9 +113,9 @@ export class PublicDirectoryController {
     try {
       const listingId = req.params.listingId;
       if (typeof listingId !== "string")
-        throw new ValidationError("Directory listing is required");
+        throw new ValidationError(MESSAGES.request.directoryListingIsRequired);
       const date = parseQueryString(req.query.date, "date");
-      if (!date) throw new ValidationError("date is required");
+      if (!date) throw new ValidationError(MESSAGES.request.dateIsRequired);
       const result = await this._availabilityUseCase.execute(listingId, date);
       ApiResponse.success(res, MESSAGES.response.availabilityRetrieved, result);
     } catch (error) {

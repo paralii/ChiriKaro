@@ -1,3 +1,4 @@
+import { MESSAGES } from "@shared/constants/messages.constants.ts";
 import type { NextFunction, Request, Response } from "express";
 import type { IConsultationUseCase } from "@application/interfaces/use-cases/consultation/IConsultationUseCase.ts";
 import { ApiResponse } from "@presentation/http/ApiResponse.ts";
@@ -33,7 +34,7 @@ export class ConsultationController {
     try {
       const id = req.params.consultationId;
       if (!req.user?.sub || typeof id !== "string")
-        throw new BadRequestError("Prescription is required");
+        throw new BadRequestError(MESSAGES.request.prescriptionIsRequired);
       const stream = await this.useCase.patientPrescriptionPdf(
         id,
         req.user.sub,
@@ -51,7 +52,7 @@ export class ConsultationController {
     try {
       const id = req.params.consultationId;
       if (!req.user?.clinicId || typeof id !== "string")
-        throw new BadRequestError("Prescription is required");
+        throw new BadRequestError(MESSAGES.request.prescriptionIsRequired);
       const stream = await this.useCase.doctorPrescriptionPdf(
         id,
         req.user.clinicId,
@@ -69,10 +70,10 @@ export class ConsultationController {
   ) => {
     try {
       if (!req.user?.sub)
-        throw new BadRequestError("Patient identity is required");
+        throw new BadRequestError(MESSAGES.request.patientIdentityIsRequired);
       ApiResponse.success(
         res,
-        "Patient prescriptions retrieved",
+        MESSAGES.response.patientPrescriptionsRetrieved,
         await this.useCase.listPatientPrescriptions(req.user.sub),
       );
     } catch (e) {
@@ -83,10 +84,10 @@ export class ConsultationController {
     try {
       const queueEntryId = req.params.queueEntryId;
       if (!req.user?.clinicId || typeof queueEntryId !== "string")
-        throw new BadRequestError("Queue entry is required");
+        throw new BadRequestError(MESSAGES.request.queueEntryIsRequired);
       ApiResponse.success(
         res,
-        "Consultation opened",
+        MESSAGES.response.consultationOpened,
         await this.useCase.open(queueEntryId, req.user.clinicId, req.user.sub),
       );
     } catch (e) {
@@ -97,10 +98,10 @@ export class ConsultationController {
     try {
       const id = req.params.consultationId;
       if (!req.user?.clinicId || typeof id !== "string")
-        throw new BadRequestError("Consultation is required");
+        throw new BadRequestError(MESSAGES.request.consultationIsRequired);
       ApiResponse.success(
         res,
-        "Consultation retrieved",
+        MESSAGES.response.consultationRetrieved,
         await this.useCase.get(id, req.user.clinicId, req.user.sub),
       );
     } catch (e) {
@@ -111,10 +112,10 @@ export class ConsultationController {
     try {
       const id = req.params.consultationId;
       if (!req.user?.clinicId || typeof id !== "string")
-        throw new BadRequestError("Consultation is required");
+        throw new BadRequestError(MESSAGES.request.consultationIsRequired);
       ApiResponse.success(
         res,
-        "Consultation saved",
+        MESSAGES.response.consultationSaved,
         await this.useCase.save(
           id,
           req.user.clinicId,
@@ -132,10 +133,10 @@ export class ConsultationController {
     try {
       const id = req.params.patientUserId;
       if (!req.user?.clinicId || typeof id !== "string")
-        throw new BadRequestError("Patient is required");
+        throw new BadRequestError(MESSAGES.request.patientIsRequired);
       ApiResponse.success(
         res,
-        "Patient consultations retrieved",
+        MESSAGES.response.patientConsultationsRetrieved,
         await this.useCase.listPatient(id, req.user.clinicId, req.user.sub),
       );
     } catch (e) {
@@ -146,10 +147,10 @@ export class ConsultationController {
     try {
       const id = req.params.patientUserId;
       if (!req.user?.clinicId || typeof id !== "string")
-        throw new BadRequestError("Patient is required");
+        throw new BadRequestError(MESSAGES.request.patientIsRequired);
       ApiResponse.success(
         res,
-        "Medical history updated",
+        MESSAGES.response.medicalHistoryUpdated,
         await this.useCase.updateMedicalHistory(
           id,
           req.user.clinicId,
@@ -170,10 +171,10 @@ export class ConsultationController {
     try {
       const id = req.params.patientUserId;
       if (!req.user?.clinicId || typeof id !== "string")
-        throw new BadRequestError("Patient is required");
+        throw new BadRequestError(MESSAGES.request.patientIsRequired);
       ApiResponse.success(
         res,
-        "Medical history retrieved",
+        MESSAGES.response.medicalHistoryRetrieved,
         await this.useCase.getMedicalHistory(
           id,
           req.user.clinicId,
@@ -188,10 +189,10 @@ export class ConsultationController {
     try {
       const id = req.params.consultationId;
       if (!req.user?.clinicId || typeof id !== "string")
-        throw new BadRequestError("Consultation is required");
+        throw new BadRequestError(MESSAGES.request.consultationIsRequired);
       ApiResponse.success(
         res,
-        "Consultation finalized",
+        MESSAGES.response.consultationFinalized,
         await this.useCase.finalize(
           id,
           req.user.clinicId,
@@ -211,7 +212,7 @@ export class ConsultationController {
         typeof id !== "string" ||
         !Buffer.isBuffer(req.body)
       )
-        throw new BadRequestError("Consultation attachment is invalid");
+        throw new BadRequestError(MESSAGES.request.consultationAttachmentIsInvalid);
       const result = await this.useCase.addAttachment(
         id,
         req.user.clinicId,
@@ -222,7 +223,7 @@ export class ConsultationController {
         req.body,
         req.get("X-Attachment-Category") ?? "SUPPORTING_DOCUMENT",
       );
-      ApiResponse.created(res, "Consultation attachment uploaded", result);
+      ApiResponse.created(res, MESSAGES.response.consultationAttachmentUploaded, result);
     } catch (e) {
       next(e);
     }
@@ -235,7 +236,7 @@ export class ConsultationController {
         typeof consultationId !== "string" ||
         typeof attachmentId !== "string"
       )
-        throw new BadRequestError("Attachment is invalid");
+        throw new BadRequestError(MESSAGES.request.attachmentIsInvalid);
       const file = await this.useCase.readAttachment(
         consultationId,
         req.user.clinicId,
@@ -265,14 +266,14 @@ export class ConsultationController {
         typeof consultationId !== "string" ||
         typeof attachmentId !== "string"
       )
-        throw new BadRequestError("Attachment is invalid");
+        throw new BadRequestError(MESSAGES.request.attachmentIsInvalid);
       await this.useCase.deleteAttachment(
         consultationId,
         req.user.clinicId,
         req.user.sub,
         attachmentId,
       );
-      ApiResponse.success(res, "Consultation attachment deleted");
+      ApiResponse.success(res, MESSAGES.response.consultationAttachmentDeleted);
     } catch (e) {
       next(e);
     }

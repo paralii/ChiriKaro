@@ -1,3 +1,4 @@
+import { MESSAGES } from "@shared/constants/messages.constants.ts";
 import type { NextFunction, Request, Response } from "express";
 import { Role } from "@domain/value-objects/Role.ts";
 import { SettlementStatus } from "@domain/enum/settlement-status.enum.ts";
@@ -16,7 +17,7 @@ const dateQuery = (value: unknown, endOfDay = false): Date | null => {
   if (!raw) return null;
   const date = new Date(raw);
   if (Number.isNaN(date.getTime()))
-    throw new BadRequestError("Date filter is invalid");
+    throw new BadRequestError(MESSAGES.request.dateFilterIsInvalid);
   if (endOfDay && /^\d{4}-\d{2}-\d{2}$/.test(raw))
     date.setUTCHours(23, 59, 59, 999);
   return date;
@@ -26,7 +27,7 @@ const pageQuery = (value: unknown, fallback: number): number => {
   if (!raw) return fallback;
   const parsed = Number(raw);
   if (!Number.isInteger(parsed))
-    throw new BadRequestError("Pagination values must be integers");
+    throw new BadRequestError(MESSAGES.request.paginationValuesMustBeIntegers);
   return parsed;
 };
 export class BillingController {
@@ -49,7 +50,7 @@ export class BillingController {
           status,
         )
       )
-        throw new BadRequestError("Payment status is invalid");
+        throw new BadRequestError(MESSAGES.request.paymentStatusIsInvalid);
       const filters: BillingFilters = {
         page: pageQuery(req.query.page, 1),
         limit: pageQuery(req.query.limit, 20),
@@ -59,7 +60,7 @@ export class BillingController {
         appointmentId: stringQuery(req.query.appointmentId),
       };
       const result = await this.useCase.listTransactions(scope, filters);
-      ApiResponse.paginated(res, "Transactions retrieved", result.items, {
+      ApiResponse.paginated(res, MESSAGES.response.transactionsRetrieved, result.items, {
         page: result.page,
         limit: result.limit,
         totalItems: result.totalItems,
@@ -82,11 +83,11 @@ export class BillingController {
       );
       if (scope.role === "DOCTOR")
         throw new ForbiddenError(
-          "Billing summaries are not available for doctors",
+          MESSAGES.request.billingSummariesAreNotAvailableForDoctors,
         );
       ApiResponse.success(
         res,
-        "Billing summary retrieved",
+        MESSAGES.response.billingSummaryRetrieved,
         await this.useCase.getSummary(
           scope,
           dateQuery(req.query.from),
@@ -109,7 +110,7 @@ export class BillingController {
         status &&
         !Object.values(SettlementStatus).includes(status as SettlementStatus)
       )
-        throw new BadRequestError("Settlement status is invalid");
+        throw new BadRequestError(MESSAGES.request.settlementStatusIsInvalid);
       const filters: SettlementFilters = {
         page: pageQuery(req.query.page, 1),
         limit: pageQuery(req.query.limit, 20),
@@ -121,7 +122,7 @@ export class BillingController {
           : stringQuery(req.query.clinicId),
       };
       const result = await this.useCase.listSettlements(filters);
-      ApiResponse.paginated(res, "Settlements retrieved", result.items, {
+      ApiResponse.paginated(res, MESSAGES.response.settlementsRetrieved, result.items, {
         page: result.page,
         limit: result.limit,
         totalItems: result.totalItems,
@@ -141,10 +142,10 @@ export class BillingController {
         req.user!.role === Role.CLINIC_ADMIN ? req.user!.clinicId : undefined;
       const id = req.params.settlementId;
       if (typeof id !== "string")
-        throw new BadRequestError("Settlement ID is required");
+        throw new BadRequestError(MESSAGES.request.settlementIDIsRequired);
       ApiResponse.success(
         res,
-        "Settlement retrieved",
+        MESSAGES.response.settlementRetrieved,
         await this.useCase.getSettlement(id, clinicId ?? undefined),
       );
     } catch (error) {
@@ -169,16 +170,16 @@ export class BillingController {
         (body.administrativeNote != null &&
           typeof body.administrativeNote !== "string")
       )
-        throw new BadRequestError("Settlement payload is invalid");
+        throw new BadRequestError(MESSAGES.request.settlementPayloadIsInvalid);
       const note =
         typeof body.administrativeNote === "string"
           ? body.administrativeNote.trim() || null
           : null;
       if (note && note.length > 2000)
-        throw new BadRequestError("Administrative note is too long");
+        throw new BadRequestError(MESSAGES.request.administrativeNoteIsTooLong);
       ApiResponse.created(
         res,
-        "Settlement created",
+        MESSAGES.response.settlementCreated,
         await this.useCase.createSettlement({
           clinicId: body.clinicId,
           paymentIds: body.paymentIds as string[],
@@ -205,13 +206,13 @@ export class BillingController {
         body.status !== SettlementStatus.COMPLETED &&
         body.status !== SettlementStatus.FAILED
       )
-        throw new BadRequestError("Status must be COMPLETED or FAILED");
+        throw new BadRequestError(MESSAGES.request.statusMustBeCOMPLETEDOrFAILED);
       if (
         (body.externalPayoutReference != null &&
           typeof body.externalPayoutReference !== "string") ||
         (body.failureReason != null && typeof body.failureReason !== "string")
       )
-        throw new BadRequestError("Settlement update is invalid");
+        throw new BadRequestError(MESSAGES.request.settlementUpdateIsInvalid);
       const ref =
         typeof body.externalPayoutReference === "string"
           ? body.externalPayoutReference.trim() || null
@@ -221,21 +222,21 @@ export class BillingController {
           ? body.failureReason.trim() || null
           : null;
       if (body.status === SettlementStatus.FAILED && !reason)
-        throw new BadRequestError("A failure reason is required");
+        throw new BadRequestError(MESSAGES.request.aFailureReasonIsRequired);
       if (body.status === SettlementStatus.COMPLETED && reason)
         throw new BadRequestError(
-          "Failure reason is only valid for a failed settlement",
+          MESSAGES.request.failureReasonIsOnlyValidForAFailedSettlement,
         );
       if ((ref?.length ?? 0) > 200 || (reason?.length ?? 0) > 1000)
         throw new BadRequestError(
-          "Settlement reference or failure reason is too long",
+          MESSAGES.request.settlementReferenceOrFailureReasonIsTooLong,
         );
       const id = req.params.settlementId;
       if (typeof id !== "string")
-        throw new BadRequestError("Settlement ID is required");
+        throw new BadRequestError(MESSAGES.request.settlementIDIsRequired);
       ApiResponse.success(
         res,
-        "Settlement updated",
+        MESSAGES.response.settlementUpdated,
         await this.useCase.transitionSettlement({
           id,
           actorId: req.user!.sub,
@@ -255,10 +256,10 @@ export class BillingController {
   ): BillingScope {
     if (role === Role.SUPER_ADMIN) return { role: "SUPER_ADMIN" };
     if (!clinicId)
-      throw new ForbiddenError("Account is not linked to a clinic");
+      throw new ForbiddenError(MESSAGES.request.accountIsNotLinkedToAClinic);
     if (role === Role.CLINIC_ADMIN) return { role: "CLINIC_ADMIN", clinicId };
     if (role === Role.DOCTOR)
       return { role: "DOCTOR", clinicId, doctorUserId: userId };
-    throw new ForbiddenError("Billing access is not available for this role");
+    throw new ForbiddenError(MESSAGES.request.billingAccessIsNotAvailableForThisRole);
   }
 }

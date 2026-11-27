@@ -72,7 +72,7 @@ export class DoctorController {
         !["basic", "professional", "practice"].includes(step)
       ) {
         throw new ValidationError(
-          "Onboarding step must be basic, professional, or practice",
+          MESSAGES.request.onboardingStepMustBeBasicProfessionalOrPractice,
         );
       }
       const result = await this._updateOnboardingUseCase.execute({
@@ -95,7 +95,7 @@ export class DoctorController {
     try {
       if (!Buffer.isBuffer(req.body))
         throw new ValidationError(
-          "Upload the document as a raw PDF, JPEG, or PNG body",
+          MESSAGES.request.uploadTheDocumentAsARawPDFJPEGOrPNGBody,
         );
       const documentType = req.query.documentType;
       if (typeof documentType !== "string")
@@ -331,7 +331,7 @@ export class DoctorController {
         req.user!.sub,
         req.user!.clinicId!,
       );
-      ApiResponse.success(res, "Doctor leave retrieved", leaves);
+      ApiResponse.success(res, MESSAGES.response.doctorLeaveRetrieved, leaves);
     } catch (error) {
       next(error);
     }
@@ -348,7 +348,7 @@ export class DoctorController {
         req.user!.clinicId!,
         req.body,
       );
-      ApiResponse.created(res, "Doctor leave saved", leaves);
+      ApiResponse.created(res, MESSAGES.response.doctorLeaveSaved, leaves);
     } catch (error) {
       next(error);
     }
@@ -362,13 +362,13 @@ export class DoctorController {
     try {
       const startDate = req.params.startDate;
       if (typeof startDate !== "string")
-        throw new ValidationError("startDate is required");
+        throw new ValidationError(MESSAGES.request.startdateIsRequired);
       const leaves = await this._deleteDoctorLeaveUseCase.execute(
         req.user!.sub,
         req.user!.clinicId!,
         startDate,
       );
-      ApiResponse.success(res, "Doctor leave removed", leaves);
+      ApiResponse.success(res, MESSAGES.response.doctorLeaveRemoved, leaves);
     } catch (error) {
       next(error);
     }

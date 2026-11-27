@@ -187,13 +187,13 @@ export class AuthController {
     void _reqNext;
     try {
       if (!req.googleProfile) {
-        throw new UnauthorizedError("Google authentication failed");
+        throw new UnauthorizedError(MESSAGES.request.googleAuthenticationFailed);
       }
       if (
         req.googleAuthIntent === "signup" &&
         !req.googleProfile.emailVerified
       ) {
-        throw new UnauthorizedError("Google email must be verified");
+        throw new UnauthorizedError(MESSAGES.request.googleEmailMustBeVerified);
       }
       const result = await this._googleAuthUseCase.execute(
         req.googleProfile,
@@ -211,8 +211,8 @@ export class AuthController {
       );
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : "Google sign-in failed";
-      if (message === "Google authentication failed") {
+        error instanceof Error ? error.message : MESSAGES.request.googleSignInFailed;
+      if (message === MESSAGES.request.googleAuthenticationFailed) {
         AuthCookieHelper.clearAuthCookies(res);
       }
       res.redirect(

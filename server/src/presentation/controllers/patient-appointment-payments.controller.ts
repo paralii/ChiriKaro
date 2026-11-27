@@ -108,7 +108,7 @@ export class PatientAppointmentPaymentsController {
   ): Promise<void> => {
     try {
       if (!Buffer.isBuffer(req.rawBody))
-        throw new ValidationError("Raw webhook body is unavailable");
+        throw new ValidationError(MESSAGES.request.rawWebhookBodyIsUnavailable);
       const signature = req.get("x-razorpay-signature");
       if (!signature)
         throw new ValidationError(MESSAGES.request.webhookSignatureRequired);

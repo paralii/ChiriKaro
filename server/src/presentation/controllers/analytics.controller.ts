@@ -1,3 +1,4 @@
+import { MESSAGES } from "@shared/constants/messages.constants.ts";
 import type { NextFunction, Request, Response } from "express";
 import { Role } from "@domain/value-objects/Role.ts";
 import type {
@@ -21,7 +22,7 @@ export class AnalyticsController {
         typeof req.query.range === "string" ? req.query.range : "30d"
       ) as AnalyticsRange;
       if (!["7d", "30d", "90d", "all"].includes(range))
-        throw new ValidationError("Range must be 7d, 30d, 90d, or all");
+        throw new ValidationError(MESSAGES.request.rangeMustBe7d30d90dOrAll);
       let scope: AnalyticsScope;
       if (role === Role.SUPER_ADMIN) scope = { role };
       else if (role === Role.CLINIC_ADMIN && req.user!.clinicId)
@@ -33,10 +34,10 @@ export class AnalyticsController {
           doctorUserId: req.user!.sub,
         };
       else
-        throw new ForbiddenError("Analytics are not available for this role");
+        throw new ForbiddenError(MESSAGES.request.analyticsAreNotAvailableForThisRole);
       ApiResponse.success(
         res,
-        "Analytics retrieved",
+        MESSAGES.response.analyticsRetrieved,
         await this.useCase.execute(scope, { range }),
       );
     } catch (error) {

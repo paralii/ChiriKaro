@@ -111,7 +111,7 @@ export class ClinicController {
     try {
       if (!Buffer.isBuffer(req.body))
         throw new ValidationError(
-          "Upload the document as a raw PDF, JPEG, or PNG body",
+          MESSAGES.request.uploadTheDocumentAsARawPDFJPEGOrPNGBody,
         );
       const documentType = req.query.documentType;
       if (typeof documentType !== "string")

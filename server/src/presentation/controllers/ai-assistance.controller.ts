@@ -1,3 +1,4 @@
+import { MESSAGES } from "@shared/constants/messages.constants.ts";
 import type { NextFunction, Request, Response } from "express";
 import { BadRequestError } from "@shared/errors/index.ts";
 import { ApiResponse } from "@presentation/http/ApiResponse.ts";
@@ -12,10 +13,10 @@ export class AIAssistanceController {
         !req.user.sub ||
         typeof req.params.consultationId !== "string"
       )
-        throw new BadRequestError("Consultation is required");
+        throw new BadRequestError(MESSAGES.request.consultationIsRequired);
       ApiResponse.success(
         res,
-        "AI symptom suggestions generated",
+        MESSAGES.response.aiSymptomSuggestionsGenerated,
         await this.useCase.symptomAnalysis(
           req.params.consultationId,
           req.user.clinicId,
@@ -34,10 +35,10 @@ export class AIAssistanceController {
         !req.user.sub ||
         typeof req.params.consultationId !== "string"
       )
-        throw new BadRequestError("Consultation is required");
+        throw new BadRequestError(MESSAGES.request.consultationIsRequired);
       ApiResponse.success(
         res,
-        "AI patient brief generated",
+        MESSAGES.response.aiPatientBriefGenerated,
         await this.useCase.patientBrief(
           req.params.consultationId,
           req.user.clinicId,
@@ -55,10 +56,10 @@ export class AIAssistanceController {
         !req.user.sub ||
         typeof req.params.consultationId !== "string"
       )
-        throw new BadRequestError("Consultation is required");
+        throw new BadRequestError(MESSAGES.request.consultationIsRequired);
       ApiResponse.success(
         res,
-        "AI patient insights generated",
+        MESSAGES.response.aiPatientInsightsGenerated,
         await this.useCase.insights(
           req.params.consultationId,
           req.user.clinicId,
@@ -76,14 +77,14 @@ export class AIAssistanceController {
         !req.user.sub ||
         typeof req.params.consultationId !== "string"
       )
-        throw new BadRequestError("Consultation is required");
+        throw new BadRequestError(MESSAGES.request.consultationIsRequired);
       const feature = req.params.feature;
       if (
         feature !== "symptoms" &&
         feature !== "brief" &&
         feature !== "insights"
       )
-        throw new BadRequestError("AI feature is invalid");
+        throw new BadRequestError(MESSAGES.request.aiFeatureIsInvalid);
       const input =
         feature === "symptoms" ? req.body?.consultationData : undefined;
       const result = await this.useCase.freshness(
@@ -94,7 +95,7 @@ export class AIAssistanceController {
         req.body?.inputFingerprint,
         input,
       );
-      ApiResponse.success(res, "AI result freshness checked", result);
+      ApiResponse.success(res, MESSAGES.response.aiResultFreshnessChecked, result);
     } catch (error) {
       next(error);
     }

@@ -202,7 +202,7 @@ export class SuperAdminController {
     try {
       const { id, documentType } = req.params;
       if (typeof id !== "string" || typeof documentType !== "string")
-        throw new ValidationError("Clinic and document are required");
+        throw new ValidationError(MESSAGES.request.clinicAndDocumentAreRequired);
       const result = await this._getClinicDocumentUseCase.execute(
         id,
         documentType,

@@ -7,7 +7,8 @@ export class ListClinicDoctorSchedulesUseCase implements IListClinicDoctorSchedu
   constructor(private readonly doctorRepository: IDoctorRepository) {}
 
   async execute(clinicId: string): Promise<ClinicDoctorScheduleDTO[]> {
-    if (!/^[a-f\d]{24}$/i.test(clinicId)) throw new BadRequestError("Clinic id is invalid");
+    if (!/^[a-f\d]{24}$/i.test(clinicId))
+      throw new BadRequestError("Clinic id is invalid");
     const doctors = await this.doctorRepository.findByClinic(clinicId);
     return doctors
       .filter((doctor) => doctor.clinicId === clinicId)

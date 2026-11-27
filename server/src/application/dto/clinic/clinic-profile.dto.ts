@@ -2,12 +2,12 @@ import type { ClinicStatus } from "@domain/enum/clinic-status.enum.ts";
 import type { ClinicSetupStatus } from "@domain/enum/clinic-setup-status.enum.ts";
 import type { ClinicWorkingHour } from "@domain/entities/clinic.entity.ts";
 
-export interface ClinicDocumentDTO {
+export interface ClinicDocumentDto {
   documentType: string;
   uploadedAt: Date;
 }
 
-export interface ClinicProfileDTO {
+export interface ClinicProfileDto {
   id: string;
   name: string;
   description: string | null;
@@ -22,14 +22,14 @@ export interface ClinicProfileDTO {
   specializations: string[];
   workingHours: ClinicWorkingHour[];
   timeZone: string;
-  documents: ClinicDocumentDTO[];
+  documents: ClinicDocumentDto[];
   setupStatus: ClinicSetupStatus;
   rejectionReason: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export interface UpdateClinicProfileDTO {
+export interface UpdateClinicProfileDto {
   clinicId: string;
   updates: unknown;
 }

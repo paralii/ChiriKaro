@@ -14,14 +14,14 @@ import type { IGetClinicDocumentUseCase } from "@application/interfaces/use-case
 
 export class ClinicController {
   constructor(
-    private readonly registerClinic: IRegisterClinicUseCase,
-    private readonly getProfileUseCase: IGetClinicProfileUseCase,
-    private readonly updateProfileUseCase: IUpdateClinicProfileUseCase,
-    private readonly getDashboardUseCase: IGetClinicDashboardUseCase,
-    private readonly updateSetupUseCase: IUpdateClinicSetupUseCase,
-    private readonly submitSetupUseCase: ISubmitClinicSetupUseCase,
-    private readonly uploadDocumentUseCase: IUploadClinicDocumentUseCase,
-    private readonly getDocumentUseCase: IGetClinicDocumentUseCase,
+    private readonly _registerClinicUseCase: IRegisterClinicUseCase,
+    private readonly _getClinicProfileUseCase: IGetClinicProfileUseCase,
+    private readonly _updateClinicProfileUseCase: IUpdateClinicProfileUseCase,
+    private readonly _getClinicDashboardUseCase: IGetClinicDashboardUseCase,
+    private readonly _updateClinicSetupUseCase: IUpdateClinicSetupUseCase,
+    private readonly _submitClinicSetupUseCase: ISubmitClinicSetupUseCase,
+    private readonly _uploadClinicDocumentUseCase: IUploadClinicDocumentUseCase,
+    private readonly _getClinicDocumentUseCase: IGetClinicDocumentUseCase,
   ) {}
   register = async (
     req: Request,
@@ -29,7 +29,9 @@ export class ClinicController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      const { message, ...data } = await this.registerClinic.execute(req.body);
+      const { message, ...data } = await this._registerClinicUseCase.execute(
+        req.body,
+      );
       ApiResponse.created(res, message, data);
     } catch (e) {
       next(e);
@@ -44,7 +46,7 @@ export class ClinicController {
       ApiResponse.success(
         res,
         MESSAGES.response.clinicProfileRetrieved,
-        await this.getProfileUseCase.execute(req.user!.clinicId!),
+        await this._getClinicProfileUseCase.execute(req.user!.clinicId!),
       );
     } catch (e) {
       next(e);
@@ -59,7 +61,7 @@ export class ClinicController {
       ApiResponse.success(
         res,
         MESSAGES.response.clinicProfileUpdated,
-        await this.updateProfileUseCase.execute({
+        await this._updateClinicProfileUseCase.execute({
           clinicId: req.user!.clinicId!,
           updates: req.body,
         }),
@@ -77,7 +79,7 @@ export class ClinicController {
       ApiResponse.success(
         res,
         MESSAGES.response.clinicDashboardRetrieved,
-        await this.getDashboardUseCase.execute(req.user!.clinicId!),
+        await this._getClinicDashboardUseCase.execute(req.user!.clinicId!),
       );
     } catch (e) {
       next(e);
@@ -92,7 +94,10 @@ export class ClinicController {
       ApiResponse.success(
         res,
         MESSAGES.response.clinicSetupUpdated,
-        await this.updateSetupUseCase.execute(req.user!.clinicId!, req.body),
+        await this._updateClinicSetupUseCase.execute(
+          req.user!.clinicId!,
+          req.body,
+        ),
       );
     } catch (e) {
       next(e);
@@ -114,7 +119,7 @@ export class ClinicController {
       ApiResponse.created(
         res,
         MESSAGES.response.clinicDocumentUploaded,
-        await this.uploadDocumentUseCase.execute(
+        await this._uploadClinicDocumentUseCase.execute(
           req.user!.clinicId!,
           documentType,
           req.body,
@@ -134,7 +139,7 @@ export class ClinicController {
       const documentType = req.params.documentType;
       if (typeof documentType !== "string")
         throw new ValidationError(MESSAGES.request.documentTypeRequired);
-      const file = await this.getDocumentUseCase.execute(
+      const file = await this._getClinicDocumentUseCase.execute(
         req.user!.clinicId!,
         documentType,
       );
@@ -152,7 +157,7 @@ export class ClinicController {
       ApiResponse.success(
         res,
         MESSAGES.response.clinicSetupSubmitted,
-        await this.submitSetupUseCase.execute(req.user!.clinicId!),
+        await this._submitClinicSetupUseCase.execute(req.user!.clinicId!),
       );
     } catch (e) {
       next(e);

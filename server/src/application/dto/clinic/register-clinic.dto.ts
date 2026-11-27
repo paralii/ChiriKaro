@@ -1,7 +1,7 @@
 import type { Role } from "@domain/value-objects/Role.ts";
 import type { ClinicStatus } from "@domain/enum/clinic-status.enum.ts";
 
-export interface RegisterClinicDTO {
+export interface RegisterClinicDto {
   admin: {
     name: string;
     email: string;
@@ -19,7 +19,7 @@ export interface RegisterClinicDTO {
   };
 }
 
-export interface RegisterClinicResultDTO {
+export interface RegisterClinicResultDto {
   clinic: {
     id: string;
     name: string;

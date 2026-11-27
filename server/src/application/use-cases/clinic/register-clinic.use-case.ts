@@ -11,8 +11,8 @@ import {
 
 import type { IRegisterClinicUseCase } from "@application/interfaces/use-cases/clinic/IRegisterClinicUseCase.ts";
 import type {
-  RegisterClinicDTO,
-  RegisterClinicResultDTO,
+  RegisterClinicDto,
+  RegisterClinicResultDto,
 } from "@application/dto/clinic/register-clinic.dto.ts";
 
 import type { IClinicRepository } from "@application/interfaces/repositories/IClinicRepository.ts";
@@ -35,20 +35,42 @@ export class RegisterClinicUseCase implements IRegisterClinicUseCase {
   ) {}
 
   public async execute(
-    dto: RegisterClinicDTO,
-  ): Promise<RegisterClinicResultDTO> {
-    if (!dto || typeof dto !== "object" || !dto.admin || typeof dto.admin !== "object" || !dto.clinic || typeof dto.clinic !== "object") {
-      throw new ValidationError("Clinic and administrator details are required");
+    dto: RegisterClinicDto,
+  ): Promise<RegisterClinicResultDto> {
+    if (
+      !dto ||
+      typeof dto !== "object" ||
+      !dto.admin ||
+      typeof dto.admin !== "object" ||
+      !dto.clinic ||
+      typeof dto.clinic !== "object"
+    ) {
+      throw new ValidationError(
+        "Clinic and administrator details are required",
+      );
     }
     const { admin, clinic } = dto;
-    if (typeof admin.name !== "string" || admin.name.trim().length < 2 || admin.name.trim().length > 100) {
-      throw new ValidationError("Administrator name must be between 2 and 100 characters");
+    if (
+      typeof admin.name !== "string" ||
+      admin.name.trim().length < 2 ||
+      admin.name.trim().length > 100
+    ) {
+      throw new ValidationError(
+        "Administrator name must be between 2 and 100 characters",
+      );
     }
-    if (typeof clinic.name !== "string" || clinic.name.trim().length < 2 || clinic.name.trim().length > 150) {
-      throw new ValidationError("Clinic name must be between 2 and 150 characters");
+    if (
+      typeof clinic.name !== "string" ||
+      clinic.name.trim().length < 2 ||
+      clinic.name.trim().length > 150
+    ) {
+      throw new ValidationError(
+        "Clinic name must be between 2 and 150 characters",
+      );
     }
     const email = normalizeValidatedEmail(admin.email);
-    if (!email) throw new ValidationError("Enter a valid administrator email address");
+    if (!email)
+      throw new ValidationError("Enter a valid administrator email address");
 
     if (await this._userRepository.existsByEmail(email)) {
       throw new ConflictError("Email is already registered");

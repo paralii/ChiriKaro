@@ -1,7 +1,7 @@
 import type { Clinic } from "@domain/entities/clinic.entity.ts";
-import type { ClinicProfileDTO } from "@application/dto/clinic/clinic-profile.dto.ts";
+import type { ClinicProfileDto } from "@application/dto/clinic/clinic-profile.dto.ts";
 
-export const toClinicProfileDTO = (clinic: Clinic): ClinicProfileDTO => ({
+export const toClinicProfileDTO = (clinic: Clinic): ClinicProfileDto => ({
   id: clinic.id!,
   name: clinic.name,
   description: clinic.description,
@@ -16,11 +16,17 @@ export const toClinicProfileDTO = (clinic: Clinic): ClinicProfileDTO => ({
   specializations: clinic.specializations,
   workingHours: clinic.workingHours,
   timeZone: clinic.timeZone,
-  documents: clinic.documents.map(({ documentType, uploadedAt }) => ({ documentType, uploadedAt })),
+  documents: clinic.documents.map(({ documentType, uploadedAt }) => ({
+    documentType,
+    uploadedAt,
+  })),
   setupStatus: clinic.setupStatus,
-  rejectionReason: clinic.setupStatus === "REJECTED"
-    ? [...clinic.reviewHistory].reverse().find((decision) => decision.decision === "REJECTED")?.reason ?? null
-    : null,
+  rejectionReason:
+    clinic.setupStatus === "REJECTED"
+      ? ([...clinic.reviewHistory]
+          .reverse()
+          .find((decision) => decision.decision === "REJECTED")?.reason ?? null)
+      : null,
   createdAt: clinic.createdAt,
   updatedAt: clinic.updatedAt,
 });

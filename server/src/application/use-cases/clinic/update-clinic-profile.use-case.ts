@@ -3,10 +3,15 @@ import { ClinicSetupStatus } from "@domain/enum/clinic-setup-status.enum.ts";
 import type { IClinicRepository } from "@application/interfaces/repositories/IClinicRepository.ts";
 import type { IUpdateClinicProfileUseCase } from "@application/interfaces/use-cases/clinic/IUpdateClinicProfileUseCase.ts";
 import type {
-  ClinicProfileDTO,
-  UpdateClinicProfileDTO,
+  ClinicProfileDto,
+  UpdateClinicProfileDto,
 } from "@application/dto/clinic/clinic-profile.dto.ts";
-import { BadRequestError, ConflictError, NotFoundError, ValidationError } from "@shared/errors/index.ts";
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+} from "@shared/errors/index.ts";
 import { toClinicProfileDTO } from "@application/mappers/clinic-profile.mapper.ts";
 
 const PROFILE_FIELDS = [
@@ -32,7 +37,9 @@ const normalizeUpdates = (value: unknown) => {
   }
   for (const [key, fieldValue] of entries) {
     if (!(PROFILE_FIELDS as readonly string[]).includes(key)) {
-      throw new ValidationError(`Clinic profile field ${key} cannot be updated`);
+      throw new ValidationError(
+        `Clinic profile field ${key} cannot be updated`,
+      );
     }
     if (fieldValue !== null && typeof fieldValue !== "string") {
       throw new ValidationError(`Clinic profile field ${key} must be a string`);
@@ -57,24 +64,28 @@ const normalizeUpdates = (value: unknown) => {
 export class UpdateClinicProfileUseCase implements IUpdateClinicProfileUseCase {
   constructor(private readonly _clinicRepository: IClinicRepository) {}
 
-  async execute(dto: UpdateClinicProfileDTO): Promise<ClinicProfileDTO> {
+  async execute(dto: UpdateClinicProfileDto): Promise<ClinicProfileDto> {
     if (!/^[a-f\d]{24}$/i.test(dto.clinicId)) {
       throw new BadRequestError("Clinic id is invalid");
     }
     const clinic = await this._clinicRepository.findById(dto.clinicId);
     if (!clinic) throw new NotFoundError("Clinic");
     if (clinic.setupStatus === ClinicSetupStatus.PENDING_VERIFICATION) {
-      throw new ConflictError("Clinic application details cannot be edited while review is pending");
+      throw new ConflictError(
+        "Clinic application details cannot be edited while review is pending",
+      );
     }
     try {
       const updates = normalizeUpdates(dto.updates);
       if (clinic.setupStatus === ClinicSetupStatus.VERIFIED) {
-        if (updates.name !== undefined && updates.name !== clinic.name) throw new ConflictError("Verified clinic name cannot be changed");
+        if (updates.name !== undefined && updates.name !== clinic.name)
+          throw new ConflictError("Verified clinic name cannot be changed");
         delete updates.name;
       }
       clinic.updateProfile(updates);
     } catch (error) {
-      if (error instanceof DomainError) throw new ValidationError(error.message);
+      if (error instanceof DomainError)
+        throw new ValidationError(error.message);
       throw error;
     }
 

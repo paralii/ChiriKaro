@@ -4,19 +4,19 @@ import type { ICheckInAppointmentUseCase } from "@application/interfaces/use-cas
 import type { IListClinicQueueUseCase } from "@application/interfaces/use-cases/clinic/IListClinicQueueUseCase.ts";
 import type { IListQueueDoctorsUseCase } from "@application/interfaces/use-cases/clinic/IListQueueDoctorsUseCase.ts";
 import type { ITransitionQueueEntryUseCase } from "@application/interfaces/use-cases/clinic/ITransitionQueueEntryUseCase.ts";
-import type { ListCheckInAppointmentsUseCase } from "@application/use-cases/clinic/list-check-in-appointments.use-case.ts";
+import type { IListCheckInAppointmentsUseCase } from "@application/interfaces/use-cases/clinic/IListCheckInAppointmentsUseCase.ts";
 import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { BadRequestError } from "@shared/errors/index.ts";
 import { MESSAGES } from "@shared/constants/messages.constants.ts";
 
 export class ClinicQueueController {
   constructor(
-    private readonly registerWalkIn: IRegisterWalkInUseCase,
-    private readonly checkInAppointmentUseCase: ICheckInAppointmentUseCase,
-    private readonly listQueue: IListClinicQueueUseCase,
-    private readonly listDoctors: IListQueueDoctorsUseCase,
-    private readonly transitionQueueEntry: ITransitionQueueEntryUseCase,
-    private readonly listCheckInAppointments: ListCheckInAppointmentsUseCase,
+    private readonly _registerWalkInUseCase: IRegisterWalkInUseCase,
+    private readonly _checkInAppointmentUseCase: ICheckInAppointmentUseCase,
+    private readonly _listClinicQueueUseCase: IListClinicQueueUseCase,
+    private readonly _listQueueDoctorsUseCase: IListQueueDoctorsUseCase,
+    private readonly _transitionQueueEntryUseCase: ITransitionQueueEntryUseCase,
+    private readonly _listCheckInAppointmentsUseCase: IListCheckInAppointmentsUseCase,
   ) {}
 
   createWalkIn = async (
@@ -29,7 +29,7 @@ export class ClinicQueueController {
         throw new BadRequestError(
           MESSAGES.request.authenticatedClinicScopeMissing,
         );
-      const result = await this.registerWalkIn.execute({
+      const result = await this._registerWalkInUseCase.execute({
         clinicId: req.user.clinicId,
         actorUserId: req.user.sub,
         actorRole: req.user.role,
@@ -57,7 +57,7 @@ export class ClinicQueueController {
       const appointmentId = req.params.appointmentId;
       if (typeof appointmentId !== "string")
         throw new BadRequestError(MESSAGES.request.appointmentIdRequired);
-      const result = await this.checkInAppointmentUseCase.execute({
+      const result = await this._checkInAppointmentUseCase.execute({
         clinicId: req.user.clinicId,
         actorUserId: req.user.sub,
         actorRole: req.user.role,
@@ -87,7 +87,7 @@ export class ClinicQueueController {
         typeof req.query.doctorUserId === "string"
           ? req.query.doctorUserId
           : undefined;
-      const result = await this.listQueue.execute({
+      const result = await this._listClinicQueueUseCase.execute({
         clinicId: req.user.clinicId,
         actorUserId: req.user.sub,
         actorRole: req.user.role,
@@ -112,7 +112,7 @@ export class ClinicQueueController {
       ApiResponse.success(
         res,
         MESSAGES.response.queueDoctorsRetrieved,
-        await this.listDoctors.execute({
+        await this._listQueueDoctorsUseCase.execute({
           clinicId: req.user.clinicId,
           actorUserId: req.user.sub,
           actorRole: req.user.role,
@@ -133,7 +133,7 @@ export class ClinicQueueController {
         throw new BadRequestError(
           MESSAGES.request.authenticatedClinicScopeMissing,
         );
-      const result = await this.listCheckInAppointments.execute({
+      const result = await this._listCheckInAppointmentsUseCase.execute({
         clinicId: req.user.clinicId,
         actorRole: req.user.role,
       });
@@ -160,7 +160,7 @@ export class ClinicQueueController {
       const queueEntryId = req.params.queueEntryId;
       if (typeof queueEntryId !== "string")
         throw new BadRequestError(MESSAGES.request.queueEntryIdRequired);
-      const result = await this.transitionQueueEntry.execute({
+      const result = await this._transitionQueueEntryUseCase.execute({
         clinicId: req.user.clinicId,
         actorUserId: req.user.sub,
         actorRole: req.user.role,

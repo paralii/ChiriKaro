@@ -1,8 +1,8 @@
 import type {
-  ClinicProfileDTO,
-  UpdateClinicProfileDTO,
+  ClinicProfileDto,
+  UpdateClinicProfileDto,
 } from "@application/dto/clinic/clinic-profile.dto.ts";
 
 export interface IUpdateClinicProfileUseCase {
-  execute(dto: UpdateClinicProfileDTO): Promise<ClinicProfileDTO>;
+  execute(dto: UpdateClinicProfileDto): Promise<ClinicProfileDto>;
 }

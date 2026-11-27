@@ -1,7 +1,7 @@
-import type { ClinicProfileDTO } from "@application/dto/clinic/clinic-profile.dto.ts";
+import type { ClinicProfileDto } from "@application/dto/clinic/clinic-profile.dto.ts";
 
-export interface ClinicDashboardDTO {
-  clinic: ClinicProfileDTO;
+export interface ClinicDashboardDto {
+  clinic: ClinicProfileDto;
   totalDoctors: number;
   totalStaff: number;
   totalTeamMembers: number;

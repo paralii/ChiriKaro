@@ -1,8 +1,14 @@
-import type { DoctorAvailabilitySlot, DoctorBreak, DoctorLeave, DoctorVerificationStatus, DoctorWorkingHour } from "@domain/entities/doctor.entity.ts";
+import type {
+  DoctorAvailabilitySlot,
+  DoctorBreak,
+  DoctorLeave,
+  DoctorVerificationStatus,
+  DoctorWorkingHour,
+} from "@domain/entities/doctor.entity.ts";
 
-export type DoctorLeaveDTO = DoctorLeave;
+export type DoctorLeaveDto = DoctorLeave;
 
-export interface DoctorAvailabilityDTO {
+export interface DoctorAvailabilityDto {
   doctorId: string;
   workingHours: DoctorWorkingHour[];
   breaks: DoctorBreak[];
@@ -12,19 +18,19 @@ export interface DoctorAvailabilityDTO {
   updatedAt: Date;
 }
 
-export interface ConfigureDoctorAvailabilityInput {
+export interface ConfigureDoctorAvailabilityDto {
   userId: string;
   clinicId: string;
   updates: unknown;
 }
 
-export interface ConfigureClinicDoctorWorkingHoursInput {
+export interface ConfigureClinicDoctorWorkingHoursDto {
   clinicId: string;
   doctorId: string;
   workingHours: unknown;
 }
 
-export interface ClinicDoctorScheduleDTO {
+export interface ClinicDoctorScheduleDto {
   doctorId: string;
   firstName: string;
   lastName: string;
@@ -32,12 +38,12 @@ export interface ClinicDoctorScheduleDTO {
   workingHours: DoctorWorkingHour[];
 }
 
-export interface DoctorAvailabilitySlotsDTO {
+export interface DoctorAvailabilitySlotsDto {
   doctorId: string;
   slots: DoctorAvailabilitySlot[];
 }
 
-export interface DatedDoctorAvailabilityDTO {
+export interface DatedDoctorAvailabilityDto {
   clinicTimeZone: string;
   localDate: string;
   slots: Array<{

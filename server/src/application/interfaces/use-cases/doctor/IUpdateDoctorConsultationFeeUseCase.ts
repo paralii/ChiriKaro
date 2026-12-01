@@ -1,8 +1,10 @@
 import type {
-  DoctorConsultationFeeDTO,
-  UpdateDoctorConsultationFeeDTO,
+  DoctorConsultationFeeDto,
+  UpdateDoctorConsultationFeeDto,
 } from "@application/dto/doctor/doctor-consultation-fee.dto.ts";
 
 export interface IUpdateDoctorConsultationFeeUseCase {
-  execute(dto: UpdateDoctorConsultationFeeDTO): Promise<DoctorConsultationFeeDTO>;
+  execute(
+    dto: UpdateDoctorConsultationFeeDto,
+  ): Promise<DoctorConsultationFeeDto>;
 }

@@ -6,8 +6,39 @@ import { AuthMiddleware } from "@presentation/middleware/auth.middleware.ts";
 import { ClinicalRecordsController } from "@presentation/controllers/clinical-records.controller.ts";
 import { PatientHealthRecordUseCase } from "@application/use-cases/patient/patient-health-record.use-case.ts";
 import { CloudinaryDocumentStorage } from "@infrastructure/services/storage/cloudinary-document.storage.ts";
-import { ClinicClinicalRecordsRouter, DoctorClinicalRecordsRouter, PatientClinicalRecordsRouter } from "@presentation/routes/clinical-records.routes.ts";
-const clinics = new ClinicRepository(); const auth = new AuthMiddleware({ tokenService: new TokenService(), userRepository: new MongoUserRepository(), clinicRepository: clinics }); const controller = new ClinicalRecordsController(new PatientHealthRecordUseCase(new CloudinaryDocumentStorage("patient-health-records")));
-export const doctorClinicalRecordsRouter = DoctorClinicalRecordsRouter(controller, auth.authenticate, auth.authorize(Role.DOCTOR));
-export const patientClinicalRecordsRouter = PatientClinicalRecordsRouter(controller, auth.authenticate, auth.authorize(Role.PATIENT));
-export const clinicClinicalRecordsRouter = ClinicClinicalRecordsRouter(controller, auth.authenticate, auth.authorize(Role.CLINIC_ADMIN, Role.STAFF));
+import { PatientHealthRecordRepository } from "@infrastructure/repositories/patient-health-record.repository.ts";
+import { ClinicalRecordsRepository } from "@infrastructure/repositories/clinical-records.repository.ts";
+import { ClinicalRecordsUseCase } from "@application/use-cases/clinical-records/clinical-records.use-case.ts";
+import {
+  ClinicClinicalRecordsRouter,
+  DoctorClinicalRecordsRouter,
+  PatientClinicalRecordsRouter,
+} from "@presentation/routes/clinical-records.routes.ts";
+const clinics = new ClinicRepository();
+const auth = new AuthMiddleware({
+  tokenService: new TokenService(),
+  userRepository: new MongoUserRepository(),
+  clinicRepository: clinics,
+});
+const controller = new ClinicalRecordsController(
+  new PatientHealthRecordUseCase(
+    new PatientHealthRecordRepository(),
+    new CloudinaryDocumentStorage("patient-health-records"),
+  ),
+  new ClinicalRecordsUseCase(new ClinicalRecordsRepository(), clinics),
+);
+export const doctorClinicalRecordsRouter = DoctorClinicalRecordsRouter(
+  controller,
+  auth.authenticate,
+  auth.authorize(Role.DOCTOR),
+);
+export const patientClinicalRecordsRouter = PatientClinicalRecordsRouter(
+  controller,
+  auth.authenticate,
+  auth.authorize(Role.PATIENT),
+);
+export const clinicClinicalRecordsRouter = ClinicClinicalRecordsRouter(
+  controller,
+  auth.authenticate,
+  auth.authorize(Role.CLINIC_ADMIN, Role.STAFF),
+);

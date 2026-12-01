@@ -1,6 +1,6 @@
 import type { QueueEntryStatus } from "@domain/enum/queue-entry-status.enum.ts";
 
-export interface QueueEntryDTO {
+export interface QueueEntryDto {
   queueEntryId: string;
   tokenNumber: number;
   kind: "WALK_IN" | "APPOINTMENT";
@@ -15,15 +15,23 @@ export interface QueueEntryDTO {
   createdAt: Date;
 }
 
-export interface QueueDayDTO {
+export interface QueueDayDto {
   localDate: string;
   timeZone: string;
-  entries: QueueEntryDTO[];
+  entries: QueueEntryDto[];
 }
 
-export interface QueueDoctorDTO {
+export interface QueueDoctorDto {
   doctorUserId: string;
   name: string;
+}
+
+export interface CheckInAppointmentOptionDto {
+  appointmentId: string;
+  patientName: string;
+  doctorName: string;
+  localStartTime: string;
+  localEndTime: string;
 }
 
 export interface RegisterWalkInInput {

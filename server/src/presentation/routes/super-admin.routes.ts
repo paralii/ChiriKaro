@@ -1,7 +1,7 @@
 import { Router } from "express";
 import type { RequestHandler } from "express";
 import type { SuperAdminController } from "@presentation/controllers/super-admin.controller.ts";
-import { API_ROUTES } from "@shared/constants/apiRoutes.ts";
+import { API_ROUTES } from "@presentation/config/apiRoutes.ts";
 
 export function createSuperAdminRouter(
   superAdminController: SuperAdminController,
@@ -42,10 +42,35 @@ export function createSuperAdminRouter(
     authorizeSuperAdmin,
     superAdminController.getStatistics,
   );
-  router.get(API_ROUTES.SUPER_ADMIN.PATIENTS, authenticate, authorizeSuperAdmin, superAdminController.listPatients);
-  router.get(API_ROUTES.SUPER_ADMIN.PATIENT_DETAILS, authenticate, authorizeSuperAdmin, superAdminController.getPatient);
-  router.patch(API_ROUTES.SUPER_ADMIN.PATIENT_STATUS, authenticate, authorizeSuperAdmin, superAdminController.updatePatientStatus);
-  router.get(API_ROUTES.SUPER_ADMIN.DOCTORS, authenticate, authorizeSuperAdmin, superAdminController.listDoctors);
-  router.get(API_ROUTES.SUPER_ADMIN.DOCTOR_DETAILS, authenticate, authorizeSuperAdmin, superAdminController.getDoctor);
+  router.get(
+    API_ROUTES.SUPER_ADMIN.PATIENTS,
+    authenticate,
+    authorizeSuperAdmin,
+    superAdminController.listPatients,
+  );
+  router.get(
+    API_ROUTES.SUPER_ADMIN.PATIENT_DETAILS,
+    authenticate,
+    authorizeSuperAdmin,
+    superAdminController.getPatient,
+  );
+  router.patch(
+    API_ROUTES.SUPER_ADMIN.PATIENT_STATUS,
+    authenticate,
+    authorizeSuperAdmin,
+    superAdminController.updatePatientStatus,
+  );
+  router.get(
+    API_ROUTES.SUPER_ADMIN.DOCTORS,
+    authenticate,
+    authorizeSuperAdmin,
+    superAdminController.listDoctors,
+  );
+  router.get(
+    API_ROUTES.SUPER_ADMIN.DOCTOR_DETAILS,
+    authenticate,
+    authorizeSuperAdmin,
+    superAdminController.getDoctor,
+  );
   return router;
 }

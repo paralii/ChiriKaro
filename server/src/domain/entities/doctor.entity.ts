@@ -1,6 +1,9 @@
 import { InvalidDoctorDataError } from "@domain/error/DomainError.ts";
 
 export type DoctorGender = "MALE" | "FEMALE" | "OTHER" | "PREFER_NOT_TO_SAY";
+function ageOn(dateOfBirth: Date, today = new Date()): number {
+  return today.getUTCFullYear() - dateOfBirth.getUTCFullYear() - (today.getUTCMonth() < dateOfBirth.getUTCMonth() || (today.getUTCMonth() === dateOfBirth.getUTCMonth() && today.getUTCDate() < dateOfBirth.getUTCDate()) ? 1 : 0);
+}
 export type DoctorVerificationStatus =
   | "NOT_STARTED"
   | "IN_PROGRESS"
@@ -189,8 +192,8 @@ export class Doctor {
     if (updates.lastName !== undefined) this.props.lastName = requiredText(updates.lastName, "lastName");
     if (updates.gender !== undefined) this.props.gender = updates.gender;
     if (updates.dateOfBirth !== undefined) {
-      if (updates.dateOfBirth && (Number.isNaN(updates.dateOfBirth.getTime()) || updates.dateOfBirth > new Date())) {
-        throw new InvalidDoctorDataError("dateOfBirth must be a valid past date");
+      if (updates.dateOfBirth && (Number.isNaN(updates.dateOfBirth.getTime()) || ageOn(updates.dateOfBirth) < 18)) {
+        throw new InvalidDoctorDataError("Doctor must be at least 18 years old");
       }
       this.props.dateOfBirth = updates.dateOfBirth;
     }
@@ -213,6 +216,7 @@ export class Doctor {
       if (years !== null && (!Number.isInteger(years) || years < 0 || years > 80)) {
         throw new InvalidDoctorDataError("yearsOfExperience must be an integer from 0 to 80");
       }
+      if (years !== null && this.props.dateOfBirth && years > ageOn(this.props.dateOfBirth) - 18) throw new InvalidDoctorDataError("Years of experience cannot exceed the time since age 18");
       this.props.yearsOfExperience = years;
     }
     if (updates.registrationNumber !== undefined) this.props.registrationNumber = optionalText(updates.registrationNumber);
@@ -360,6 +364,7 @@ export class Doctor {
     if (this.props.verificationStatus !== "IN_PROGRESS") {
       throw new InvalidDoctorDataError("Doctor onboarding must be updated before submission");
     }
+    if (!this.props.dateOfBirth) throw new InvalidDoctorDataError("Date of birth is required to verify the doctor's minimum age");
     if (!this.props.professionalTitle || this.props.qualifications.length === 0 ||
       this.props.yearsOfExperience === null || !this.props.registrationNumber ||
       !this.props.registrationAuthority || this.props.specializations.length === 0 ||
@@ -472,8 +477,8 @@ export class Doctor {
   private validateIdentity(): void {
     this.props.firstName = requiredText(this.props.firstName, "firstName");
     this.props.lastName = requiredText(this.props.lastName, "lastName");
-    if (this.props.dateOfBirth && (Number.isNaN(this.props.dateOfBirth.getTime()) || this.props.dateOfBirth > new Date())) {
-      throw new InvalidDoctorDataError("dateOfBirth must be a valid past date");
+    if (this.props.dateOfBirth && (Number.isNaN(this.props.dateOfBirth.getTime()) || ageOn(this.props.dateOfBirth) < 18)) {
+      throw new InvalidDoctorDataError("Doctor must be at least 18 years old");
     }
   }
 

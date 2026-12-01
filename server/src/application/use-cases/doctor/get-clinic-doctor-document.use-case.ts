@@ -6,18 +6,27 @@ import { BadRequestError, NotFoundError } from "@shared/errors/index.ts";
 
 export class GetClinicDoctorDocumentUseCase implements IGetClinicDoctorDocumentUseCase {
   constructor(
-    private readonly doctorRepository: IDoctorRepository,
-    private readonly documentStorage: IDoctorDocumentStorage,
+    private readonly _doctorRepository: IDoctorRepository,
+    private readonly _doctorDocumentStorage: IDoctorDocumentStorage,
   ) {}
 
-  async execute(doctorId: string, clinicId: string, documentType: string): Promise<StoredDocument> {
+  async execute(
+    doctorId: string,
+    clinicId: string,
+    documentType: string,
+  ): Promise<StoredDocument> {
     if (!/^[a-f\d]{24}$/i.test(doctorId) || !/^[a-f\d]{24}$/i.test(clinicId)) {
       throw new BadRequestError("Doctor or clinic id is invalid");
     }
-    const doctor = await this.doctorRepository.findByIdAndClinic(doctorId, clinicId);
+    const doctor = await this._doctorRepository.findByIdAndClinic(
+      doctorId,
+      clinicId,
+    );
     if (!doctor) throw new NotFoundError("Doctor verification profile");
-    const document = doctor.documents.find((item) => item.documentType === documentType);
+    const document = doctor.documents.find(
+      (item) => item.documentType === documentType,
+    );
     if (!document) throw new NotFoundError("Doctor document");
-    return this.documentStorage.read(document.documentKey);
+    return this._doctorDocumentStorage.read(document.documentKey);
   }
 }

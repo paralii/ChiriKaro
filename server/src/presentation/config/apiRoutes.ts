@@ -108,6 +108,11 @@ export const API_ROUTES = {
     APPOINTMENT_PAYMENT_VERIFY: "/appointments/:appointmentId/payment/verify",
     APPOINTMENT_PAYMENT_TEST_CONFIRM: "/appointments/:appointmentId/payment/test-confirm",
     APPOINTMENT_PAYMENT_STATUS: "/appointments/:appointmentId/payment/status",
+    BOOKING_PAYMENT_ORDER: "/booking/payment/order",
+    BOOKING_PAYMENT_VERIFY: "/booking/payment/:bookingIntentId/verify",
+    BOOKING_PAYMENT_TEST_CONFIRM: "/booking/payment/:bookingIntentId/test-confirm",
+    BOOKING_PAYMENT_STATUS: "/booking/payment/:bookingIntentId/status",
+    DOCTOR_RECOMMENDATIONS: "/recommendations",
     PAYMENT_WEBHOOK: "/payments/razorpay/webhook",
   },
 

@@ -1,8 +1,8 @@
 import type {
-  RegisterClinicDTO,
-  RegisterClinicResultDTO,
+  RegisterClinicDto,
+  RegisterClinicResultDto,
 } from "@application/dto/clinic/register-clinic.dto.ts";
 
 export interface IRegisterClinicUseCase {
-  execute(dto: RegisterClinicDTO): Promise<RegisterClinicResultDTO>;
+  execute(dto: RegisterClinicDto): Promise<RegisterClinicResultDto>;
 }

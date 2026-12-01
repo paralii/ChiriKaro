@@ -6,7 +6,6 @@ import { Dialog, DialogAction } from '@/components/atoms/Dialog';
 import { SectionHeading } from '@/components/molecules/SectionHeading';
 import { EmptyState } from '@/components/molecules/EmptyState';
 import { ListPagination } from '@/components/molecules/ListPagination';
-import { PatientAppointmentStatusBadge } from '@/features/patient/components/PatientAppointmentStatusBadge';
 import { PatientPaymentSummary } from '@/features/patient/components/PatientPaymentSummary';
 import { getPaymentPresentation } from '@/features/patient/components/paymentPresentation';
 import { appointmentService, type AppointmentPaymentStatus } from '@/features/patient/services/appointmentService';
@@ -17,6 +16,7 @@ import { isRealDate } from '@/shared/utils/validators';
 
 type RazorpayCheckoutOptions = {
   key: string; amount: number; currency: string; name: string; description: string; order_id: string;
+  prefill?: { name?: string; email?: string; contact?: string };
   handler: (result: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => void;
   modal: { ondismiss: () => void };
 };
@@ -62,16 +62,14 @@ export default function PatientAppointmentsPage() {
   const [rescheduleTarget, setRescheduleTarget] = useState('');
   const [changeBusy, setChangeBusy] = useState(false);
   const [cancellationTarget, setCancellationTarget] = useState<PatientAppointment | null>(null);
-  const [activeFilter, setActiveFilter] = useState<'all' | 'upcoming' | 'completed' | 'cancelled' | 'pending'>('all');
+  const [activeFilter, setActiveFilter] = useState<'all' | 'upcoming'>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [rescheduleConfirmationOpen, setRescheduleConfirmationOpen] = useState(false);
   const pageSize = 8;
 
   const filteredAppointments = appointments.filter((appointment) => {
+    if (appointment.status !== 'CONFIRMED') return false;
     if (activeFilter === 'upcoming') return appointment.status === 'CONFIRMED';
-    if (activeFilter === 'completed') return appointment.status === 'COMPLETED';
-    if (activeFilter === 'cancelled') return appointment.status === 'CANCELLED';
-    if (activeFilter === 'pending') return appointment.status === 'PENDING_PAYMENT';
     return true;
   });
   const pageCount = Math.ceil(filteredAppointments.length / pageSize);
@@ -259,18 +257,18 @@ export default function PatientAppointmentsPage() {
       {paymentMessage ? <p role="status" className="m-0 rounded-md border border-info/20 bg-info-soft p-3 text-sm text-info">{paymentMessage}</p> : null}
       {!loading && !error ? <nav aria-label="Appointment filters" className="flex flex-wrap gap-2 border-b border-border pb-3">
         {([
-          ['all', 'All appointments'], ['upcoming', 'Upcoming'], ['pending', 'Pending payment'], ['completed', 'Completed'], ['cancelled', 'Cancelled'],
-        ] as const).map(([filter, label]) => <button key={filter} type="button" aria-pressed={activeFilter === filter} onClick={() => { setActiveFilter(filter); setCurrentPage(1); }} className={`min-h-10 rounded-md border px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${activeFilter === filter ? 'border-primary bg-primary-soft text-primary-hover' : 'border-border bg-surface text-text-secondary hover:bg-page'}`}>{label}<span className="ml-2 text-xs text-text-muted">{appointments.filter((appointment) => filter === 'all' || (filter === 'upcoming' ? appointment.status === 'CONFIRMED' : filter === 'pending' ? appointment.status === 'PENDING_PAYMENT' : appointment.status === filter.toUpperCase())).length}</span></button>)}
+          ['all', 'All confirmed appointments'], ['upcoming', 'Upcoming'],
+        ] as const).map(([filter, label]) => <button key={filter} type="button" aria-pressed={activeFilter === filter} onClick={() => { setActiveFilter(filter); setCurrentPage(1); }} className={`min-h-10 rounded-md border px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${activeFilter === filter ? 'border-primary bg-primary-soft text-primary-hover' : 'border-border bg-surface text-text-secondary hover:bg-page'}`}>{label}<span className="ml-2 text-xs text-text-muted">{appointments.filter((appointment) => appointment.status === 'CONFIRMED').length}</span></button>)}
       </nav> : null}
       {!loading && !error && appointments.length === 0 ? <div className="rounded-lg border border-border bg-surface"><EmptyState><p className="m-0 font-semibold text-text-secondary">You don’t have appointment requests yet.</p><Link to="/patient/clinics" className="mt-3 inline-flex rounded-sm font-semibold text-primary-hover underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">Find a clinic</Link></EmptyState></div> : null}
-      {!loading && !error && appointments.length > 0 && filteredAppointments.length === 0 ? <div className="rounded-lg border border-border bg-surface"><EmptyState><p className="m-0">No {activeFilter === 'pending' ? 'pending payment' : activeFilter} appointments.</p><Button type="button" size="sm" variant="secondary" className="mt-3" onClick={() => { setActiveFilter('all'); setCurrentPage(1); }}>Show all appointments</Button></EmptyState></div> : null}
+      {!loading && !error && appointments.length > 0 && filteredAppointments.length === 0 ? <div className="rounded-lg border border-border bg-surface"><EmptyState><p className="m-0">No confirmed appointments.</p></EmptyState></div> : null}
       {visibleAppointments.map((appointment) => <article id={`appointment-${appointment.appointmentId}`} tabIndex={-1} key={appointment.appointmentId} className="scroll-mt-6 rounded-lg border border-border bg-surface-elevated p-4 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="m-0 text-sm font-semibold">{appointment.clinicName} · {appointment.doctorName}</p>
             <p className="mt-1 mb-0 text-sm">{appointment.localDate} · {appointment.localStartTime}–{appointment.localEndTime}</p>
           </div>
-          <PatientAppointmentStatusBadge appointment={appointment} />
+          <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary-hover">{appointment.reference}</span>
         </div>
         <div className="mt-4 border-t border-border pt-4">
           <p className="m-0 text-sm font-semibold">{new Intl.NumberFormat('en-IN', { style: 'currency', currency: appointment.feeCurrency }).format(appointment.feeAmountMinor / 100)}</p>

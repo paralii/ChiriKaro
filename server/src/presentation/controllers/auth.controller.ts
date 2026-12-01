@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { MESSAGES } from "@shared/constants/messages.constants.ts";
-import { ApiResponse } from "@shared/utils/ApiResponse.ts";
+import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { UnauthorizedError } from "@shared/errors/index.ts";
 
 import type { IRegisterUseCase } from "@application/interfaces/use-cases/auth/IRegisterUseCase.ts";
@@ -128,10 +128,7 @@ export class AuthController {
     try {
       await this._forgotPasswordUseCase.execute(req.body);
 
-      ApiResponse.success(
-        res,
-        MESSAGES.response.passwordResetInstructionsSent,
-      );
+      ApiResponse.success(res, MESSAGES.response.passwordResetInstructionsSent);
     } catch (error) {
       next(error);
     }
@@ -190,13 +187,13 @@ export class AuthController {
     void _reqNext;
     try {
       if (!req.googleProfile) {
-        throw new UnauthorizedError("Google authentication failed");
+        throw new UnauthorizedError(MESSAGES.request.googleAuthenticationFailed);
       }
       if (
         req.googleAuthIntent === "signup" &&
         !req.googleProfile.emailVerified
       ) {
-        throw new UnauthorizedError("Google email must be verified");
+        throw new UnauthorizedError(MESSAGES.request.googleEmailMustBeVerified);
       }
       const result = await this._googleAuthUseCase.execute(
         req.googleProfile,
@@ -214,8 +211,8 @@ export class AuthController {
       );
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : "Google sign-in failed";
-      if (message === "Google authentication failed") {
+        error instanceof Error ? error.message : MESSAGES.request.googleSignInFailed;
+      if (message === MESSAGES.request.googleAuthenticationFailed) {
         AuthCookieHelper.clearAuthCookies(res);
       }
       res.redirect(
@@ -241,4 +238,3 @@ export class AuthController {
     }
   };
 }
-

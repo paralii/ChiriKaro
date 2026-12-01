@@ -3,7 +3,7 @@ import { ClinicSetupStatus } from "@domain/enum/clinic-setup-status.enum.ts";
 import type { IClinicRepository } from "@application/interfaces/repositories/IClinicRepository.ts";
 import type { IClinicDocumentStorage } from "@application/interfaces/services/IClinicDocumentStorage.ts";
 import type { IUploadClinicDocumentUseCase } from "@application/interfaces/use-cases/clinic/IUploadClinicDocumentUseCase.ts";
-import type { ClinicProfileDTO } from "@application/dto/clinic/clinic-profile.dto.ts";
+import type { ClinicProfileDto } from "@application/dto/clinic/clinic-profile.dto.ts";
 import {
   BadRequestError,
   ConflictError,
@@ -23,7 +23,7 @@ export class UploadClinicDocumentUseCase implements IUploadClinicDocumentUseCase
     documentType: string,
     content: Buffer,
     contentType: string,
-  ): Promise<ClinicProfileDTO> {
+  ): Promise<ClinicProfileDto> {
     if (!/^[a-f\d]{24}$/i.test(clinicId))
       throw new BadRequestError("Clinic id is invalid");
     if (!/^[a-zA-Z0-9_-]{2,50}$/.test(documentType))
@@ -31,7 +31,9 @@ export class UploadClinicDocumentUseCase implements IUploadClinicDocumentUseCase
     const clinic = await this._clinicRepository.findById(clinicId);
     if (!clinic) throw new NotFoundError("Clinic");
     if (clinic.setupStatus === ClinicSetupStatus.PENDING_VERIFICATION) {
-      throw new ConflictError("Clinic documents cannot be changed while review is pending");
+      throw new ConflictError(
+        "Clinic documents cannot be changed while review is pending",
+      );
     }
     if (clinic.setupStatus === ClinicSetupStatus.VERIFIED) {
       throw new ConflictError("Verified clinic documents cannot be changed");

@@ -1,0 +1,16 @@
+import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/atoms/Button';
+import { Card } from '@/components/atoms/Card';
+import { Input } from '@/components/atoms/Input';
+import { Notice } from '@/components/atoms/Notice';
+import { SectionHeading } from '@/components/molecules/SectionHeading';
+import { doctorRecommendationService } from '@/features/patient/services/doctorRecommendationService';
+import { getErrorMessage } from '@/shared/lib/http';
+
+const tomorrowDate = () => { const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1); return tomorrow.toLocaleDateString('en-CA'); };
+export function PatientDoctorRecommendations() {
+  const [symptoms, setSymptoms] = useState(''); const [date, setDate] = useState(tomorrowDate); const [result, setResult] = useState<Awaited<ReturnType<typeof doctorRecommendationService.recommend>> | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+  const submit = async (event: FormEvent) => { event.preventDefault(); const items = symptoms.split(/\n|,/).map((item) => item.trim()).filter(Boolean); setBusy(true); setError(''); setResult(null); try { setResult(await doctorRecommendationService.recommend(items, date)); } catch (reason) { setError(getErrorMessage(reason, 'Could not recommend available doctors.')); } finally { setBusy(false); } };
+  return <Card className="overflow-hidden"><SectionHeading title="Find a dentist for your symptoms" description="Share what you are experiencing to see relevant doctors with availability on your selected date." /><form className="grid gap-3 p-4 sm:p-5" onSubmit={(event) => void submit(event)}><label className="grid gap-1 text-sm font-medium">Symptoms<textarea value={symptoms} onChange={(event) => setSymptoms(event.target.value)} maxLength={2400} rows={3} required placeholder="One symptom per line" className="rounded-md border border-border-strong bg-surface-elevated p-3" /></label><label className="grid max-w-xs gap-1 text-sm font-medium">Appointment date<Input type="date" min={tomorrowDate()} value={date} onChange={(event) => setDate(event.target.value)} required /></label><Button disabled={busy || !symptoms.trim()}>{busy ? 'Finding available doctors…' : 'Suggest doctors'}</Button>{error ? <Notice tone="error">{error}</Notice> : null}{result ? <><Notice tone="warning">{result.notice}</Notice>{result.recommendations.length ? result.recommendations.map((doctor) => <article key={doctor.listingId} className="grid gap-2 rounded-lg border border-border p-4 sm:grid-cols-[1fr_auto]"><div><h3 className="m-0 text-base font-semibold">{doctor.professionalTitle ? `${doctor.professionalTitle} ` : ''}{doctor.doctorName}</h3><p className="mb-0 mt-1 text-sm text-text-muted">{doctor.clinicName} · {doctor.reason}</p><p className="mb-0 mt-1 text-sm">Available: {doctor.availableTimes.join(', ')}</p></div><Link to={`/patient/doctors/${encodeURIComponent(doctor.listingId)}?date=${encodeURIComponent(result.date)}`}><Button type="button" size="sm">View doctor and book</Button></Link></article>) : <p className="m-0 text-sm text-text-muted">No currently available doctor matched these symptoms and date. Try another date or browse Find Care.</p>}</> : null}</form></Card>;
+}

@@ -16,6 +16,7 @@ import { Button } from '@/components/atoms/Button';
 import { Input } from '@/components/atoms/Input';
 
 type AvailabilityUpdates = Pick<DoctorAvailability, 'workingHours' | 'breaks' | 'slotDurationMinutes' | 'bufferTimeMinutes'>;
+const LEAVE_MIN_DATE = (() => { const date = new Date(); date.setDate(date.getDate() + 1); return date.toLocaleDateString('en-CA'); })();
 
 export default function DoctorAvailabilityPage() {
   const [availability, setAvailability] = useState<DoctorAvailability | null>(null);
@@ -118,7 +119,7 @@ export default function DoctorAvailabilityPage() {
           <Card className="overflow-hidden p-4 sm:p-5">
             <SectionHeading title="Doctor leave" description="Set full-day leave dates. Patients will not see appointment slots during this period; existing appointments are unchanged." />
             <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => { event.preventDefault(); addLeave(); }}>
-              <label className="grid gap-1 text-sm font-medium text-text-primary">From<Input type="date" value={leaveStart} onChange={(event) => setLeaveStart(event.target.value)} required /></label>
+              <label className="grid gap-1 text-sm font-medium text-text-primary">From<Input type="date" min={LEAVE_MIN_DATE} value={leaveStart} onChange={(event) => setLeaveStart(event.target.value)} required /></label>
               <label className="grid gap-1 text-sm font-medium text-text-primary">Through<Input type="date" min={leaveStart || undefined} value={leaveEnd} onChange={(event) => setLeaveEnd(event.target.value)} required /></label>
               <label className="grid gap-1 text-sm font-medium text-text-primary sm:col-span-2">Reason (optional)<Input maxLength={500} value={leaveReason} onChange={(event) => setLeaveReason(event.target.value)} /></label>
               <div><Button type="submit" disabled={busy || !leaveStart || !leaveEnd}>Add leave</Button></div>

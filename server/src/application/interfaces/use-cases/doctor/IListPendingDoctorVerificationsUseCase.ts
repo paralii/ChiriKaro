@@ -1,5 +1,5 @@
-import type { DoctorVerificationSummaryDTO } from "@application/dto/doctor/doctor-onboarding.dto.ts";
+import type { DoctorVerificationSummaryDto } from "@application/dto/doctor/doctor-onboarding.dto.ts";
 
 export interface IListPendingDoctorVerificationsUseCase {
-  execute(clinicId: string): Promise<DoctorVerificationSummaryDTO[]>;
+  execute(clinicId: string): Promise<DoctorVerificationSummaryDto[]>;
 }

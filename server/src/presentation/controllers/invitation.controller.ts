@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { MESSAGES } from "@shared/constants/messages.constants.ts";
-import { ApiResponse } from "@shared/utils/ApiResponse.ts";
+import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 
 import type { ICreateInvitationUseCase } from "@application/interfaces/use-cases/invitation/ICreateInvitationUseCase.ts";
 import type { IListPendingInvitationsUseCase } from "@application/interfaces/use-cases/invitation/IListPendingInvitationsUseCase.ts";
@@ -110,4 +110,3 @@ export class InvitationController {
     }
   };
 }
-

@@ -28,7 +28,7 @@ export function DoctorBasicForm({ initial, busy, onSave }: {
           <option value="OTHER">Other</option><option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
         </Select>
       </FormField>
-      <TextField label="Date of birth" type="date" value={values.dateOfBirth?.slice(0, 10) ?? ''} max={new Date().toISOString().slice(0, 10)} onChange={(event) => patch({ dateOfBirth: event.target.value || null })} />
+      <TextField label="Date of birth" type="date" value={values.dateOfBirth?.slice(0, 10) ?? ''} max={new Date(new Date().setFullYear(new Date().getFullYear() - 18)).toISOString().slice(0, 10)} onChange={(event) => patch({ dateOfBirth: event.target.value || null })} required />
       <Button className="mt-[3px] justify-self-start" disabled={busy}>{busy ? 'Saving...' : 'Save and continue'}</Button>
     </Form>
   );

@@ -29,7 +29,8 @@ import { ConfigureDoctorAvailabilityUseCase } from "@application/use-cases/docto
 import type { IConfigureDoctorAvailabilityUseCase } from "@application/interfaces/use-cases/doctor/IConfigureDoctorAvailabilityUseCase.ts";
 import { GenerateDoctorAvailabilitySlotsUseCase } from "@application/use-cases/doctor/generate-doctor-availability-slots.use-case.ts";
 import type { IGenerateDoctorAvailabilitySlotsUseCase } from "@application/interfaces/use-cases/doctor/IGenerateDoctorAvailabilitySlotsUseCase.ts";
-import { ManageDoctorFeeChangeRequestsUseCase } from "@application/use-cases/doctor/manage-doctor-fee-change-requests.use-case.ts";
+import { ListDoctorFeeChangeRequestsUseCase } from "@application/use-cases/doctor/list-doctor-fee-change-requests.use-case.ts";
+import { RequestDoctorFeeChangeUseCase } from "@application/use-cases/doctor/request-doctor-fee-change.use-case.ts";
 import { ListDoctorLeavesUseCase } from "@application/use-cases/doctor/list-doctor-leaves.use-case.ts";
 import { CreateDoctorLeaveUseCase } from "@application/use-cases/doctor/create-doctor-leave.use-case.ts";
 import { DeleteDoctorLeaveUseCase } from "@application/use-cases/doctor/delete-doctor-leave.use-case.ts";
@@ -61,7 +62,12 @@ const configureDoctorAvailabilityUseCase: IConfigureDoctorAvailabilityUseCase =
   new ConfigureDoctorAvailabilityUseCase(doctorRepository, clinicRepository);
 const generateDoctorAvailabilitySlotsUseCase: IGenerateDoctorAvailabilitySlotsUseCase =
   new GenerateDoctorAvailabilitySlotsUseCase(doctorRepository);
-const feeChangeRequestsUseCase = new ManageDoctorFeeChangeRequestsUseCase(doctorRepository, new IdGenerator());
+const listDoctorFeeChangeRequestsUseCase =
+  new ListDoctorFeeChangeRequestsUseCase(doctorRepository);
+const requestDoctorFeeChangeUseCase = new RequestDoctorFeeChangeUseCase(
+  doctorRepository,
+  new IdGenerator(),
+);
 const listDoctorLeavesUseCase = new ListDoctorLeavesUseCase(doctorRepository);
 const createDoctorLeaveUseCase = new CreateDoctorLeaveUseCase(doctorRepository);
 const deleteDoctorLeaveUseCase = new DeleteDoctorLeaveUseCase(doctorRepository);
@@ -77,7 +83,8 @@ const controller = new DoctorController(
   getDoctorAvailabilityUseCase,
   configureDoctorAvailabilityUseCase,
   generateDoctorAvailabilitySlotsUseCase,
-  feeChangeRequestsUseCase,
+  listDoctorFeeChangeRequestsUseCase,
+  requestDoctorFeeChangeUseCase,
   listDoctorLeavesUseCase,
   createDoctorLeaveUseCase,
   deleteDoctorLeaveUseCase,
@@ -92,5 +99,4 @@ const authMiddleware = new AuthMiddleware({
 export const doctorRouter = DoctorRouter(controller, {
   authenticate: authMiddleware.authenticate,
   authorizeDoctor: authMiddleware.authorize(Role.DOCTOR),
-  authorizeClinicAdmin: authMiddleware.authorize(Role.CLINIC_ADMIN),
 });

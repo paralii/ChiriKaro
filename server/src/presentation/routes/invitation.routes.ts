@@ -2,7 +2,7 @@ import { Router } from "express";
 import type { RequestHandler } from "express";
 
 import type { InvitationController } from "@presentation/controllers/invitation.controller.ts";
-import { API_ROUTES } from "@shared/constants/apiRoutes.ts";
+import { API_ROUTES } from "@presentation/config/apiRoutes.ts";
 
 export interface ClinicRouterMiddlewares {
   authenticate: RequestHandler;

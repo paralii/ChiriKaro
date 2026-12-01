@@ -8,8 +8,14 @@ import { DoctorRepository } from "@infrastructure/repositories/doctor.repository
 import { ClinicRepository } from "@infrastructure/repositories/clinic.repository.ts";
 import { QueueClinicContextService } from "@application/services/queue-clinic-context.service.ts";
 import { ConsultationUseCase } from "@application/use-cases/consultation/consultation.use-case.ts";
+import { MedicalHistoryUseCase } from "@application/use-cases/consultation/medical-history.use-case.ts";
+import { ConsultationAttachmentUseCase } from "@application/use-cases/consultation/consultation-attachment.use-case.ts";
+import { PrescriptionUseCase } from "@application/use-cases/consultation/prescription.use-case.ts";
 import { ConsultationController } from "@presentation/controllers/consultation.controller.ts";
-import { ConsultationRouter, PatientPrescriptionRouter } from "@presentation/routes/consultation.routes.ts";
+import {
+  ConsultationRouter,
+  PatientPrescriptionRouter,
+} from "@presentation/routes/consultation.routes.ts";
 import { AuthMiddleware } from "@presentation/middleware/auth.middleware.ts";
 import { TokenService } from "@infrastructure/services/jwt/jwt.token.service.ts";
 import { AIAssistanceController } from "@presentation/controllers/ai-assistance.controller.ts";
@@ -25,22 +31,79 @@ import { AIPromptBuilder } from "@application/services/ai/AIPromptBuilder.ts";
 import { SymptomAnalysisHandler } from "@application/use-cases/consultation/handlers/SymptomAnalysisHandler.ts";
 import { PatientBriefHandler } from "@application/use-cases/consultation/handlers/PatientBriefHandler.ts";
 import { PatientInsightsHandler } from "@application/use-cases/consultation/handlers/PatientInsightsHandler.ts";
+import { PatientHistoryRepository } from "@infrastructure/repositories/patient-history.repository.ts";
 const clinics = new ClinicRepository();
 const doctors = new DoctorRepository();
 const users = new MongoUserRepository();
-const auth = new AuthMiddleware({ tokenService: new TokenService(), userRepository: users, clinicRepository: clinics });
+const patientHistory = new PatientHistoryRepository();
+const auth = new AuthMiddleware({
+  tokenService: new TokenService(),
+  userRepository: users,
+  clinicRepository: clinics,
+});
 const clinicContext = new QueueClinicContextService(clinics, doctors);
 const consultationRepository = new ConsultationRepository();
-const consultationUseCase = new ConsultationUseCase(consultationRepository, new QueueRepository(), users, clinicContext, new CloudinaryDocumentStorage("patient-records"), new AppointmentRepository());
-const aiProvider = createAIProvider(env.AI_PROVIDER, { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL });
-const aiClinicalContext = new AIClinicalContextService(new AIClinicalContextRepository(), users);
+const makeConsultationUseCase = () =>
+  new ConsultationUseCase(
+    consultationRepository,
+    new QueueRepository(),
+    users,
+    clinicContext,
+    new AppointmentRepository(),
+    new MedicalHistoryUseCase(patientHistory, clinicContext),
+    new ConsultationAttachmentUseCase(
+      consultationRepository,
+      clinicContext,
+      new CloudinaryDocumentStorage("patient-records"),
+    ),
+    new PrescriptionUseCase(consultationRepository, users, clinicContext),
+    patientHistory,
+  );
+const consultationUseCase = makeConsultationUseCase();
+const aiProvider = createAIProvider(env.AI_PROVIDER, {
+  apiKey: env.GEMINI_API_KEY,
+  model: env.GEMINI_MODEL,
+});
+const aiClinicalContext = new AIClinicalContextService(
+  new AIClinicalContextRepository(),
+  patientHistory,
+);
 const aiPrivacyFilter = new AIPrivacyFilter();
 const aiPromptBuilder = new AIPromptBuilder();
 const aiHandlers = {
-  symptomAnalysis: new SymptomAnalysisHandler(aiProvider, new AIInputValidator(), aiPrivacyFilter, aiPromptBuilder),
-  patientBrief: new PatientBriefHandler(aiProvider, aiClinicalContext, aiPrivacyFilter, aiPromptBuilder),
-  insights: new PatientInsightsHandler(aiProvider, aiClinicalContext, aiPrivacyFilter, aiPromptBuilder),
+  symptomAnalysis: new SymptomAnalysisHandler(
+    aiProvider,
+    new AIInputValidator(),
+    aiPrivacyFilter,
+    aiPromptBuilder,
+  ),
+  patientBrief: new PatientBriefHandler(
+    aiProvider,
+    aiClinicalContext,
+    aiPrivacyFilter,
+    aiPromptBuilder,
+  ),
+  insights: new PatientInsightsHandler(
+    aiProvider,
+    aiClinicalContext,
+    aiPrivacyFilter,
+    aiPromptBuilder,
+  ),
 };
-const aiUseCase = new AIAssistanceUseCase(consultationRepository, new MongoObjectIdValidator(), clinicContext, aiHandlers);
-export const consultationRouter = ConsultationRouter(new ConsultationController(consultationUseCase), auth.authenticate, auth.authorize(Role.DOCTOR), new AIAssistanceController(aiUseCase));
-export const patientPrescriptionRouter = PatientPrescriptionRouter(new ConsultationController(new ConsultationUseCase(new ConsultationRepository(), new QueueRepository(), users, new QueueClinicContextService(clinics, doctors), new CloudinaryDocumentStorage("patient-records"), new AppointmentRepository())), auth.authenticate, auth.authorize(Role.PATIENT));
+const aiUseCase = new AIAssistanceUseCase(
+  consultationRepository,
+  new MongoObjectIdValidator(),
+  clinicContext,
+  aiHandlers,
+);
+export const consultationRouter = ConsultationRouter(
+  new ConsultationController(consultationUseCase),
+  auth.authenticate,
+  auth.authorize(Role.DOCTOR),
+  new AIAssistanceController(aiUseCase),
+);
+export const patientPrescriptionRouter = PatientPrescriptionRouter(
+  new ConsultationController(consultationUseCase),
+  auth.authenticate,
+  auth.authorize(Role.PATIENT),
+);

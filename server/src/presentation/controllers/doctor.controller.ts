@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
-import { HttpStatus } from "@shared/enums/http-status.enum.ts";
-import { ApiResponse } from "@shared/utils/ApiResponse.ts";
+import { HttpStatus } from "@presentation/http/http-status.enum.ts";
+import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { ValidationError } from "@shared/errors/index.ts";
 import { MESSAGES } from "@shared/constants/messages.constants.ts";
 
@@ -14,7 +14,8 @@ import type { IGetDoctorConsultationFeeUseCase } from "@application/interfaces/u
 import type { IGetDoctorAvailabilityUseCase } from "@application/interfaces/use-cases/doctor/IGetDoctorAvailabilityUseCase.ts";
 import type { IConfigureDoctorAvailabilityUseCase } from "@application/interfaces/use-cases/doctor/IConfigureDoctorAvailabilityUseCase.ts";
 import type { IGenerateDoctorAvailabilitySlotsUseCase } from "@application/interfaces/use-cases/doctor/IGenerateDoctorAvailabilitySlotsUseCase.ts";
-import type { IManageDoctorFeeChangeRequestsUseCase } from "@application/interfaces/use-cases/doctor/IManageDoctorFeeChangeRequestsUseCase.ts";
+import type { IListDoctorFeeChangeRequestsUseCase } from "@application/interfaces/use-cases/doctor/IListDoctorFeeChangeRequestsUseCase.ts";
+import type { IRequestDoctorFeeChangeUseCase } from "@application/interfaces/use-cases/doctor/IRequestDoctorFeeChangeUseCase.ts";
 import type { DoctorOnboardingStep } from "@application/dto/doctor/doctor-onboarding.dto.ts";
 import type { IListDoctorLeavesUseCase } from "@application/interfaces/use-cases/doctor/IListDoctorLeavesUseCase.ts";
 import type { ICreateDoctorLeaveUseCase } from "@application/interfaces/use-cases/doctor/ICreateDoctorLeaveUseCase.ts";
@@ -32,7 +33,8 @@ export class DoctorController {
     private readonly _getAvailabilityUseCase: IGetDoctorAvailabilityUseCase,
     private readonly _configureAvailabilityUseCase: IConfigureDoctorAvailabilityUseCase,
     private readonly _generateAvailabilitySlotsUseCase: IGenerateDoctorAvailabilitySlotsUseCase,
-    private readonly _feeChangeRequestsUseCase: IManageDoctorFeeChangeRequestsUseCase,
+    private readonly _listDoctorFeeChangeRequestsUseCase: IListDoctorFeeChangeRequestsUseCase,
+    private readonly _requestDoctorFeeChangeUseCase: IRequestDoctorFeeChangeUseCase,
     private readonly _listDoctorLeavesUseCase: IListDoctorLeavesUseCase,
     private readonly _createDoctorLeaveUseCase: ICreateDoctorLeaveUseCase,
     private readonly _deleteDoctorLeaveUseCase: IDeleteDoctorLeaveUseCase,
@@ -48,7 +50,11 @@ export class DoctorController {
         req.user!.sub,
         req.user!.clinicId!,
       );
-      ApiResponse.success(res, MESSAGES.response.doctorOnboardingRetrieved, result);
+      ApiResponse.success(
+        res,
+        MESSAGES.response.doctorOnboardingRetrieved,
+        result,
+      );
     } catch (error) {
       next(error);
     }
@@ -66,7 +72,7 @@ export class DoctorController {
         !["basic", "professional", "practice"].includes(step)
       ) {
         throw new ValidationError(
-          "Onboarding step must be basic, professional, or practice",
+          MESSAGES.request.onboardingStepMustBeBasicProfessionalOrPractice,
         );
       }
       const result = await this._updateOnboardingUseCase.execute({
@@ -89,7 +95,7 @@ export class DoctorController {
     try {
       if (!Buffer.isBuffer(req.body))
         throw new ValidationError(
-          "Upload the document as a raw PDF, JPEG, or PNG body",
+          MESSAGES.request.uploadTheDocumentAsARawPDFJPEGOrPNGBody,
         );
       const documentType = req.query.documentType;
       if (typeof documentType !== "string")
@@ -101,7 +107,11 @@ export class DoctorController {
         req.body,
         req.header("content-type")?.split(";")[0]?.trim().toLowerCase() ?? "",
       );
-      ApiResponse.created(res, MESSAGES.response.doctorDocumentUploaded, result);
+      ApiResponse.created(
+        res,
+        MESSAGES.response.doctorDocumentUploaded,
+        result,
+      );
     } catch (error) {
       next(error);
     }
@@ -156,7 +166,11 @@ export class DoctorController {
         req.user!.sub,
         req.user!.clinicId!,
       );
-      ApiResponse.success(res, MESSAGES.response.doctorVerificationStatusRetrieved, result);
+      ApiResponse.success(
+        res,
+        MESSAGES.response.doctorVerificationStatusRetrieved,
+        result,
+      );
     } catch (error) {
       next(error);
     }
@@ -192,27 +206,58 @@ export class DoctorController {
         req.user!.sub,
         req.user!.clinicId!,
       );
-      ApiResponse.success(res, MESSAGES.response.doctorConsultationFeeRetrieved, result);
+      ApiResponse.success(
+        res,
+        MESSAGES.response.doctorConsultationFeeRetrieved,
+        result,
+      );
     } catch (error) {
       next(error);
     }
   };
 
-  listFeeChangeRequests = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  listFeeChangeRequests = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
-      const result = await this._feeChangeRequestsUseCase.listForDoctor(req.user!.sub, req.user!.clinicId!);
-      ApiResponse.success(res, MESSAGES.response.feeChangeRequestsRetrieved, result);
-    } catch (error) { next(error); }
+      const result = await this._listDoctorFeeChangeRequestsUseCase.execute(
+        req.user!.sub,
+        req.user!.clinicId!,
+      );
+      ApiResponse.success(
+        res,
+        MESSAGES.response.feeChangeRequestsRetrieved,
+        result,
+      );
+    } catch (error) {
+      next(error);
+    }
   };
 
-  requestFeeChange = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  requestFeeChange = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
-      const result = await this._feeChangeRequestsUseCase.request(req.user!.sub, req.user!.clinicId!, {
-        requestedFee: req.body?.requestedFee,
-        reason: req.body?.reason,
-      });
-      ApiResponse.created(res, MESSAGES.response.feeChangeRequestSubmitted, result);
-    } catch (error) { next(error); }
+      const result = await this._requestDoctorFeeChangeUseCase.execute(
+        req.user!.sub,
+        req.user!.clinicId!,
+        {
+          requestedFee: req.body?.requestedFee,
+          reason: req.body?.reason,
+        },
+      );
+      ApiResponse.created(
+        res,
+        MESSAGES.response.feeChangeRequestSubmitted,
+        result,
+      );
+    } catch (error) {
+      next(error);
+    }
   };
 
   getAvailability = async (
@@ -225,7 +270,11 @@ export class DoctorController {
         req.user!.sub,
         req.user!.clinicId!,
       );
-      ApiResponse.success(res, MESSAGES.response.doctorAvailabilityRetrieved, result);
+      ApiResponse.success(
+        res,
+        MESSAGES.response.doctorAvailabilityRetrieved,
+        result,
+      );
     } catch (error) {
       next(error);
     }
@@ -242,7 +291,11 @@ export class DoctorController {
         clinicId: req.user!.clinicId!,
         updates: req.body,
       });
-      ApiResponse.success(res, MESSAGES.response.doctorAvailabilityUpdated, result);
+      ApiResponse.success(
+        res,
+        MESSAGES.response.doctorAvailabilityUpdated,
+        result,
+      );
     } catch (error) {
       next(error);
     }
@@ -258,34 +311,66 @@ export class DoctorController {
         req.user!.sub,
         req.user!.clinicId!,
       );
-      ApiResponse.success(res, MESSAGES.response.doctorAvailabilitySlotsGenerated, result);
+      ApiResponse.success(
+        res,
+        MESSAGES.response.doctorAvailabilitySlotsGenerated,
+        result,
+      );
     } catch (error) {
       next(error);
     }
   };
 
-  listLeaves = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  listLeaves = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
-      const leaves = await this._listDoctorLeavesUseCase.execute(req.user!.sub, req.user!.clinicId!);
-      ApiResponse.success(res, "Doctor leave retrieved", leaves);
-    } catch (error) { next(error); }
+      const leaves = await this._listDoctorLeavesUseCase.execute(
+        req.user!.sub,
+        req.user!.clinicId!,
+      );
+      ApiResponse.success(res, MESSAGES.response.doctorLeaveRetrieved, leaves);
+    } catch (error) {
+      next(error);
+    }
   };
 
-  createLeave = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  createLeave = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
-      const leaves = await this._createDoctorLeaveUseCase.execute(req.user!.sub, req.user!.clinicId!, req.body);
-      ApiResponse.created(res, "Doctor leave saved", leaves);
-    } catch (error) { next(error); }
+      const leaves = await this._createDoctorLeaveUseCase.execute(
+        req.user!.sub,
+        req.user!.clinicId!,
+        req.body,
+      );
+      ApiResponse.created(res, MESSAGES.response.doctorLeaveSaved, leaves);
+    } catch (error) {
+      next(error);
+    }
   };
 
-  deleteLeave = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  deleteLeave = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const startDate = req.params.startDate;
-      if (typeof startDate !== "string") throw new ValidationError("startDate is required");
-      const leaves = await this._deleteDoctorLeaveUseCase.execute(req.user!.sub, req.user!.clinicId!, startDate);
-      ApiResponse.success(res, "Doctor leave removed", leaves);
-    } catch (error) { next(error); }
+      if (typeof startDate !== "string")
+        throw new ValidationError(MESSAGES.request.startdateIsRequired);
+      const leaves = await this._deleteDoctorLeaveUseCase.execute(
+        req.user!.sub,
+        req.user!.clinicId!,
+        startDate,
+      );
+      ApiResponse.success(res, MESSAGES.response.doctorLeaveRemoved, leaves);
+    } catch (error) {
+      next(error);
+    }
   };
 }
-
-

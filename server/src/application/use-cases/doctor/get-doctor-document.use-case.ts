@@ -11,10 +11,13 @@ export class GetDoctorDocumentUseCase implements IGetDoctorDocumentUseCase {
   ) {}
 
   async execute(userId: string, documentType: string): Promise<StoredDocument> {
-    if (!/^[a-f\d]{24}$/i.test(userId)) throw new BadRequestError("Doctor id is invalid");
+    if (!/^[a-f\d]{24}$/i.test(userId))
+      throw new BadRequestError("Doctor id is invalid");
     const doctor = await this._doctorRepository.findByUserId(userId);
     if (!doctor) throw new NotFoundError("Doctor onboarding profile");
-    const document = doctor.documents.find((item) => item.documentType === documentType);
+    const document = doctor.documents.find(
+      (item) => item.documentType === documentType,
+    );
     if (!document) throw new NotFoundError("Doctor document");
     return this._storage.read(document.documentKey);
   }

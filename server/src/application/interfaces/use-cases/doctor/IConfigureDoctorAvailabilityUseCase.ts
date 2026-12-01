@@ -1,5 +1,10 @@
-import type { ConfigureDoctorAvailabilityInput, DoctorAvailabilityDTO } from "@application/dto/doctor/doctor-availability.dto.ts";
+import type {
+  ConfigureDoctorAvailabilityDto,
+  DoctorAvailabilityDto,
+} from "@application/dto/doctor/doctor-availability.dto.ts";
 
 export interface IConfigureDoctorAvailabilityUseCase {
-  execute(input: ConfigureDoctorAvailabilityInput): Promise<DoctorAvailabilityDTO>;
+  execute(
+    input: ConfigureDoctorAvailabilityDto,
+  ): Promise<DoctorAvailabilityDto>;
 }

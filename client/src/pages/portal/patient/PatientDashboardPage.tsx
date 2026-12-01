@@ -1,6 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Button } from '@/components/atoms/Button';
 import { Card } from '@/components/atoms/Card';
 import { DetailList } from '@/components/molecules/DetailList';
 import { MetricCard, MetricGrid } from '@/components/molecules/MetricCard';
@@ -11,6 +9,7 @@ import { roleDashboardService } from '@/features/dashboard/services/roleDashboar
 import { useAction } from '@/shared/hooks/useAction';
 import type { RoleDashboard } from '@/shared/types';
 import { useAppSelector } from '@/store/hooks';
+import { PatientDoctorRecommendations } from '@/features/patient/components/PatientDoctorRecommendations';
 
 export default function PatientDashboardPage() {
   const signedInUser = useAppSelector((state) => state.auth.user)!;
@@ -31,6 +30,7 @@ export default function PatientDashboardPage() {
     <>
       <Notices error={error} />
       <WelcomeBand variant="patient" eyebrow="YOUR CARE, IN ONE PLACE" title={`Good to see you, ${user.name.split(' ')[0]}.`} description="Manage your appointments, track your queue, and find the right care for your needs."/>
+      <PatientDoctorRecommendations />
       <MetricGrid cols={2}>
         <MetricCard label="Care profile" value={busy ? 'Loading' : 'Ready'} note="Your patient account is active" to="/patient/profile" linkText="View profile" />
         <MetricCard label="Clinic association" value={clinic?.name ?? (busy ? 'Loading' : 'Not linked')} note={clinic ? `Clinic status: ${clinic.status}` : 'No clinic is linked to this account'} />

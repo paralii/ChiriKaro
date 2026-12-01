@@ -1,6 +1,6 @@
 import type { DoctorVerificationStatus } from "@domain/entities/doctor.entity.ts";
 
-export interface ClinicDoctorSpecializationDTO {
+export interface ClinicDoctorSpecializationDto {
   doctorId: string;
   firstName: string;
   lastName: string;
@@ -8,7 +8,7 @@ export interface ClinicDoctorSpecializationDTO {
   specializations: string[];
 }
 
-export interface UpdateClinicDoctorSpecializationsDTO {
+export interface UpdateClinicDoctorSpecializationsDto {
   clinicId: string;
   doctorId: string;
   specializations: unknown;

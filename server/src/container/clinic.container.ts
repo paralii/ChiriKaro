@@ -1,4 +1,5 @@
 import { ClinicController } from "@presentation/controllers/clinic.controller.ts";
+import { ClinicDoctorManagementController } from "@presentation/controllers/clinic-doctor-management.controller.ts";
 import { ClinicRouter } from "@presentation/routes/clinic.routes.ts";
 
 import { ClinicRepository } from "@infrastructure/repositories/clinic.repository.ts";
@@ -51,8 +52,8 @@ import { ListClinicDoctorSchedulesUseCase } from "@application/use-cases/clinic/
 import type { IListClinicDoctorSchedulesUseCase } from "@application/interfaces/use-cases/clinic/IListClinicDoctorSchedulesUseCase.ts";
 import { ConfigureDoctorAvailabilityUseCase } from "@application/use-cases/doctor/configure-doctor-availability.use-case.ts";
 import type { IConfigureClinicDoctorWorkingHoursUseCase } from "@application/interfaces/use-cases/doctor/IConfigureClinicDoctorWorkingHoursUseCase.ts";
-import { ManageDoctorFeeChangeRequestsUseCase } from "@application/use-cases/doctor/manage-doctor-fee-change-requests.use-case.ts";
-import { IdGenerator } from "@infrastructure/services/UuidGenerator.ts";
+import { ListPendingDoctorFeeChangeRequestsUseCase } from "@application/use-cases/doctor/list-pending-doctor-fee-change-requests.use-case.ts";
+import { ReviewDoctorFeeChangeRequestUseCase } from "@application/use-cases/doctor/review-doctor-fee-change-request.use-case.ts";
 
 const clinicRepository = new ClinicRepository();
 const userRepository = new MongoUserRepository();
@@ -103,12 +104,18 @@ const updateDoctorConsultationFeeUseCase: IUpdateDoctorConsultationFeeUseCase =
 const listDoctorSpecializationsUseCase: IListClinicDoctorSpecializationsUseCase =
   new ListClinicDoctorSpecializationsUseCase(doctorRepository);
 const updateDoctorSpecializationsUseCase: IUpdateClinicDoctorSpecializationsUseCase =
-  new UpdateClinicDoctorSpecializationsUseCase(doctorRepository, clinicRepository);
+  new UpdateClinicDoctorSpecializationsUseCase(
+    doctorRepository,
+    clinicRepository,
+  );
 const listDoctorSchedulesUseCase: IListClinicDoctorSchedulesUseCase =
   new ListClinicDoctorSchedulesUseCase(doctorRepository);
 const updateDoctorWorkingHoursUseCase: IConfigureClinicDoctorWorkingHoursUseCase =
   new ConfigureDoctorAvailabilityUseCase(doctorRepository, clinicRepository);
-const feeChangeRequestsUseCase = new ManageDoctorFeeChangeRequestsUseCase(doctorRepository, new IdGenerator());
+const listPendingDoctorFeeChangeRequestsUseCase =
+  new ListPendingDoctorFeeChangeRequestsUseCase(doctorRepository);
+const reviewDoctorFeeChangeRequestUseCase =
+  new ReviewDoctorFeeChangeRequestUseCase(doctorRepository);
 
 export const clinicController = new ClinicController(
   registerClinicUseCase,
@@ -119,17 +126,20 @@ export const clinicController = new ClinicController(
   submitClinicSetupUseCase,
   uploadClinicDocumentUseCase,
   getClinicDocumentUseCase,
-  listPendingDoctorVerificationsUseCase,
-  getDoctorVerificationDetailsUseCase,
-  approveDoctorVerificationUseCase,
-  rejectDoctorVerificationUseCase,
-  getClinicDoctorDocumentUseCase,
+);
+const clinicDoctorManagementController = new ClinicDoctorManagementController(
   updateDoctorConsultationFeeUseCase,
   listDoctorSpecializationsUseCase,
   updateDoctorSpecializationsUseCase,
   listDoctorSchedulesUseCase,
   updateDoctorWorkingHoursUseCase,
-  feeChangeRequestsUseCase,
+  listPendingDoctorVerificationsUseCase,
+  getDoctorVerificationDetailsUseCase,
+  approveDoctorVerificationUseCase,
+  rejectDoctorVerificationUseCase,
+  getClinicDoctorDocumentUseCase,
+  listPendingDoctorFeeChangeRequestsUseCase,
+  reviewDoctorFeeChangeRequestUseCase,
 );
 
 const authMiddleware = new AuthMiddleware({
@@ -138,7 +148,11 @@ const authMiddleware = new AuthMiddleware({
   clinicRepository,
 });
 
-export const clinicRouter = ClinicRouter(clinicController, {
-  authenticate: authMiddleware.authenticate,
-  authorizeClinicAdmin: authMiddleware.authorize(Role.CLINIC_ADMIN),
-});
+export const clinicRouter = ClinicRouter(
+  clinicController,
+  clinicDoctorManagementController,
+  {
+    authenticate: authMiddleware.authenticate,
+    authorizeClinicAdmin: authMiddleware.authorize(Role.CLINIC_ADMIN),
+  },
+);

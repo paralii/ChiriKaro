@@ -1,5 +1,5 @@
 import type { Response } from "express";
-import { HttpStatus } from "@shared/enums/http-status.enum.ts";
+import { HttpStatus } from "@presentation/http/http-status.enum.ts";
 
 export interface PaginationMeta {
   page: number;
@@ -8,7 +8,7 @@ export interface PaginationMeta {
   totalPages: number;
 }
 
-export class ApiResponse{
+export class ApiResponse {
   private static send<T>(
     res: Response,
     statusCode: number,
@@ -34,14 +34,10 @@ export class ApiResponse{
     this.send(res, statusCode, true, message, data ?? null);
   }
 
-  public static created<T>(
-    res: Response,
-    message: string,
-    data: T,
-  ): void {
+  public static created<T>(res: Response, message: string, data: T): void {
     this.send(res, HttpStatus.CREATED, true, message, data);
   }
-  
+
   public static failed(
     res: Response,
     message: string,

@@ -42,7 +42,7 @@ const schema = new Schema<IConsultationDocument>({
   attachments: { type: [attachmentSchema], default: [] },
   startedAt: { type: Date, required: true, immutable: true }, startedBy: { type: Schema.Types.ObjectId, ref: "User", required: true, immutable: true },
   completedAt: { type: Date, default: null }, completedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
-}, { timestamps: true, versionKey: false, optimisticConcurrency: true });
+}, { timestamps: true, optimisticConcurrency: true });
 schema.index({ patientUserId: 1, createdAt: -1 });
 schema.index({ clinicId: 1, patientUserId: 1, createdAt: -1 });
 export const ConsultationModel = model<IConsultationDocument>("Consultation", schema);

@@ -1,8 +1,8 @@
 import type { NextFunction, Request, Response } from "express";
 import { MESSAGES } from "@shared/constants/messages.constants.ts";
 import { ValidationError } from "@shared/errors/index.ts";
-import { HttpStatus } from "@shared/enums/http-status.enum.ts";
-import { ApiResponse } from "@shared/utils/ApiResponse.ts";
+import { HttpStatus } from "@presentation/http/http-status.enum.ts";
+import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 
 import type { ClinicListQueryDTO } from "@application/dto/super-admin/clinic-management.dto.ts";
 import type { IListClinicsUseCase } from "@application/interfaces/use-cases/super-admin/IListClinicsUseCase.ts";
@@ -100,43 +100,98 @@ export class SuperAdminController {
     }
   };
 
-  listPatients = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  listPatients = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const result = await this._managePatientsUseCase.list(req.query);
-      ApiResponse.paginated(res, MESSAGES.response.patientsRetrieved, result.patients, {
-        page: result.page, limit: result.limit, totalItems: result.totalItems, totalPages: result.totalPages,
-      });
-    } catch (error) { next(error); }
+      ApiResponse.paginated(
+        res,
+        MESSAGES.response.patientsRetrieved,
+        result.patients,
+        {
+          page: result.page,
+          limit: result.limit,
+          totalItems: result.totalItems,
+          totalPages: result.totalPages,
+        },
+      );
+    } catch (error) {
+      next(error);
+    }
   };
 
-  updatePatientStatus = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  updatePatientStatus = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
-      const patient = await this._managePatientsUseCase.setStatus(req.params.id as string, req.body?.status);
+      const patient = await this._managePatientsUseCase.setStatus(
+        req.params.id as string,
+        req.body?.status,
+      );
       ApiResponse.success(res, MESSAGES.response.patientStatusUpdated, patient);
-    } catch (error) { next(error); }
+    } catch (error) {
+      next(error);
+    }
   };
 
-  getPatient = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  getPatient = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
-      const patient = await this._managePatientsUseCase.getDetails(req.params.id as string);
+      const patient = await this._managePatientsUseCase.getDetails(
+        req.params.id as string,
+      );
       ApiResponse.success(res, MESSAGES.response.patientRetrieved, patient);
-    } catch (error) { next(error); }
+    } catch (error) {
+      next(error);
+    }
   };
 
-  listDoctors = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  listDoctors = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
-      const result = await this._manageDoctorsUseCase.list(req.query as unknown as DoctorListQueryDTO);
-      ApiResponse.paginated(res, MESSAGES.response.doctorsRetrieved, result.doctors, {
-        page: result.page, limit: result.limit, totalItems: result.totalItems, totalPages: result.totalPages,
-      });
-    } catch (error) { next(error); }
+      const result = await this._manageDoctorsUseCase.list(
+        req.query as unknown as DoctorListQueryDTO,
+      );
+      ApiResponse.paginated(
+        res,
+        MESSAGES.response.doctorsRetrieved,
+        result.doctors,
+        {
+          page: result.page,
+          limit: result.limit,
+          totalItems: result.totalItems,
+          totalPages: result.totalPages,
+        },
+      );
+    } catch (error) {
+      next(error);
+    }
   };
 
-  getDoctor = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  getDoctor = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
-      const doctor = await this._manageDoctorsUseCase.getDetails(req.params.id as string);
+      const doctor = await this._manageDoctorsUseCase.getDetails(
+        req.params.id as string,
+      );
       ApiResponse.success(res, MESSAGES.response.doctorRetrieved, doctor);
-    } catch (error) { next(error); }
+    } catch (error) {
+      next(error);
+    }
   };
 
   getClinicDocument = async (
@@ -147,7 +202,7 @@ export class SuperAdminController {
     try {
       const { id, documentType } = req.params;
       if (typeof id !== "string" || typeof documentType !== "string")
-        throw new ValidationError("Clinic and document are required");
+        throw new ValidationError(MESSAGES.request.clinicAndDocumentAreRequired);
       const result = await this._getClinicDocumentUseCase.execute(
         id,
         documentType,
@@ -158,4 +213,3 @@ export class SuperAdminController {
     }
   };
 }
-

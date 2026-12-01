@@ -25,7 +25,6 @@ export interface ClinicReviewDecision {
 export interface ClinicProps {
   _id: string | null;
   name: string;
-  clinicType: string | null;
   description: string | null;
   address?: string | null;
   city?: string | null;
@@ -52,7 +51,6 @@ type NewClinicProps = Pick<ClinicProps, "name"> &
       ClinicProps,
       | "_id"
       | "address"
-      | "clinicType"
       | "description"
       | "city"
       | "state"
@@ -146,7 +144,6 @@ export class Clinic {
     return new Clinic({
       _id: props._id ?? null,
       name,
-      clinicType: boundedText(props.clinicType, "Clinic type", 100, false),
       description: boundedText(props.description, "Clinic description", 500, false),
       address: boundedText(props.address, "Address", 250, false),
       city: boundedText(props.city, "City", 100, false),
@@ -204,7 +201,6 @@ export class Clinic {
 
   updateProfile(updates: {
     name?: string;
-    clinicType?: string | null;
     description?: string | null;
     address?: string | null;
     city?: string | null;
@@ -224,7 +220,6 @@ export class Clinic {
       this.props.name = name;
     }
 
-    if (updates.clinicType !== undefined) this.props.clinicType = boundedText(updates.clinicType, "Clinic type", 100, false);
     if (updates.description !== undefined) this.props.description = boundedText(updates.description, "Clinic description", 500, false);
 
     if (updates.address !== undefined) {
@@ -358,7 +353,6 @@ export class Clinic {
   get name() {
     return this.props.name;
   }
-  get clinicType() { return this.props.clinicType; }
   get description() { return this.props.description; }
   get address() {
     return this.props.address;

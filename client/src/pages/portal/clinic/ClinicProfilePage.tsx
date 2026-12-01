@@ -21,6 +21,7 @@ export default function ClinicProfilePage() {
   }, [run]);
 
   const saveProfile = (values: ClinicProfile) => {
+    if (profile?.setupStatus === 'VERIFIED' && values.name.trim() !== profile.name) return setError('A verified clinic name cannot be changed.');
     if (values.name.trim().length < 2 || values.name.trim().length > 150) return setError('Clinic name must be between 2 and 150 characters long.');
     const contactEmail = values.contactEmail?.trim();
     if (!contactEmail || contactEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) return setError('Enter a valid clinic contact email address (254 characters or fewer).');
@@ -31,7 +32,6 @@ export default function ClinicProfilePage() {
     void run(async () => {
       const updated = await clinicService.updateProfile({
         name: values.name.trim(),
-        clinicType: values.clinicType?.trim() || null,
         description: values.description?.trim() || null,
         address: values.address?.trim(),
         city: values.city?.trim(),
@@ -54,7 +54,7 @@ export default function ClinicProfilePage() {
       {profile ? (
         <Card className="overflow-hidden pb-5">
           <SectionHeading title="Clinic profile" description="Manage the contact and registration details for your clinic." />
-          <ClinicProfileForm initial={profile} busy={busy || profile.setupStatus === 'PENDING_VERIFICATION'} onSave={saveProfile} />
+          <ClinicProfileForm initial={profile} busy={busy || profile.setupStatus === 'PENDING_VERIFICATION'} onSave={saveProfile} profileOnly={profile.setupStatus === 'VERIFIED'} />
         </Card>
       ) : busy ? <Card className="overflow-hidden p-4 text-sm text-text-muted sm:p-5">Loading clinic profile...</Card> : null}
     </>

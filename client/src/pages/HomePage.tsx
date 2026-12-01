@@ -232,6 +232,14 @@ export default function HomePage() {
                 Clinic Login
               </Link>
 
+              <Link to="/login/doctor" className="rounded-sm transition-colors duration-interactive hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+                Doctor Login
+              </Link>
+
+              <Link to="/login/staff" className="rounded-sm transition-colors duration-interactive hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+                Staff Login
+              </Link>
+
               <Link
                 to="/register/clinic"
                 className="rounded-sm transition-colors duration-interactive hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"

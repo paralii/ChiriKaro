@@ -17,9 +17,9 @@ export default function PatientPrescriptionsPage() {
     setDownloading(consultationId);
     try {
       const pdf = await appointmentService.downloadPrescriptionPdf(consultationId);
-      const url = URL.createObjectURL(pdf);
-      const link = document.createElement('a'); link.href = url; link.download = `prescription-${consultationId}.pdf`; link.click();
-      URL.revokeObjectURL(url);
+      const url = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
+      const link = document.createElement('a'); link.href = url; link.download = `prescription-${consultationId}.pdf`; document.body.appendChild(link); link.click(); link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (reason) { setError(getErrorMessage(reason, 'Could not download this prescription.')); }
     finally { setDownloading(null); }
   };

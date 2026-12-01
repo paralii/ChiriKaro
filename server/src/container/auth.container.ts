@@ -57,7 +57,7 @@ import {
   otpVerifyRateLimiter,
   passwordResetRateLimiter,
   registerRateLimiter,
-} from "@shared/utils/rateLimiters.ts";
+} from "@presentation/middleware/rateLimiters.ts";
 
 const userRepository = new MongoUserRepository();
 const clinicRepository = new ClinicRepository();

@@ -1,0 +1,68 @@
+import { Role } from "@domain/value-objects/Role.ts";
+import { AppointmentRepository } from "@infrastructure/repositories/appointment.repository.ts";
+import { ClinicRepository } from "@infrastructure/repositories/clinic.repository.ts";
+import { DoctorRepository } from "@infrastructure/repositories/doctor.repository.ts";
+import { MongoUserRepository } from "@infrastructure/repositories/user.repository.ts";
+import { PublicListingIdService } from "@infrastructure/services/public-listing-id.service.ts";
+import { RazorpayService } from "@infrastructure/services/razorpay.service.ts";
+import { TokenService } from "@infrastructure/services/jwt/jwt.token.service.ts";
+import { GetPublicListingAvailabilityUseCase } from "@application/use-cases/search/get-public-listing-availability.use-case.ts";
+import { PatientBookingCheckoutUseCase } from "@application/use-cases/patient/patient-booking-checkout.use-case.ts";
+import { PatientAppointmentPaymentsUseCase } from "@application/use-cases/patient/patient-appointment-payments.use-case.ts";
+import { AppointmentPaymentRepository } from "@infrastructure/repositories/appointment-payment.repository.ts";
+import { PatientAppointmentsUseCase } from "@application/use-cases/patient/patient-appointments.use-case.ts";
+import { AuthMiddleware } from "@presentation/middleware/auth.middleware.ts";
+
+export const patientBookingDependencies = (() => {
+  const clinics = new ClinicRepository();
+  const doctors = new DoctorRepository();
+  const appointments = new AppointmentRepository();
+  const listingIds = new PublicListingIdService();
+  const paymentGateway = new RazorpayService();
+  const availability = new GetPublicListingAvailabilityUseCase(
+    listingIds,
+    clinics,
+    doctors,
+    appointments,
+  );
+  const auth = new AuthMiddleware({
+    tokenService: new TokenService(),
+    userRepository: new MongoUserRepository(),
+    clinicRepository: clinics,
+  });
+  const bookingCheckout = new PatientBookingCheckoutUseCase(
+    paymentGateway,
+    appointments,
+    clinics,
+    doctors,
+    listingIds,
+    availability,
+  );
+  const appointmentPayments = new PatientAppointmentPaymentsUseCase(
+    paymentGateway,
+  );
+  const patientAppointments = new PatientAppointmentsUseCase(
+    appointments,
+    clinics,
+    doctors,
+    listingIds,
+    availability,
+    new AppointmentPaymentRepository(),
+  );
+  const middleware = {
+    authenticate: auth.authenticate,
+    authorizePatient: auth.authorize(Role.PATIENT),
+  };
+  return {
+    clinics,
+    doctors,
+    appointments,
+    listingIds,
+    paymentGateway,
+    availability,
+    bookingCheckout,
+    appointmentPayments,
+    patientAppointments,
+    middleware,
+  };
+})();

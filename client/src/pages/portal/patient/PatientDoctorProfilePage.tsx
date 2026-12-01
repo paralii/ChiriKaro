@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { Card } from '@/components/atoms/Card';
@@ -14,16 +14,20 @@ import { getErrorMessage } from '@/shared/lib/http';
 import type { DatedAvailability, PublicDoctorProfile } from '@/shared/types';
 import { isRealDate } from '@/shared/utils/validators';
 
+const TOMORROW = new Date(Date.now() + 86_400_000).toLocaleDateString('en-CA');
+
 export default function PatientDoctorProfilePage() {
   const { listingId = '' } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [profile, setProfile] = useState<PublicDoctorProfile | null>(null);
   const [loadedListingId, setLoadedListingId] = useState('');
   const [profileError, setProfileError] = useState<{ listingId: string; message: string; notFound: boolean } | null>(null);
   const loading = loadedListingId !== listingId;
   const error = profileError?.listingId === listingId ? profileError.message : '';
   const notFound = profileError?.listingId === listingId && profileError.notFound;
-  const [date, setDate] = useState(() => new Date().toLocaleDateString('en-CA'));
+  const initialDate = searchParams.get('date');
+  const [date, setDate] = useState(initialDate && isRealDate(initialDate) && initialDate >= TOMORROW ? initialDate : TOMORROW);
   const [availability, setAvailability] = useState<DatedAvailability | null>(null);
   const [availabilityRequestKey, setAvailabilityRequestKey] = useState('');
   const [availabilityFailure, setAvailabilityFailure] = useState<{ key: string; message: string } | null>(null);
@@ -56,8 +60,7 @@ export default function PatientDoctorProfilePage() {
   }, [profile, date, listingId]);
 
   const bookSelectedTime = (startsAt: string) => {
-    const params = new URLSearchParams({ listingId, date, startsAt });
-    navigate(`/patient/clinics?${params.toString()}`);
+    navigate('/patient/booking/review', { state: { listingId, date, startsAt } });
   };
 
   return <>
@@ -84,13 +87,13 @@ export default function PatientDoctorProfilePage() {
       </div></Card>
       <Card className="mt-0 overflow-hidden"><SectionHeading title="Appointment availability" description="Choose a date to see current available appointment times." />
         <div className="p-4 sm:p-5"><label className="grid max-w-xs gap-2 text-sm font-medium text-text-secondary">Appointment date
-          <Input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+          <Input type="date" min={TOMORROW} value={date} onChange={(event) => setDate(event.target.value)} />
         </label>
           {availabilityError ? <Notice tone="error" className="mt-4">{availabilityError}</Notice> : null}
           {availabilityLoading ? <p role="status" className="mt-4 text-sm text-text-muted">Loading available times…</p> : null}
           {currentAvailability && currentAvailability.slots.length === 0 ? <p className="mt-4 text-sm text-text-muted">No appointment times are currently available for this date.</p> : null}
           {currentAvailability?.slots.length ? <div className="mt-4 flex flex-wrap gap-2">{currentAvailability.slots.map((slot) => <Button key={slot.startAt} type="button" variant="secondary" size="sm" onClick={() => bookSelectedTime(slot.startAt)}>{slot.localStartTime}–{slot.localEndTime}</Button>)}</div> : null}
-          {currentAvailability?.slots.length ? <p className="mb-0 mt-3 text-xs leading-relaxed text-text-muted">Selecting a time continues to the existing appointment review and booking flow. Availability is checked again before a hold is created.</p> : null}
+          {currentAvailability?.slots.length ? <p className="mb-0 mt-3 text-xs leading-relaxed text-text-muted">Review the booking details before payment. The appointment is created only after the server verifies payment.</p> : null}
       </div>
     </Card></div> : null}
   </>;

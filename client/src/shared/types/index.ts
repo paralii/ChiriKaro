@@ -34,7 +34,6 @@ export type PublicDirectoryListing = {
 export type PublicClinicProfile = {
   name: string;
   description: string | null;
-  clinicType: string | null;
   address: string | null;
   city: string | null;
   state: string | null;
@@ -59,6 +58,7 @@ export type PublicDirectoryPage = { items: PublicDirectoryListing[]; page: numbe
 export type DatedAvailability = { clinicTimeZone: string; localDate: string; slots: Array<{ startAt: string; endAt: string; localStartTime: string; localEndTime: string }> };
 export type PatientAppointment = {
   appointmentId: string;
+  reference: string;
   listingId: string;
   clinicName: string;
   doctorName: string;
@@ -124,7 +124,7 @@ export type ClinicDocument = { documentType: string; documentKey?: string; uploa
 export type ClinicProfile = {
   id: string; name: string; description?: string | null; address: string | null; city: string | null; state: string | null;
   pincode: string | null; phone: string | null; ownerName?: string | null; contactEmail: string | null;
-  registrationNumber: string | null; clinicType?: string | null; specializations: string[];
+  registrationNumber: string | null; specializations: string[];
   workingHours: WorkingHour[]; timeZone: string; documents: ClinicDocument[]; status: ClinicStatus; setupStatus?: string;
   rejectionReason?: string | null;
   createdAt?: string; updatedAt?: string;

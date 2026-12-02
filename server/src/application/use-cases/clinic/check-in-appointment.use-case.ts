@@ -12,6 +12,7 @@ import type {
 } from "@application/dto/clinic/queue.dto.ts";
 import type { QueueEntryRecord } from "@domain/entities/booking-workflow.entity.ts";
 import { QueueEntryStatus } from "@domain/enum/queue-entry-status.enum.ts";
+import type { QueueNotificationService } from "@application/services/queue-notification.service.ts";
 import { Role } from "@domain/value-objects/Role.ts";
 import { UserStatus } from "@domain/enum/user-statues.enum.ts";
 import {
@@ -43,6 +44,7 @@ export class CheckInAppointmentUseCase implements ICheckInAppointmentUseCase {
     private readonly appointments: IAppointmentRepository,
     private readonly users: IUserRepository,
     private readonly context: IQueueClinicContext,
+    private readonly queueNotifications?: QueueNotificationService,
   ) {}
 
   async execute(input: CheckInAppointmentInput): Promise<QueueEntryDto> {
@@ -111,7 +113,9 @@ export class CheckInAppointmentUseCase implements ICheckInAppointmentUseCase {
       updatedAt: now,
     };
     try {
-      return toDTO(await this.queue.create(entry));
+      const created = await this.queue.create(entry);
+      if (created.statusHistory.length === 1) await this.queueNotifications?.created(created);
+      return toDTO(created);
     } catch (error) {
       let retry: QueueEntryRecord | null;
       try {

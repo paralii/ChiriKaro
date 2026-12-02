@@ -8,6 +8,7 @@ import type {
 } from "@application/dto/clinic/queue.dto.ts";
 import type { QueueEntryRecord } from "@domain/entities/booking-workflow.entity.ts";
 import { QueueEntryStatus } from "@domain/enum/queue-entry-status.enum.ts";
+import type { QueueNotificationService } from "@application/services/queue-notification.service.ts";
 import { canTransitionQueueEntry } from "@domain/policies/booking-lifecycle.policy.ts";
 import { Role } from "@domain/value-objects/Role.ts";
 import {
@@ -46,6 +47,7 @@ export class TransitionQueueEntryUseCase implements ITransitionQueueEntryUseCase
   constructor(
     private readonly queue: IQueueRepository,
     private readonly context: IQueueClinicContext,
+    private readonly queueNotifications?: QueueNotificationService,
   ) {}
 
   async execute(input: TransitionQueueEntryInput): Promise<QueueEntryDto> {
@@ -111,7 +113,7 @@ export class TransitionQueueEntryUseCase implements ITransitionQueueEntryUseCase
       actorRole: input.actorRole,
       changedAt: new Date(),
     });
-    if (updated) return toDTO(updated);
+    if (updated) { await this.queueNotifications?.statusChanged(updated); return toDTO(updated); }
 
     const latest = await this.queue.findByIdInClinic(
       input.queueEntryId,

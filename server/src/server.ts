@@ -3,6 +3,7 @@ import { app } from "./app.ts";
 import { logger } from "@infrastructure/logger/logger.ts";
 import { MongoDatabase } from "@infrastructure/database/mongodb/mongodb.ts";
 import { redisClient } from "@infrastructure/redis/redis.client.ts";
+import { notificationSocketHub } from "@infrastructure/websocket/notification-socket.hub.ts";
 
 let server: Server;
 const mongoDatabase = new MongoDatabase();
@@ -17,6 +18,7 @@ const bootstrap = async (): Promise<void> => {
         `Server running in ${process.env.NODE_ENV} mode on PORT ${process.env.PORT}`,
       );
     });
+    notificationSocketHub.attach(server);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
 
@@ -30,6 +32,7 @@ const shutdown = async (signal: string): Promise<void> => {
 
   try {
     if (server) {
+      notificationSocketHub.close();
       await new Promise<void>((resolve, reject) => {
         server.close((err) => (err ? reject(err) : resolve()));
       });

@@ -16,6 +16,9 @@ import { TransitionQueueEntryUseCase } from "@application/use-cases/clinic/trans
 import { ListCheckInAppointmentsUseCase } from "@application/use-cases/clinic/list-check-in-appointments.use-case.ts";
 import { ClinicQueueController } from "@presentation/controllers/clinic-queue.controller.ts";
 import { ClinicQueueRouter } from "@presentation/routes/clinic-queue.routes.ts";
+import { QueueNotificationService } from "@application/services/queue-notification.service.ts";
+import { NotificationUseCase } from "@application/use-cases/notifications/notification.use-case.ts";
+import { NotificationRepository } from "@infrastructure/repositories/notification.repository.ts";
 
 const clinics = new ClinicRepository();
 const doctors = new DoctorRepository();
@@ -24,15 +27,16 @@ const queue = new QueueRepository();
 const queueTokens = new QueueTokenSequenceRepository();
 const appointments = new AppointmentRepository();
 const clinicContext = new QueueClinicContextService(clinics, doctors);
+const queueNotifications = new QueueNotificationService(new NotificationUseCase(new NotificationRepository()));
 const auth = new AuthMiddleware({ tokenService: new TokenService(), userRepository: users, clinicRepository: clinics });
 
 export const clinicQueueRouter = ClinicQueueRouter(
   new ClinicQueueController(
-    new RegisterWalkInUseCase(queue, queueTokens, users, clinicContext),
-    new CheckInAppointmentUseCase(queue, queueTokens, appointments, users, clinicContext),
+    new RegisterWalkInUseCase(queue, queueTokens, users, clinicContext, queueNotifications),
+    new CheckInAppointmentUseCase(queue, queueTokens, appointments, users, clinicContext, queueNotifications),
     new ListClinicQueueUseCase(queue, clinicContext),
     new ListQueueDoctorsUseCase(clinicContext),
-    new TransitionQueueEntryUseCase(queue, clinicContext),
+    new TransitionQueueEntryUseCase(queue, clinicContext, queueNotifications),
     new ListCheckInAppointmentsUseCase(appointments, users, clinicContext),
   ),
   {

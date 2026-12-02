@@ -32,6 +32,9 @@ import { SymptomAnalysisHandler } from "@application/use-cases/consultation/hand
 import { PatientBriefHandler } from "@application/use-cases/consultation/handlers/PatientBriefHandler.ts";
 import { PatientInsightsHandler } from "@application/use-cases/consultation/handlers/PatientInsightsHandler.ts";
 import { PatientHistoryRepository } from "@infrastructure/repositories/patient-history.repository.ts";
+import { QueueNotificationService } from "@application/services/queue-notification.service.ts";
+import { NotificationUseCase } from "@application/use-cases/notifications/notification.use-case.ts";
+import { NotificationRepository } from "@infrastructure/repositories/notification.repository.ts";
 const clinics = new ClinicRepository();
 const doctors = new DoctorRepository();
 const users = new MongoUserRepository();
@@ -43,6 +46,7 @@ const auth = new AuthMiddleware({
 });
 const clinicContext = new QueueClinicContextService(clinics, doctors);
 const consultationRepository = new ConsultationRepository();
+const queueNotifications = new QueueNotificationService(new NotificationUseCase(new NotificationRepository()));
 const makeConsultationUseCase = () =>
   new ConsultationUseCase(
     consultationRepository,
@@ -58,6 +62,7 @@ const makeConsultationUseCase = () =>
     ),
     new PrescriptionUseCase(consultationRepository, users, clinicContext),
     patientHistory,
+    queueNotifications,
   );
 const consultationUseCase = makeConsultationUseCase();
 const aiProvider = createAIProvider(env.AI_PROVIDER, {

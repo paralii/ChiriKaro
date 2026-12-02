@@ -5,10 +5,26 @@ export type BillingRole = Extract<Role, 'SUPER_ADMIN' | 'CLINIC_ADMIN' | 'DOCTOR
 export type Transaction = { paymentId: string; appointmentId: string; appointmentDate: string; clinicId: string; clinicName: string; doctorId: string; doctorName: string; patientId?: string; patientName?: string; amountMinor: number; currency: string; paymentStatus: string; refundReviewStatus: string; razorpayPaymentReference: string | null; settlementEligible: boolean; createdAt: string; updatedAt: string };
 export type BillingSummary = { currency: 'INR'; grossCapturedCollectionsMinor: number; successfulPaymentCount: number; refundReviewAmountMinor: number; refundReviewCount: number; pendingSettlementAmountMinor: number; completedSettlementAmountMinor: number; pendingSettlementCount: number; completedSettlementCount: number };
 export type Settlement = { settlementId: string; clinicId: string; clinicName: string; allocations: Array<{ paymentId: string; amountMinor: number }>; totalAmountMinor: number; currency: 'INR'; status: 'PENDING' | 'COMPLETED' | 'FAILED'; externalPayoutReference: string | null; administrativeNote: string | null; failureReason: string | null; createdBy: string; completedBy: string | null; failedBy: string | null; createdAt: string; updatedAt: string; completedAt: string | null; failedAt: string | null };
+export type Refund = { refundId: string; paymentId: string; appointmentId: string; patientId: string; amountMinor: number; currency: 'INR'; status: 'PENDING_REVIEW' | 'REJECTED' | 'APPROVED' | 'PROCESSING' | 'SUCCEEDED' | 'FAILED'; reason: string; providerRefundId: string | null; requestedAt: string; reviewedAt: string | null; processedAt: string | null };
+export type WalletBalance = { ownerId: string; ownerType: 'PATIENT' | 'CLINIC'; currency: 'INR'; availableMinor: number; pendingMinor: number; asOf: string };
+export type WalletLedgerEntry = { entryId: string; walletId: string; type: string; status: string; amountMinor: number; currency: 'INR'; sourceType: string; sourceId: string; idempotencyKey: string; description: string; createdAt: string };
 type Envelope<T> = { data?: T; meta?: { page: number; limit: number; totalItems: number; totalPages: number } };
 const paths = { SUPER_ADMIN: API_ROUTES.BILLING.SUPER_ADMIN_TRANSACTIONS, CLINIC_ADMIN: API_ROUTES.BILLING.CLINIC_TRANSACTIONS, DOCTOR: API_ROUTES.BILLING.DOCTOR_TRANSACTIONS } satisfies Record<BillingRole, string>;
 const query = (values: Record<string, string | number | undefined>) => { const params = new URLSearchParams(); Object.entries(values).forEach(([key, value]) => { if (value !== undefined && value !== '') params.set(key, String(value)); }); return params.toString(); };
 export const billingService = {
+  async refunds(filters: { page: number; limit: number; status: string }) {
+    const result = await api.get<Envelope<Refund[]>>(`${API_ROUTES.BILLING.SUPER_ADMIN_REFUNDS}?${query(filters)}`);
+    return { items: result.data ?? [], meta: result.meta ?? { page: filters.page, limit: filters.limit, totalItems: 0, totalPages: 0 } };
+  },
+  async wallet(ownerId: string, ownerType: 'PATIENT' | 'CLINIC') {
+    const params = query({ ownerId, ownerType });
+    const [balance, ledger] = await Promise.all([
+      api.get<Envelope<WalletBalance>>(`${API_ROUTES.BILLING.SUPER_ADMIN_WALLET}?${params}`),
+      api.get<Envelope<WalletLedgerEntry[]>>(`${API_ROUTES.BILLING.SUPER_ADMIN_WALLET_LEDGER}?${params}&page=1&limit=20`),
+    ]);
+    if (!balance.data) throw new Error('Wallet balance was not returned.');
+    return { balance: balance.data, entries: ledger.data ?? [], meta: ledger.meta ?? { page: 1, limit: 20, totalItems: 0, totalPages: 0 } };
+  },
   async transactions(role: BillingRole, filters: { page: number; limit: number; from: string; to: string; status: string }) {
     const result = await api.get<Envelope<Transaction[]>>(`${paths[role]}?${query(filters)}`);
     return { items: result.data ?? [], meta: result.meta ?? { page: 1, limit: filters.limit, totalItems: 0, totalPages: 0 } };

@@ -40,6 +40,10 @@ import DoctorConsultationPage from '@/pages/portal/doctor/DoctorConsultationPage
 import BillingPage from '@/pages/portal/billing/BillingPage';
 import StaffPortalLayout from '@/pages/portal/StaffPortalLayout';
 import ProfilePage from '@/pages/portal/ProfilePage';
+import AdminRefundsPage from '@/pages/portal/admin/AdminRefundsPage';
+import AdminWalletPage from '@/pages/portal/admin/AdminWalletPage';
+import AdminDisputesPage from '@/pages/portal/admin/AdminDisputesPage';
+import AdminDisputeDetailPage from '@/pages/portal/admin/AdminDisputeDetailPage';
 
 export default function AppRouter() {
   return (
@@ -116,6 +120,10 @@ export default function AppRouter() {
           <Route path="doctors" element={<AdminDoctorsPage />} />
           <Route path="pending" element={<AdminClinicsPage pendingOnly />} />
           <Route path="billing" element={<BillingPage role="SUPER_ADMIN" />} />
+          <Route path="refunds" element={<AdminRefundsPage />} />
+          <Route path="wallet" element={<AdminWalletPage />} />
+          <Route path="disputes" element={<AdminDisputesPage />} />
+          <Route path="disputes/:disputeId" element={<AdminDisputeDetailPage />} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>
       </Route>

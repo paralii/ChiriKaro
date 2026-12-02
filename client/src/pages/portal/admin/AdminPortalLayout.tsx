@@ -13,6 +13,9 @@ const items = [
   { path: 'doctors', label: 'Doctors' },
   { path: 'pending', label: 'Pending review' },
   { path: 'billing', label: 'Billing and settlements' },
+  { path: 'refunds', label: 'Refund oversight' },
+  { path: 'wallet', label: 'Wallet oversight' },
+  { path: 'disputes', label: 'Disputes' },
   { path: 'profile', label: 'Profile settings' },
 ];
 
@@ -23,6 +26,9 @@ const titles: Record<string, string> = {
   doctors: 'Doctor directory',
   pending: 'Pending clinics',
   billing: 'Billing and settlements',
+  refunds: 'Refund oversight',
+  wallet: 'Wallet oversight',
+  disputes: 'Disputes',
   profile: 'Profile settings',
 };
 

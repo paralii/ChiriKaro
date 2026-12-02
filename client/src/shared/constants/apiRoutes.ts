@@ -4,6 +4,9 @@ export const API_ROUTES = {
     SUPER_ADMIN_TRANSACTIONS: "/super-admin/billing/transactions", CLINIC_TRANSACTIONS: "/clinic/billing/transactions", DOCTOR_TRANSACTIONS: "/doctor/billing/transactions",
     SUPER_ADMIN_SUMMARY: "/super-admin/billing/summary", CLINIC_SUMMARY: "/clinic/billing/summary",
     SUPER_ADMIN_SETTLEMENTS: "/super-admin/settlements", CLINIC_SETTLEMENTS: "/clinic/settlements",
+    SUPER_ADMIN_REFUNDS: "/super-admin/refunds",
+    SUPER_ADMIN_WALLET: "/super-admin/wallet",
+    SUPER_ADMIN_WALLET_LEDGER: "/super-admin/wallet/ledger",
     SETTLEMENT: (base: string, id: string) => `${base}/${encodeURIComponent(id)}`,
   },
   SEARCH: {

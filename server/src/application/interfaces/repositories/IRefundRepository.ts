@@ -9,5 +9,5 @@ export interface IRefundRepository {
   markProcessing(id: string): Promise<boolean>;
   claimForIssue(id: string, clinicId: string): Promise<boolean>;
   recordProviderOutcome(input: { id: string; status: RefundStatus; providerRefundId?: string; failureCode?: string }): Promise<RefundDTO | null>;
-  recordWebhookOutcome(input: { providerRefundId: string; status: RefundStatus.SUCCEEDED | RefundStatus.FAILED; failureCode?: string }): Promise<void>;
+  recordWebhookOutcome(input: { providerRefundId: string; status: RefundStatus.SUCCEEDED | RefundStatus.FAILED; failureCode?: string }): Promise<RefundDTO | null>;
 }

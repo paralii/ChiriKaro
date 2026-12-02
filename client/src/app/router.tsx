@@ -35,6 +35,7 @@ import PatientAppointmentReviewPage from '@/pages/portal/patient/PatientAppointm
 import PatientPrescriptionsPage from '@/pages/portal/patient/PatientPrescriptionsPage';
 import PatientClinicalRecordsPage from '@/pages/portal/patient/PatientClinicalRecordsPage';
 import ClinicQueuePage from '@/pages/portal/clinic/ClinicQueuePage';
+import ClinicRefundsPage from '@/pages/portal/clinic/ClinicRefundsPage';
 import ClinicTreatmentPlansPage from '@/pages/portal/clinic/ClinicTreatmentPlansPage';
 import DoctorConsultationPage from '@/pages/portal/doctor/DoctorConsultationPage';
 import BillingPage from '@/pages/portal/billing/BillingPage';
@@ -113,6 +114,7 @@ export default function AppRouter() {
           <Route path="queue" element={<ClinicQueuePage />} />
           <Route path="treatment-plans" element={<ClinicTreatmentPlansPage />} />
           <Route path="billing" element={<BillingPage role="CLINIC_ADMIN" />} />
+          <Route path="refunds" element={<ClinicRefundsPage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>

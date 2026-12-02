@@ -58,8 +58,15 @@ export class RefundUseCase implements IRefundUseCase {
         await this.notify(saved.patientId, NotificationType.REFUND_SUCCEEDED, "Refund processed", "Your refund has been processed to the original payment method.", `/patient/appointments/${saved.appointmentId}`, `refund:${saved.refundId}:succeeded`);
         return saved;
       }
-      // Keep the record in PROCESSING with the provider reference for later webhook/reconciliation.
-      return this.get(id, { clinicId });
+      if (result.status === "failed") {
+        const saved = await this.repository.recordProviderOutcome({ id, status: RefundStatus.FAILED, providerRefundId: result.id, failureCode: "PROVIDER_REPORTED_FAILED" });
+        if (!saved) throw new ConflictError("Refund outcome could not be recorded");
+        await this.notify(saved.patientId, NotificationType.REFUND_FAILED, "Refund failed", "The payment provider could not process your refund. The clinic can review it again.", `/patient/appointments/${saved.appointmentId}`, `refund:${saved.refundId}:failed`);
+        return saved;
+      }
+      // Persist the provider refund ID while it is pending so a later webhook can reconcile it.
+      const pending = await this.repository.recordProviderOutcome({ id, status: RefundStatus.PROCESSING, providerRefundId: result.id });
+      return pending ?? this.get(id, { clinicId });
     } catch {
       // Provider acceptance may have happened before a transport failure. Leave PROCESSING for reconciliation.
       return this.get(id, { clinicId });
@@ -79,7 +86,12 @@ export class RefundUseCase implements IRefundUseCase {
     catch { throw new BadRequestError("Webhook payload is invalid"); }
     const refund = event.payload?.refund?.entity;
     if (!refund?.id) return;
-    if (event.event === "refund.processed" || refund.status === "processed") await this.repository.recordWebhookOutcome({ providerRefundId: refund.id, status: RefundStatus.SUCCEEDED });
-    else if (event.event === "refund.failed" || refund.status === "failed") await this.repository.recordWebhookOutcome({ providerRefundId: refund.id, status: RefundStatus.FAILED, ...(refund.error_code ? { failureCode: refund.error_code } : {}) });
+    if (event.event === "refund.processed" || refund.status === "processed") {
+      const result = await this.repository.recordWebhookOutcome({ providerRefundId: refund.id, status: RefundStatus.SUCCEEDED });
+      if (result) await this.notify(result.patientId, NotificationType.REFUND_SUCCEEDED, "Refund processed", "Your refund has been processed to the original payment method.", `/patient/appointments/${result.appointmentId}`, `refund:${result.refundId}:succeeded`);
+    } else if (event.event === "refund.failed" || refund.status === "failed") {
+      const result = await this.repository.recordWebhookOutcome({ providerRefundId: refund.id, status: RefundStatus.FAILED, ...(refund.error_code ? { failureCode: refund.error_code } : {}) });
+      if (result) await this.notify(result.patientId, NotificationType.REFUND_FAILED, "Refund failed", "The payment provider could not process your refund. The clinic can review it again.", `/patient/appointments/${result.appointmentId}`, `refund:${result.refundId}:failed`);
+    }
   }
 }

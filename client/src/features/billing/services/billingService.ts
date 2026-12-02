@@ -16,6 +16,20 @@ export const billingService = {
     const result = await api.get<Envelope<Refund[]>>(`${API_ROUTES.BILLING.SUPER_ADMIN_REFUNDS}?${query(filters)}`);
     return { items: result.data ?? [], meta: result.meta ?? { page: filters.page, limit: filters.limit, totalItems: 0, totalPages: 0 } };
   },
+  async clinicRefunds(filters: { page: number; limit: number; status: string }) {
+    const result = await api.get<Envelope<Refund[]>>(`${API_ROUTES.BILLING.CLINIC_REFUNDS}?${query(filters)}`);
+    return { items: result.data ?? [], meta: result.meta ?? { page: filters.page, limit: filters.limit, totalItems: 0, totalPages: 0 } };
+  },
+  async reviewClinicRefund(id: string, status: 'APPROVED' | 'REJECTED') {
+    const result = await api.patch<Envelope<Refund>>(API_ROUTES.BILLING.CLINIC_REFUND_REVIEW(id), { status });
+    if (!result.data) throw new Error('Refund review was not returned.');
+    return result.data;
+  },
+  async issueClinicRefund(id: string) {
+    const result = await api.post<Envelope<Refund>>(API_ROUTES.BILLING.CLINIC_REFUND_ISSUE(id), {});
+    if (!result.data) throw new Error('Refund processing status was not returned.');
+    return result.data;
+  },
   async wallet(ownerId: string, ownerType: 'PATIENT' | 'CLINIC') {
     const params = query({ ownerId, ownerType });
     const [balance, ledger] = await Promise.all([

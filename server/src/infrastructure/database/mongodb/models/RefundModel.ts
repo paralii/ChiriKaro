@@ -5,6 +5,7 @@ export interface IRefundDocument extends Document {
   _id: Types.ObjectId;
   paymentId: Types.ObjectId;
   appointmentId: Types.ObjectId;
+  clinicId: Types.ObjectId;
   patientUserId: Types.ObjectId;
   amountMinor: number;
   currency: "INR";
@@ -25,6 +26,7 @@ export interface IRefundDocument extends Document {
 const schema = new Schema<IRefundDocument>({
   paymentId: { type: Schema.Types.ObjectId, ref: "AppointmentPayment", required: true, immutable: true },
   appointmentId: { type: Schema.Types.ObjectId, ref: "Appointment", required: true, immutable: true },
+  clinicId: { type: Schema.Types.ObjectId, ref: "Clinic", required: true, immutable: true },
   patientUserId: { type: Schema.Types.ObjectId, ref: "User", required: true, immutable: true },
   amountMinor: { type: Number, required: true, min: 1, validate: Number.isSafeInteger, immutable: true },
   currency: { type: String, required: true, enum: ["INR"], immutable: true },
@@ -42,6 +44,7 @@ const schema = new Schema<IRefundDocument>({
 
 schema.index({ patientUserId: 1, createdAt: -1 });
 schema.index({ paymentId: 1, createdAt: -1 });
+schema.index({ clinicId: 1, status: 1, createdAt: -1, _id: -1 }, { name: "refund_clinic_status_date" });
 schema.index({ status: 1, createdAt: -1 });
 schema.index({ patientUserId: 1, idempotencyKey: 1 }, { unique: true, name: "uniq_patient_refund_idempotency" });
 schema.index({ providerRefundId: 1 }, { unique: true, partialFilterExpression: { providerRefundId: { $type: "string" } }, name: "uniq_provider_refund_id" });

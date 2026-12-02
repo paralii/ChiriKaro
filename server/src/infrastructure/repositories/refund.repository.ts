@@ -18,10 +18,7 @@ const dto = (d: IRefundDocument): RefundDTO => ({
 export class RefundRepository implements IRefundRepository {
   async list(filters: RefundFilters): Promise<RefundPageDTO> {
     const query: Record<string, unknown> = { ...(filters.status ? { status: filters.status } : {}), ...(filters.patientId ? { patientUserId: new Types.ObjectId(filters.patientId) } : {}) };
-    if (filters.clinicId) {
-      const appointments = await AppointmentModel.find({ clinicId: new Types.ObjectId(filters.clinicId) }).distinct("_id").exec();
-      query.appointmentId = { $in: appointments };
-    }
+    if (filters.clinicId) query.clinicId = new Types.ObjectId(filters.clinicId);
     const [docs, totalItems] = await Promise.all([
       RefundModel.find(query).sort({ createdAt: -1, _id: -1 }).skip((filters.page - 1) * filters.limit).limit(filters.limit).exec(),
       RefundModel.countDocuments(query).exec(),
@@ -30,12 +27,8 @@ export class RefundRepository implements IRefundRepository {
   }
 
   async getById(id: string, scope: { patientId?: string; clinicId?: string } = {}): Promise<RefundDTO | null> {
-    const doc = await RefundModel.findOne({ _id: new Types.ObjectId(id), ...(scope.patientId ? { patientUserId: new Types.ObjectId(scope.patientId) } : {}) }).exec();
+    const doc = await RefundModel.findOne({ _id: new Types.ObjectId(id), ...(scope.patientId ? { patientUserId: new Types.ObjectId(scope.patientId) } : {}), ...(scope.clinicId ? { clinicId: new Types.ObjectId(scope.clinicId) } : {}) }).exec();
     if (!doc) return null;
-    if (scope.clinicId) {
-      const appointment = await AppointmentModel.findOne({ _id: doc.appointmentId, clinicId: new Types.ObjectId(scope.clinicId) }).select({ _id: 1 }).lean().exec();
-      if (!appointment) return null;
-    }
     return dto(doc);
   }
 
@@ -45,7 +38,7 @@ export class RefundRepository implements IRefundRepository {
       if (prior.appointmentId.toString() !== input.appointmentId) throw new ConflictError("Idempotency key was already used for another refund");
       return dto(prior);
     }
-    const appointment = await AppointmentModel.findOne({ _id: input.appointmentId, patientUserId: input.patientId }).select({ status: 1 }).lean().exec();
+    const appointment = await AppointmentModel.findOne({ _id: input.appointmentId, patientUserId: input.patientId }).select({ status: 1, clinicId: 1 }).lean().exec();
     if (!appointment) throw new NotFoundError("Appointment");
     if (appointment.status !== AppointmentStatus.CANCELLED) throw new ConflictError("Refund requests are available only for cancelled appointments");
     const payment = await AppointmentPaymentModel.findOne({ appointmentId: input.appointmentId, patientUserId: input.patientId, status: PaymentStatus.SUCCEEDED }).exec();
@@ -60,9 +53,13 @@ export class RefundRepository implements IRefundRepository {
       { _id: payment._id, status: PaymentStatus.SUCCEEDED, refundReservedAmountMinor: 0, activeSettlementId: null, completedSettlementId: null },
       { $set: { refundReservedAmountMinor: amount, refundReviewStatus: "PENDING_REVIEW" } }, { returnDocument: "after" },
     ).exec();
-    if (!reservation) throw new ConflictError("Payment was updated by another financial operation");
+    if (!reservation) {
+      const duplicate = await RefundModel.findOne({ patientUserId: input.patientId, idempotencyKey: input.idempotencyKey }).exec();
+      if (duplicate && duplicate.appointmentId.toString() === input.appointmentId) return dto(duplicate);
+      throw new ConflictError("Payment was updated by another financial operation");
+    }
     try {
-      const created = await RefundModel.create({ paymentId: payment._id, appointmentId: payment.appointmentId, patientUserId: payment.patientUserId, amountMinor: amount, currency: "INR", status: RefundStatus.PENDING_REVIEW, reason: input.reason, idempotencyKey: input.idempotencyKey, requestedBy: new Types.ObjectId(input.patientId) });
+      const created = await RefundModel.create({ paymentId: payment._id, appointmentId: payment.appointmentId, clinicId: appointment.clinicId, patientUserId: payment.patientUserId, amountMinor: amount, currency: "INR", status: RefundStatus.PENDING_REVIEW, reason: input.reason, idempotencyKey: input.idempotencyKey, requestedBy: new Types.ObjectId(input.patientId) });
       return dto(created);
     } catch (error) {
       await AppointmentPaymentModel.updateOne({ _id: payment._id, refundReservedAmountMinor: amount }, { $set: { refundReservedAmountMinor: 0 } }).exec();
@@ -76,8 +73,7 @@ export class RefundRepository implements IRefundRepository {
 
   async review(input: { id: string; actorId: string; clinicId: string; status: RefundStatus.REJECTED | RefundStatus.APPROVED }): Promise<RefundDTO | null> {
     const now = new Date();
-    const appointmentIds = await AppointmentModel.find({ clinicId: new Types.ObjectId(input.clinicId) }).distinct("_id").exec();
-    const doc = await RefundModel.findOneAndUpdate({ _id: input.id, appointmentId: { $in: appointmentIds }, status: RefundStatus.PENDING_REVIEW }, { $set: { status: input.status, reviewedBy: new Types.ObjectId(input.actorId), reviewedAt: now, ...(input.status === RefundStatus.REJECTED ? { processedAt: now } : {}) } }, { returnDocument: "after", runValidators: true }).exec();
+    const doc = await RefundModel.findOneAndUpdate({ _id: input.id, clinicId: new Types.ObjectId(input.clinicId), status: RefundStatus.PENDING_REVIEW }, { $set: { status: input.status, reviewedBy: new Types.ObjectId(input.actorId), reviewedAt: now, ...(input.status === RefundStatus.REJECTED ? { processedAt: now } : {}) } }, { returnDocument: "after", runValidators: true }).exec();
     if (!doc) return null;
     if (input.status === RefundStatus.REJECTED) await AppointmentPaymentModel.updateOne({ _id: doc.paymentId, refundReservedAmountMinor: doc.amountMinor }, { $set: { refundReservedAmountMinor: 0, refundReviewStatus: "NOT_REQUIRED" } }).exec();
     return dto(doc);
@@ -89,34 +85,46 @@ export class RefundRepository implements IRefundRepository {
   }
 
   async claimForIssue(id: string, clinicId: string): Promise<boolean> {
-    const appointments = await AppointmentModel.find({ clinicId: new Types.ObjectId(clinicId) }).distinct("_id").exec();
-    const result = await RefundModel.updateOne({ _id: id, appointmentId: { $in: appointments }, status: RefundStatus.APPROVED }, { $set: { status: RefundStatus.PROCESSING } }).exec();
+    const result = await RefundModel.updateOne({ _id: id, clinicId: new Types.ObjectId(clinicId), status: RefundStatus.APPROVED }, { $set: { status: RefundStatus.PROCESSING } }).exec();
     return result.modifiedCount === 1;
   }
 
   async recordProviderOutcome(input: { id: string; status: RefundStatus; providerRefundId?: string; failureCode?: string }): Promise<RefundDTO | null> {
-    const doc = await RefundModel.findOneAndUpdate(
-      { _id: input.id, status: RefundStatus.PROCESSING, ...(input.status === RefundStatus.SUCCEEDED ? { providerRefundId: null } : {}) },
-      { $set: { status: input.status, processedAt: new Date(), ...(input.providerRefundId ? { providerRefundId: input.providerRefundId } : {}), ...(input.failureCode ? { failureCode: input.failureCode.slice(0, 200) } : {}) } },
-      { returnDocument: "after", runValidators: true },
-    ).exec();
-    if (!doc) return null;
+    let current = await RefundModel.findOne({ _id: input.id, status: RefundStatus.PROCESSING }).exec();
+    if (!current) return null;
+    if (input.providerRefundId && current.providerRefundId && input.providerRefundId !== current.providerRefundId) throw new ConflictError("Provider refund reference does not match this operation");
+    if (input.providerRefundId && !current.providerRefundId) {
+      const identified = await RefundModel.findOneAndUpdate({ _id: current._id, status: RefundStatus.PROCESSING, providerRefundId: null }, { $set: { providerRefundId: input.providerRefundId } }, { returnDocument: "after" }).exec();
+      if (!identified) throw new ConflictError("Refund changed while recording its provider reference");
+      current = identified;
+    }
+    if (input.status === RefundStatus.PROCESSING) {
+      const pending = await RefundModel.findOneAndUpdate({ _id: current._id, status: RefundStatus.PROCESSING, providerRefundId: current.providerRefundId }, { $set: { ...(input.providerRefundId ? { providerRefundId: input.providerRefundId } : {}) } }, { returnDocument: "after" }).exec();
+      return pending ? dto(pending) : null;
+    }
     if (input.status === RefundStatus.SUCCEEDED) {
-      const payment = await AppointmentPaymentModel.findById(doc.paymentId).exec();
-      const priorSucceeded = await RefundModel.countDocuments({ paymentId: doc.paymentId, status: RefundStatus.SUCCEEDED, _id: { $ne: doc._id } }).exec();
-      if (payment && payment.refundReservedAmountMinor === doc.amountMinor) {
-        const full = priorSucceeded === 0 && doc.amountMinor === payment.amountMinor;
-        await AppointmentPaymentModel.updateOne({ _id: doc.paymentId, refundReservedAmountMinor: doc.amountMinor }, { $set: { refundReservedAmountMinor: 0, refundReviewStatus: "NOT_REQUIRED", ...(full ? { status: PaymentStatus.REFUNDED } : {}) } }).exec();
+      const payment = await AppointmentPaymentModel.findById(current.paymentId).exec();
+      if (!payment) throw new NotFoundError("Appointment payment");
+      if (current.amountMinor === payment.amountMinor && payment.status === PaymentStatus.SUCCEEDED && payment.refundReservedAmountMinor === current.amountMinor) {
+        await AppointmentPaymentModel.updateOne({ _id: payment._id, status: PaymentStatus.SUCCEEDED, refundReservedAmountMinor: current.amountMinor }, { $set: { status: PaymentStatus.REFUNDED, refundReservedAmountMinor: 0, refundReviewStatus: "NOT_REQUIRED" } }).exec();
+      } else if (!(payment.status === PaymentStatus.REFUNDED && payment.refundReservedAmountMinor === 0)) {
+        throw new ConflictError("Payment is not in a refundable reserved state");
       }
     } else if (input.status === RefundStatus.FAILED) {
-      await AppointmentPaymentModel.updateOne({ _id: doc.paymentId, refundReservedAmountMinor: doc.amountMinor }, { $set: { refundReservedAmountMinor: 0, refundReviewStatus: "PENDING_REVIEW" } }).exec();
+      await AppointmentPaymentModel.updateOne({ _id: current.paymentId, refundReservedAmountMinor: current.amountMinor }, { $set: { refundReservedAmountMinor: 0, refundReviewStatus: "PENDING_REVIEW" } }).exec();
     }
+    const doc = await RefundModel.findOneAndUpdate(
+      { _id: current._id, status: RefundStatus.PROCESSING, providerRefundId: current.providerRefundId },
+      { $set: { status: input.status, ...(input.status === RefundStatus.SUCCEEDED || input.status === RefundStatus.FAILED ? { processedAt: new Date() } : {}), ...(input.providerRefundId ? { providerRefundId: input.providerRefundId } : {}), ...(input.failureCode ? { failureCode: input.failureCode.slice(0, 200) } : {}) } },
+      { returnDocument: "after", runValidators: true },
+    ).exec();
+    if (!doc) return await this.getById(current._id.toString());
     return dto(doc);
   }
 
-  async recordWebhookOutcome(input: { providerRefundId: string; status: RefundStatus.SUCCEEDED | RefundStatus.FAILED; failureCode?: string }): Promise<void> {
+  async recordWebhookOutcome(input: { providerRefundId: string; status: RefundStatus.SUCCEEDED | RefundStatus.FAILED; failureCode?: string }): Promise<RefundDTO | null> {
     const record = await RefundModel.findOne({ providerRefundId: input.providerRefundId, status: RefundStatus.PROCESSING }).select({ _id: 1 }).lean().exec();
-    if (!record) return;
-    await this.recordProviderOutcome({ id: record._id.toString(), status: input.status, providerRefundId: input.providerRefundId, ...(input.failureCode ? { failureCode: input.failureCode } : {}) });
+    if (!record) return null;
+    return this.recordProviderOutcome({ id: record._id.toString(), status: input.status, providerRefundId: input.providerRefundId, ...(input.failureCode ? { failureCode: input.failureCode } : {}) });
   }
 }

@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { databaseConfig } from "@infrastructure/database/mongodb/database.config.ts";
 import { logger } from "@infrastructure/logger/logger.js";
 import { AppointmentModel } from "@infrastructure/database/mongodb/models/AppointmentModel.ts";
@@ -34,6 +34,14 @@ export class MongoDatabase {
 
       await mongoose.connect(databaseConfig.uri);
       await Promise.all([AppointmentModel.init(), AppointmentDayAllocationModel.init(), AppointmentPaymentModel.init(), QueueEntryModel.init(), QueueSequenceModel.init(), SettlementModel.init(), RefundModel.init(), WalletModel.init(), WalletLedgerEntryModel.init(), NotificationModel.init(), NotificationPreferenceModel.init()]);
+      await AppointmentPaymentModel.updateMany({ refundReservedAmountMinor: { $exists: false } }, { $set: { refundReservedAmountMinor: 0 } }).exec();
+      const legacyRefunds = await RefundModel.aggregate<{ _id: Types.ObjectId; clinicId: Types.ObjectId }>([
+        { $match: { clinicId: { $exists: false } } },
+        { $lookup: { from: "appointments", localField: "appointmentId", foreignField: "_id", as: "appointment" } },
+        { $unwind: "$appointment" },
+        { $project: { _id: 1, clinicId: "$appointment.clinicId" } },
+      ]).exec();
+      if (legacyRefunds.length) await RefundModel.bulkWrite(legacyRefunds.map((refund) => ({ updateOne: { filter: { _id: refund._id, clinicId: { $exists: false } }, update: { $set: { clinicId: refund.clinicId } } } })));
       logger.info("MongoDB connected successfully");
     } catch (error) {
       const err = error instanceof Error ? error : new Error(String(error));

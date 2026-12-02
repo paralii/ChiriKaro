@@ -41,6 +41,7 @@ import BillingPage from '@/pages/portal/billing/BillingPage';
 import StaffPortalLayout from '@/pages/portal/StaffPortalLayout';
 import ProfilePage from '@/pages/portal/ProfilePage';
 import SettingsPage from '@/pages/portal/SettingsPage';
+import NotFoundPage from '@/pages/NotFoundPage';
 import AdminRefundsPage from '@/pages/portal/admin/AdminRefundsPage';
 import AdminWalletPage from '@/pages/portal/admin/AdminWalletPage';
 import AdminDisputesPage from '@/pages/portal/admin/AdminDisputesPage';
@@ -134,7 +135,7 @@ export default function AppRouter() {
         </Route>
       </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }

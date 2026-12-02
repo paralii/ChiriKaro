@@ -9,6 +9,8 @@ import { useAppSelector } from '@/store/hooks';
 import { ProfileForm } from '@/features/auth/components/ProfileForm';
 import { ChangePasswordForm } from '@/features/auth/components/ChangePasswordForm';
 import { roleLabels } from '@/shared/constants/roles';
+import { LoadingState } from '@/components/molecules/LoadingState';
+import { ErrorState } from '@/components/molecules/ErrorState';
 
 const labels: Array<{ key: keyof NotificationPreferences; title: string; description: string }> = [
   { key: 'queueUpdates', title: 'Queue updates', description: 'Queue check-in, turn, and status changes.' },
@@ -30,7 +32,7 @@ export default function SettingsPage() {
     <Notices error={error} message={message} />
     <Card className="overflow-hidden">
       <SectionHeading title="Notification preferences" description="Choose which in-app updates appear in your notification panel." />
-      {!preferences && busy ? <EmptyState>Loading settings…</EmptyState> : preferences ? <div className="divide-y divide-border px-4 sm:px-5">
+      {error && !preferences ? <ErrorState message={error} onRetry={() => void run(async () => setPreferences(await notificationPreferenceService.get()), { fallback: 'Could not load settings.' })} /> : !preferences && busy ? <LoadingState label="Loading settings…" /> : preferences ? <div className="divide-y divide-border px-4 sm:px-5">
         {labels.map((item) => <label key={item.key} className="flex cursor-pointer items-center justify-between gap-5 py-4">
           <span><strong className="block text-sm font-semibold text-text-primary">{item.title}</strong><span className="mt-1 block text-sm text-text-muted">{item.description}</span></span>
           <input type="checkbox" checked={preferences[item.key]} disabled={busy} onChange={() => toggle(item.key)} className="size-5 accent-primary" aria-label={item.title} />

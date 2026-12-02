@@ -8,6 +8,8 @@ import { DataTable, CellTitle, tdClass } from '@/components/molecules/DataTable'
 import { EmptyState } from '@/components/molecules/EmptyState';
 import { Notices } from '@/components/molecules/Notices';
 import { SectionHeading } from '@/components/molecules/SectionHeading';
+import { LoadingState } from '@/components/molecules/LoadingState';
+import { ErrorState } from '@/components/molecules/ErrorState';
 import { billingService, type WalletBalance, type WalletLedgerEntry } from '@/features/billing/services/billingService';
 import { useAction } from '@/shared/hooks/useAction';
 
@@ -33,7 +35,7 @@ export default function AdminWalletPage() {
         <label className="grid gap-2 text-sm font-medium text-text-secondary">Wallet owner type<Select value={ownerType} onChange={(e) => setOwnerType(e.target.value as 'PATIENT' | 'CLINIC')}><option value="PATIENT">Patient</option><option value="CLINIC">Clinic</option></Select></label>
         <div className="flex items-end"><Button size="sm" disabled={busy || !/^[a-f\d]{24}$/i.test(ownerId.trim())}>Inspect wallet</Button></div>
       </form>
-      {balance ? <div className="grid gap-3 px-4 pb-4 sm:grid-cols-3 sm:px-5">
+      {error ? <ErrorState message={error} /> : busy ? <LoadingState label="Loading wallet…" /> : balance ? <div className="grid gap-3 px-4 pb-4 sm:grid-cols-3 sm:px-5">
         <div className="rounded-lg border border-border p-4"><span className="text-xs text-text-muted">AVAILABLE</span><p className="mb-0 text-xl font-semibold">{money(balance.availableMinor)}</p></div>
         <div className="rounded-lg border border-border p-4"><span className="text-xs text-text-muted">PENDING</span><p className="mb-0 text-xl font-semibold">{money(balance.pendingMinor)}</p></div>
         <div className="rounded-lg border border-border p-4"><span className="text-xs text-text-muted">OWNER</span><p className="mb-0 truncate text-sm font-semibold">{balance.ownerType} · {balance.ownerId}</p></div>

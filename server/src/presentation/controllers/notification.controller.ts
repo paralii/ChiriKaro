@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import type { INotificationUseCase } from "@application/interfaces/use-cases/INotificationUseCase.ts";
 import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { BadRequestError } from "@shared/errors/index.ts";
+import type { INotificationPreferenceUseCase } from "@application/interfaces/use-cases/INotificationPreferenceUseCase.ts";
 
 const integer = (value: unknown, fallback: number) => {
   if (value === undefined) return fallback;
@@ -11,7 +12,15 @@ const integer = (value: unknown, fallback: number) => {
 };
 
 export class NotificationController {
-  constructor(private readonly useCase: INotificationUseCase) {}
+  constructor(private readonly useCase: INotificationUseCase, private readonly preferences?: INotificationPreferenceUseCase) {}
+  getPreferences = async (req: Request, res: Response, next: NextFunction) => {
+    try { if (!this.preferences) throw new Error("Notification preferences are unavailable"); ApiResponse.success(res, "Notification preferences retrieved", await this.preferences.get(req.user!.sub)); }
+    catch (error) { next(error); }
+  };
+  updatePreferences = async (req: Request, res: Response, next: NextFunction) => {
+    try { if (!this.preferences) throw new Error("Notification preferences are unavailable"); ApiResponse.success(res, "Notification preferences updated", await this.preferences.update(req.user!.sub, req.body as Record<string, boolean>)); }
+    catch (error) { next(error); }
+  };
   list = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const result = await this.useCase.list(req.user!.sub, integer(req.query.page, 1), integer(req.query.limit, 20));

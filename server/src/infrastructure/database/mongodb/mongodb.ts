@@ -11,6 +11,7 @@ import { RefundModel } from "@infrastructure/database/mongodb/models/RefundModel
 import { WalletModel } from "@infrastructure/database/mongodb/models/WalletModel.ts";
 import { WalletLedgerEntryModel } from "@infrastructure/database/mongodb/models/WalletLedgerEntryModel.ts";
 import { NotificationModel } from "@infrastructure/database/mongodb/models/NotificationModel.ts";
+import { NotificationPreferenceModel } from "@infrastructure/database/mongodb/models/NotificationPreferenceModel.ts";
 
 export class MongoDatabase {
   private isConnecting = false;
@@ -32,7 +33,7 @@ export class MongoDatabase {
       mongoose.set("strictQuery", true);
 
       await mongoose.connect(databaseConfig.uri);
-      await Promise.all([AppointmentModel.init(), AppointmentDayAllocationModel.init(), AppointmentPaymentModel.init(), QueueEntryModel.init(), QueueSequenceModel.init(), SettlementModel.init(), RefundModel.init(), WalletModel.init(), WalletLedgerEntryModel.init(), NotificationModel.init()]);
+      await Promise.all([AppointmentModel.init(), AppointmentDayAllocationModel.init(), AppointmentPaymentModel.init(), QueueEntryModel.init(), QueueSequenceModel.init(), SettlementModel.init(), RefundModel.init(), WalletModel.init(), WalletLedgerEntryModel.init(), NotificationModel.init(), NotificationPreferenceModel.init()]);
       logger.info("MongoDB connected successfully");
     } catch (error) {
       const err = error instanceof Error ? error : new Error(String(error));

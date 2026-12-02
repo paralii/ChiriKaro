@@ -3,12 +3,16 @@ import type { INotificationRepository } from "@application/interfaces/repositori
 import type { NotificationDTO, NotificationPageDTO } from "@application/dto/notification/notification.dto.ts";
 import { NotificationModel, type INotificationDocument } from "@infrastructure/database/mongodb/models/NotificationModel.ts";
 import { notificationSocketHub } from "@infrastructure/websocket/notification-socket.hub.ts";
+import { NotificationPreferenceModel } from "@infrastructure/database/mongodb/models/NotificationPreferenceModel.ts";
 
 const dto = (n: INotificationDocument): NotificationDTO => ({ notificationId: n._id.toString(), type: n.type, title: n.title, message: n.message, targetPath: n.targetPath, readAt: n.readAt?.toISOString() ?? null, createdAt: n.createdAt.toISOString() });
 
 export class NotificationRepository implements INotificationRepository {
   async create(input: { userId: string; type: NotificationDTO['type']; title: string; message: string; targetPath?: string | null; eventKey: string }): Promise<void> {
     try {
+      const preferenceField = input.type.startsWith("QUEUE_") ? "queueUpdates" : input.type.startsWith("REFUND_") ? "refundUpdates" : "accountUpdates";
+      const preference = await NotificationPreferenceModel.findOne({ userId: new Types.ObjectId(input.userId) }).select({ [preferenceField]: 1 }).lean().exec();
+      if (preference && preference[preferenceField] === false) return;
       const notification = await NotificationModel.create({ userId: new Types.ObjectId(input.userId), type: input.type, title: input.title, message: input.message, targetPath: input.targetPath ?? null, eventKey: input.eventKey });
       notificationSocketHub.publish(input.userId, dto(notification));
     }

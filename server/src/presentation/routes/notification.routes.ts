@@ -7,5 +7,7 @@ export function NotificationRouter(controller: NotificationController, authentic
   router.get("/notifications/unread-count", authenticate, controller.unreadCount);
   router.patch("/notifications/read-all", authenticate, controller.markAllRead);
   router.patch("/notifications/:notificationId/read", authenticate, controller.markRead);
+  router.get("/settings/notification-preferences", authenticate, controller.getPreferences);
+  router.patch("/settings/notification-preferences", authenticate, controller.updatePreferences);
   return router;
 }

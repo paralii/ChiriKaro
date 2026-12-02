@@ -40,6 +40,7 @@ import DoctorConsultationPage from '@/pages/portal/doctor/DoctorConsultationPage
 import BillingPage from '@/pages/portal/billing/BillingPage';
 import StaffPortalLayout from '@/pages/portal/StaffPortalLayout';
 import ProfilePage from '@/pages/portal/ProfilePage';
+import SettingsPage from '@/pages/portal/SettingsPage';
 import AdminRefundsPage from '@/pages/portal/admin/AdminRefundsPage';
 import AdminWalletPage from '@/pages/portal/admin/AdminWalletPage';
 import AdminDisputesPage from '@/pages/portal/admin/AdminDisputesPage';
@@ -71,6 +72,7 @@ export default function AppRouter() {
           <Route path="care-records" element={<PatientClinicalRecordsPage />} />
           <Route path="queue" element={<Navigate to="/patient/dashboard" replace />} />
           <Route path="profile" element={<PatientProfilePage />} />
+          <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>
 
@@ -84,6 +86,7 @@ export default function AppRouter() {
           <Route path="consultations/new" element={<DoctorConsultationPage />} />
           <Route path="consultations/:consultationId" element={<DoctorConsultationPage />} />
           <Route path="transactions" element={<BillingPage role="DOCTOR" />} />
+          <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>
       <Route element={<RequireStaff />}>
@@ -93,6 +96,7 @@ export default function AppRouter() {
           <Route path="queue" element={<ClinicQueuePage />} />
           <Route path="treatment-plans" element={<ClinicTreatmentPlansPage />} />
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>
 
@@ -108,6 +112,7 @@ export default function AppRouter() {
           <Route path="queue" element={<ClinicQueuePage />} />
           <Route path="treatment-plans" element={<ClinicTreatmentPlansPage />} />
           <Route path="billing" element={<BillingPage role="CLINIC_ADMIN" />} />
+          <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>
 
@@ -125,6 +130,7 @@ export default function AppRouter() {
           <Route path="disputes" element={<AdminDisputesPage />} />
           <Route path="disputes/:disputeId" element={<AdminDisputeDetailPage />} />
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>
 

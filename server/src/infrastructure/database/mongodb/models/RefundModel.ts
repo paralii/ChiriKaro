@@ -17,6 +17,7 @@ export interface IRefundDocument extends Document {
   processedAt: Date | null;
   providerRefundId: string | null;
   failureCode: string | null;
+  walletCreditedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -36,6 +37,7 @@ const schema = new Schema<IRefundDocument>({
   processedAt: { type: Date, default: null },
   providerRefundId: { type: String, default: null, trim: true },
   failureCode: { type: String, default: null, maxlength: 200 },
+  walletCreditedAt: { type: Date, default: null },
 }, { timestamps: true, versionKey: false });
 
 schema.index({ patientUserId: 1, createdAt: -1 });

@@ -3,7 +3,7 @@ import { Role } from "@domain/value-objects/Role.ts";
 export const FINANCIAL_ROLE_POLICY = {
   wallet: {
     read: [Role.PATIENT, Role.CLINIC_ADMIN, Role.SUPER_ADMIN],
-    transact: [Role.PATIENT],
+    transact: [],
     adjust: [Role.SUPER_ADMIN],
   },
   refund: {

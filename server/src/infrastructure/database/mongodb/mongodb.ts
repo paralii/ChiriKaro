@@ -8,6 +8,8 @@ import { QueueEntryModel } from "@infrastructure/database/mongodb/models/QueueEn
 import { QueueSequenceModel } from "@infrastructure/database/mongodb/models/QueueSequenceModel.ts";
 import { SettlementModel } from "@infrastructure/database/mongodb/models/SettlementModel.ts";
 import { RefundModel } from "@infrastructure/database/mongodb/models/RefundModel.ts";
+import { WalletModel } from "@infrastructure/database/mongodb/models/WalletModel.ts";
+import { WalletLedgerEntryModel } from "@infrastructure/database/mongodb/models/WalletLedgerEntryModel.ts";
 
 export class MongoDatabase {
   private isConnecting = false;
@@ -29,7 +31,7 @@ export class MongoDatabase {
       mongoose.set("strictQuery", true);
 
       await mongoose.connect(databaseConfig.uri);
-      await Promise.all([AppointmentModel.init(), AppointmentDayAllocationModel.init(), AppointmentPaymentModel.init(), QueueEntryModel.init(), QueueSequenceModel.init(), SettlementModel.init(), RefundModel.init()]);
+      await Promise.all([AppointmentModel.init(), AppointmentDayAllocationModel.init(), AppointmentPaymentModel.init(), QueueEntryModel.init(), QueueSequenceModel.init(), SettlementModel.init(), RefundModel.init(), WalletModel.init(), WalletLedgerEntryModel.init()]);
       logger.info("MongoDB connected successfully");
     } catch (error) {
       const err = error instanceof Error ? error : new Error(String(error));

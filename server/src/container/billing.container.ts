@@ -9,5 +9,7 @@ import { ClinicRepository } from "@infrastructure/repositories/clinic.repository
 import { RefundRepository } from "@infrastructure/repositories/refund.repository.ts";
 import { RefundUseCase } from "@application/use-cases/billing/refund.use-case.ts";
 import { RazorpayService } from "@infrastructure/services/razorpay.service.ts";
+import { WalletRepository } from "@infrastructure/repositories/wallet.repository.ts";
+import { WalletUseCase } from "@application/use-cases/billing/wallet.use-case.ts";
 const auth = new AuthMiddleware({ tokenService: new TokenService(), userRepository: new MongoUserRepository(), clinicRepository: new ClinicRepository() });
-export const billingRouter = BillingRouter(new BillingController(new BillingUseCase(new BillingRepository()), new RefundUseCase(new RefundRepository(), new RazorpayService())), { authenticate: auth.authenticate, authorize: auth.authorize });
+export const billingRouter = BillingRouter(new BillingController(new BillingUseCase(new BillingRepository()), new RefundUseCase(new RefundRepository(), new RazorpayService()), new WalletUseCase(new WalletRepository())), { authenticate: auth.authenticate, authorize: auth.authorize });

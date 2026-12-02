@@ -9,6 +9,7 @@ import type {
 } from "@application/dto/billing/billing.dto.ts";
 import type { IBillingUseCase } from "@application/interfaces/use-cases/IBillingUseCase.ts";
 import type { IRefundUseCase } from "@application/interfaces/use-cases/IRefundUseCase.ts";
+import type { IWalletUseCase } from "@application/interfaces/use-cases/IWalletUseCase.ts";
 import { RefundStatus } from "@domain/enum/refund-status.enum.ts";
 import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { BadRequestError, ForbiddenError } from "@shared/errors/index.ts";
@@ -33,7 +34,28 @@ const pageQuery = (value: unknown, fallback: number): number => {
   return parsed;
 };
 export class BillingController {
-  constructor(private readonly useCase: IBillingUseCase, private readonly refundUseCase?: IRefundUseCase) {}
+  constructor(private readonly useCase: IBillingUseCase, private readonly refundUseCase?: IRefundUseCase, private readonly walletUseCase?: IWalletUseCase) {}
+
+  walletBalance = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!this.walletUseCase) throw new Error("Wallet service is unavailable");
+      const ownerId = req.user!.role === Role.PATIENT ? req.user!.sub : req.user!.role === Role.CLINIC_ADMIN ? req.user!.clinicId : stringQuery(req.query.ownerId);
+      const ownerType = req.user!.role === Role.CLINIC_ADMIN ? "CLINIC" : req.user!.role === Role.SUPER_ADMIN ? stringQuery(req.query.ownerType) : "PATIENT";
+      if (!ownerId || (ownerType !== "PATIENT" && ownerType !== "CLINIC")) throw new BadRequestError("Wallet owner and owner type are required");
+      ApiResponse.success(res, "Wallet balance retrieved", await this.walletUseCase.balance(ownerId, ownerType));
+    } catch (error) { next(error); }
+  };
+
+  walletLedger = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!this.walletUseCase) throw new Error("Wallet service is unavailable");
+      const ownerId = req.user!.role === Role.PATIENT ? req.user!.sub : req.user!.role === Role.CLINIC_ADMIN ? req.user!.clinicId : stringQuery(req.query.ownerId);
+      const ownerType = req.user!.role === Role.CLINIC_ADMIN ? "CLINIC" : req.user!.role === Role.SUPER_ADMIN ? stringQuery(req.query.ownerType) : "PATIENT";
+      if (!ownerId || (ownerType !== "PATIENT" && ownerType !== "CLINIC")) throw new BadRequestError("Wallet owner and owner type are required");
+      const result = await this.walletUseCase.ledger({ ownerId, ownerType, page: pageQuery(req.query.page, 1), limit: pageQuery(req.query.limit, 20) });
+      ApiResponse.paginated(res, "Wallet ledger retrieved", result.items, { page: result.page, limit: result.limit, totalItems: result.totalItems, totalPages: result.totalPages });
+    } catch (error) { next(error); }
+  };
 
   requestRefund = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {

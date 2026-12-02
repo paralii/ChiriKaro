@@ -1,0 +1,91 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/atoms/Button';
+import { notificationService, type Notification } from '@/features/notifications/services/notificationService';
+
+export function NotificationPanel() {
+  const [open, setOpen] = useState(false);
+  const [items, setItems] = useState<Notification[]>([]);
+  const [unread, setUnread] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const root = useRef<HTMLDivElement>(null);
+  const load = useCallback(async () => {
+    setLoading(true); setError('');
+    try {
+      const [page, count] = await Promise.all([notificationService.list(), notificationService.unreadCount()]);
+      setItems(page.items); setUnread(count);
+    } catch { setError('Notifications could not be loaded.'); }
+    finally { setLoading(false); }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    let stopped = false;
+    let socket: WebSocket | null = null;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let attempts = 0;
+    const connect = () => {
+      if (stopped || document.visibilityState === 'hidden') return;
+      if (socket && socket.readyState <= WebSocket.OPEN) return;
+      const endpoint = new URL(import.meta.env.VITE_API_URL || 'http://localhost:5000');
+      endpoint.protocol = endpoint.protocol === 'https:' ? 'wss:' : 'ws:';
+      endpoint.pathname = `${endpoint.pathname.replace(/\/?api\/?$/, '').replace(/\/$/, '')}/ws/notifications`;
+      const connection = new WebSocket(endpoint.toString());
+      socket = connection;
+      connection.onopen = () => { attempts = 0; };
+      connection.onmessage = (event) => {
+        try {
+          const payload = JSON.parse(String(event.data)) as { type?: string; data?: Notification };
+          if (payload.type !== 'notification' || !payload.data) return;
+          setItems((current) => current.some((item) => item.notificationId === payload.data!.notificationId) ? current : [payload.data!, ...current].slice(0, 10));
+          if (!payload.data.readAt) setUnread((count) => count + 1);
+        } catch { /* Ignore malformed frames and keep the panel connected. */ }
+      };
+      connection.onclose = () => {
+        if (socket === connection) socket = null;
+        if (stopped) return;
+        attempts += 1;
+        retry = setTimeout(connect, Math.min(30_000, 1000 * 2 ** Math.min(attempts, 5)));
+      };
+      connection.onerror = () => connection.close();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') { if (retry) clearTimeout(retry); retry = undefined; connect(); }
+      if (document.visibilityState === 'hidden') socket?.close();
+    };
+    connect();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => { stopped = true; if (retry) clearTimeout(retry); document.removeEventListener('visibilitychange', onVisibility); socket?.close(); };
+  }, []);
+  useEffect(() => {
+    const onPointer = (event: MouseEvent) => { if (root.current && !root.current.contains(event.target as Node)) setOpen(false); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', onPointer); document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onPointer); document.removeEventListener('keydown', onKey); };
+  }, []);
+  const markRead = async (item: Notification) => {
+    if (item.readAt) return;
+    try { await notificationService.markRead(item.notificationId); setItems((current) => current.map((n) => n.notificationId === item.notificationId ? { ...n, readAt: new Date().toISOString() } : n)); setUnread((n) => Math.max(0, n - 1)); }
+    catch { setError('Could not mark notification as read.'); }
+  };
+  const markAll = async () => {
+    try { await notificationService.markAllRead(); setItems((current) => current.map((n) => ({ ...n, readAt: n.readAt ?? new Date().toISOString() }))); setUnread(0); }
+    catch { setError('Could not mark notifications as read.'); }
+  };
+  return <div className="relative" ref={root}>
+    <button type="button" aria-label={`Notifications, ${unread} unread`} aria-expanded={open} onClick={() => { const next = !open; setOpen(next); if (next) void load(); }} className="relative grid size-9 place-items-center rounded-full border border-border text-text-secondary hover:bg-page focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+      <span aria-hidden="true" className="text-lg">♢</span>{unread > 0 ? <span className="absolute -top-1 -right-1 grid min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-bold text-white">{unread > 99 ? '99+' : unread}</span> : null}
+    </button>
+    {open ? <section aria-label="Notifications" className="absolute top-full right-0 z-50 mt-2 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-border bg-surface-elevated shadow-xl">
+      <header className="flex items-center justify-between border-b border-border px-4 py-3"><div><h2 className="m-0 text-sm font-semibold">Notifications</h2><p className="m-0 text-xs text-text-muted">{unread} unread</p></div><div className="flex gap-1"><Button size="xs" variant="ghost" disabled={!unread} onClick={() => void markAll()}>Mark all read</Button><Button size="xs" variant="ghost" onClick={() => void load()}>Refresh</Button></div></header>
+      {error ? <p role="alert" className="m-0 px-4 py-3 text-sm text-danger">{error}</p> : null}
+      {loading && !items.length ? <p className="m-0 px-4 py-8 text-center text-sm text-text-muted">Loading notifications…</p> : !items.length ? <p className="m-0 px-4 py-8 text-center text-sm text-text-muted">You’re all caught up.</p> : <ul className="m-0 max-h-[min(70vh,32rem)] list-none overflow-y-auto p-0">{items.map((item) => <li key={item.notificationId} className={`border-b border-border last:border-0 ${item.readAt ? '' : 'bg-primary-soft/30'}`}>
+        {item.targetPath ? <Link to={item.targetPath} onClick={() => { void markRead(item); setOpen(false); }} className="block px-4 py-3 text-inherit no-underline hover:bg-page focus-visible:outline-2 focus-visible:outline-focus"><NotificationCopy item={item} /></Link> : <button type="button" onClick={() => void markRead(item)} className="block w-full px-4 py-3 text-left hover:bg-page"><NotificationCopy item={item} /></button>}
+      </li>)}</ul>}
+    </section> : null}
+  </div>;
+}
+
+function NotificationCopy({ item }: { item: Notification }) {
+  return <><div className="flex items-start justify-between gap-3"><strong className="text-sm font-semibold text-text-primary">{item.title}</strong>{!item.readAt ? <span aria-label="Unread" className="mt-1 size-2 shrink-0 rounded-full bg-primary" /> : null}</div><p className="mb-1 mt-1 text-sm leading-relaxed text-text-secondary">{item.message}</p><time className="text-xs text-text-muted">{new Date(item.createdAt).toLocaleString()}</time></>;
+}

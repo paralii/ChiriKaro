@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { NotificationPanel } from '@/components/organisms/NotificationPanel';
 
 export function PortalTopbar({ title, userName, userAvatar, profileTo, profileHint }: { title: string; userName: string; userAvatar?: string | null; profileTo?: string; profileHint?: string }) {
   const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
@@ -7,6 +8,7 @@ export function PortalTopbar({ title, userName, userAvatar, profileTo, profileHi
       <div className="min-w-0 truncate text-sm text-text-secondary"><span className="hidden text-text-muted sm:inline">ChiriKaro <span className="px-2 text-border-strong">/</span></span>{title}</div>
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         <span className="mr-1 hidden text-xs text-text-muted lg:inline">{today}</span>
+        <NotificationPanel />
         {profileTo ? <div className="group relative flex items-center sm:gap-1">
           <Link aria-label="Open profile" aria-describedby="profile-help" to={profileTo} className="grid size-9 place-items-center overflow-hidden rounded-full bg-primary-soft text-sm font-bold text-primary-hover transition-colors duration-interactive hover:bg-primary hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">{userAvatar ? <img src={userAvatar} alt="" className="size-full object-cover" /> : userName.slice(0, 1).toUpperCase()}</Link>
           <Link to={profileTo} className="max-w-28 truncate rounded-sm text-sm font-semibold text-text-primary hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:max-w-40">{userName}</Link>

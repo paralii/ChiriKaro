@@ -9,6 +9,12 @@ export const API_ROUTES = {
     SUPER_ADMIN_WALLET_LEDGER: "/super-admin/wallet/ledger",
     SETTLEMENT: (base: string, id: string) => `${base}/${encodeURIComponent(id)}`,
   },
+  NOTIFICATIONS: {
+    LIST: '/notifications',
+    UNREAD_COUNT: '/notifications/unread-count',
+    READ_ALL: '/notifications/read-all',
+    MARK_READ: (id: string) => `/notifications/${encodeURIComponent(id)}/read`,
+  },
   SEARCH: {
     DIRECTORY: "/search/directory",
     DIRECTORY_AVAILABILITY: (listingId: string) => `/search/directory/${encodeURIComponent(listingId)}/availability`,

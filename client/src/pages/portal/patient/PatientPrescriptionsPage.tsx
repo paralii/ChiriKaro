@@ -5,7 +5,6 @@ import { Card } from '@/components/atoms/Card';
 import { Notice } from '@/components/atoms/Notice';
 import { EmptyState } from '@/components/molecules/EmptyState';
 import { PageHeading } from '@/components/molecules/PageHeading';
-import { SectionHeading } from '@/components/molecules/SectionHeading';
 import { appointmentService, type PatientPrescription } from '@/features/patient/services/appointmentService';
 import { getErrorMessage } from '@/shared/lib/http';
 

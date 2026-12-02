@@ -5,11 +5,13 @@ import type { IPaymentGateway } from "@application/interfaces/services/IPaymentG
 import { RefundStatus } from "@domain/enum/refund-status.enum.ts";
 import { AppointmentPaymentModel } from "@infrastructure/database/mongodb/models/AppointmentPaymentModel.ts";
 import { BadRequestError, ConflictError, NotFoundError } from "@shared/errors/index.ts";
+import type { INotificationUseCase } from "@application/interfaces/use-cases/INotificationUseCase.ts";
+import { NotificationType } from "@domain/enum/notification-type.enum.ts";
 
 const objectId = (value: string) => /^[a-f\d]{24}$/i.test(value);
 
 export class RefundUseCase implements IRefundUseCase {
-  constructor(private readonly repository: IRefundRepository, private readonly gateway: IPaymentGateway) {}
+  constructor(private readonly repository: IRefundRepository, private readonly gateway: IPaymentGateway, private readonly notifications?: INotificationUseCase) {}
   list(filters: RefundFilters): Promise<RefundPageDTO> {
     if (!Number.isSafeInteger(filters.page) || filters.page < 1 || !Number.isSafeInteger(filters.limit) || filters.limit < 1 || filters.limit > 100) throw new BadRequestError("Page must be positive and limit must be between 1 and 100");
     if (filters.patientId && !objectId(filters.patientId)) throw new BadRequestError("Patient ID is invalid");
@@ -21,17 +23,21 @@ export class RefundUseCase implements IRefundUseCase {
     if (!result) throw new NotFoundError("Refund");
     return result;
   }
-  request(input: { appointmentId: string; patientId: string; idempotencyKey: string; reason: string }): Promise<RefundDTO> {
+  async request(input: { appointmentId: string; patientId: string; idempotencyKey: string; reason: string }): Promise<RefundDTO> {
     if (!objectId(input.appointmentId) || !objectId(input.patientId)) throw new BadRequestError("Appointment or patient ID is invalid");
     if (!input.idempotencyKey.trim() || input.idempotencyKey.length > 128) throw new BadRequestError("Idempotency key must be between 1 and 128 characters");
     const reason = input.reason.trim();
     if (!reason || reason.length > 1000) throw new BadRequestError("Refund reason must be between 1 and 1000 characters");
-    return this.repository.request({ ...input, idempotencyKey: input.idempotencyKey.trim(), reason });
+    const refund = await this.repository.request({ ...input, idempotencyKey: input.idempotencyKey.trim(), reason });
+    await this.notify(refund.patientId, NotificationType.REFUND_REQUESTED, "Refund request received", "Your refund request has been sent for clinic review.", `/patient/appointments/${refund.appointmentId}`, `refund:${refund.refundId}:requested`);
+    return refund;
   }
   async review(input: { id: string; actorId: string; clinicId: string; status: RefundStatus.REJECTED | RefundStatus.APPROVED }): Promise<RefundDTO> {
     if (!objectId(input.id) || !objectId(input.actorId) || !objectId(input.clinicId)) throw new BadRequestError("Refund, reviewer, or clinic ID is invalid");
     const result = await this.repository.review(input);
     if (!result) throw new ConflictError("Refund is no longer pending review");
+    const approved = input.status === RefundStatus.APPROVED;
+    await this.notify(result.patientId, approved ? NotificationType.REFUND_APPROVED : NotificationType.REFUND_REJECTED, approved ? "Refund approved" : "Refund declined", approved ? "Your clinic approved the refund. It will be processed shortly." : "Your clinic declined the refund request.", `/patient/appointments/${result.appointmentId}`, `refund:${result.refundId}:${input.status.toLowerCase()}`);
     return result;
   }
   async issue(id: string, clinicId: string): Promise<RefundDTO> {
@@ -49,6 +55,7 @@ export class RefundUseCase implements IRefundUseCase {
       if (result.status === "processed") {
         const saved = await this.repository.recordProviderOutcome({ id, status: RefundStatus.SUCCEEDED, providerRefundId: result.id });
         if (!saved) throw new ConflictError("Refund outcome could not be recorded");
+        await this.notify(saved.patientId, NotificationType.REFUND_SUCCEEDED, "Refund processed", "Your refund has been processed to the original payment method.", `/patient/appointments/${saved.appointmentId}`, `refund:${saved.refundId}:succeeded`);
         return saved;
       }
       // Keep the record in PROCESSING with the provider reference for later webhook/reconciliation.
@@ -57,6 +64,12 @@ export class RefundUseCase implements IRefundUseCase {
       // Provider acceptance may have happened before a transport failure. Leave PROCESSING for reconciliation.
       return this.get(id, { clinicId });
     }
+  }
+
+  private async notify(userId: string, type: NotificationType, title: string, message: string, targetPath: string, eventKey: string): Promise<void> {
+    if (!this.notifications) return;
+    try { await this.notifications.create({ userId, type, title, message, targetPath, eventKey }); }
+    catch { /* Notification delivery must not roll back or obscure the financial operation. */ }
   }
 
   async handleWebhook(rawBody: Buffer, signature: string): Promise<void> {

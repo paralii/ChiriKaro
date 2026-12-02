@@ -23,6 +23,7 @@ import {
 import type { ConsultationDTO } from "@application/dto/consultation/consultation.dto.ts";
 import type { IConsultationAttachmentUseCase } from "@application/interfaces/use-cases/consultation/IConsultationAttachmentUseCase.ts";
 import type { PrescriptionUseCase } from "@application/use-cases/consultation/prescription.use-case.ts";
+import type { QueueNotificationService } from "@application/services/queue-notification.service.ts";
 
 const EMPTY_HISTORY: MedicalHistory = {
   existingConditions: [],
@@ -67,6 +68,7 @@ export class ConsultationUseCase implements IConsultationUseCase {
     private readonly attachments: IConsultationAttachmentUseCase,
     private readonly prescriptions: PrescriptionUseCase,
     private readonly patientHistory: IPatientHistoryRepository,
+    private readonly queueNotifications?: QueueNotificationService,
   ) {}
   private async authorize(clinicId: string, doctorUserId: string) {
     if (!Types.ObjectId.isValid(doctorUserId))
@@ -118,6 +120,7 @@ export class ConsultationUseCase implements IConsultationUseCase {
       });
       if (!moved)
         throw new ConflictError("Queue status changed. Refresh and retry.");
+      await this.queueNotifications?.statusChanged(moved);
     }
     const now = new Date();
     const appointment = entry.appointmentId
@@ -278,6 +281,7 @@ export class ConsultationUseCase implements IConsultationUseCase {
       throw new ConflictError(
         "Consultation was completed but queue completion needs reconciliation",
       );
+    await this.queueNotifications?.statusChanged(moved);
     return dto(completed);
   }
   async addAttachment(

@@ -18,6 +18,7 @@ import { clinicQueueRouter } from "@container/clinic-queue.container.ts";
 import { patientQueueRouter } from "@container/patient-queue.container.ts";
 import { analyticsRouter } from "@container/analytics.container.ts";
 import { billingRouter } from "@container/billing.container.ts";
+import { notificationRouter } from "@container/notification.container.ts";
 import { consultationRouter, patientPrescriptionRouter } from "@container/consultation.container.ts";
 import { clinicClinicalRecordsRouter, doctorClinicalRecordsRouter, patientClinicalRecordsRouter } from "@container/clinical-records.container.ts";
 
@@ -100,6 +101,7 @@ export class App {
     this.instance.use("/api", roleDashboardRouter);
     this.instance.use("/api", analyticsRouter);
     this.instance.use("/api", billingRouter);
+    this.instance.use("/api", notificationRouter);
   }
 
   public registerErrorHandlers(): void {

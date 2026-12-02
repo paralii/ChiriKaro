@@ -75,7 +75,7 @@ export class PrescriptionPdfService {
     if (doctor.registrationNumber) line(`Registration: ${doctor.registrationNumber}`, 9);
     line("This document was generated electronically from the finalized consultation record.", 8, false, "0.40 0.45 0.50");
 
-    const pageRefs = pages.map((_, index) => `${6 + index * 2} 0 R`).join(" ");
+    const pageRefs = pages.map((_, index) => `${3 + index * 2} 0 R`).join(" ");
     const objects = ["<< /Type /Catalog /Pages 2 0 R >>", `<< /Type /Pages /Kids [${pageRefs}] /Count ${pages.length} >>`];
     pages.forEach((page, index) => {
       const pageObject = 3 + index * 2;

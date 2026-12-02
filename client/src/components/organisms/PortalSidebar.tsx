@@ -26,7 +26,7 @@ export function PortalSidebar({ role, workspaceName, items, pendingCount = 0, on
           <span aria-hidden="true" className="grid size-7 place-items-center rounded-full border border-border text-sm text-primary-hover">?</span>
           <span><strong className="block text-xs font-semibold text-text-primary">Need a hand?</strong><small className="mt-1 block text-xs text-text-muted">Contact support</small></span>
         </div> : null}
-        <ConfirmedSignOutButton className={`${sideLinkClass()} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`} onSignOut={onLogout}><SideMark />Sign out</ConfirmedSignOutButton>
+        <ConfirmedSignOutButton className={`${sideLinkClass()} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`} onSignOut={async () => { onLogout(); }}><SideMark />Sign out</ConfirmedSignOutButton>
       </div>
     </aside>
   );

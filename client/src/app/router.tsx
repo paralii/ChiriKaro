@@ -29,7 +29,6 @@ import PatientProfilePage from '@/pages/portal/patient/PatientProfilePage';
 import PatientClinicsPage from '@/pages/portal/patient/PatientClinicsPage';
 import PatientAppointmentsPage from '@/pages/portal/patient/PatientAppointmentsPage';
 import PatientAppointmentDetailsPage from '@/pages/portal/patient/PatientAppointmentDetailsPage';
-import PatientQueuePage from '@/pages/portal/patient/PatientQueuePage';
 import PatientClinicProfilePage from '@/pages/portal/patient/PatientClinicProfilePage';
 import PatientDoctorProfilePage from '@/pages/portal/patient/PatientDoctorProfilePage';
 import PatientAppointmentReviewPage from '@/pages/portal/patient/PatientAppointmentReviewPage';
@@ -66,7 +65,7 @@ export default function AppRouter() {
           <Route path="appointments/:appointmentId" element={<PatientAppointmentDetailsPage />} />
           <Route path="prescriptions" element={<PatientPrescriptionsPage />} />
           <Route path="care-records" element={<PatientClinicalRecordsPage />} />
-          <Route path="queue" element={<PatientQueuePage />} />
+          <Route path="queue" element={<Navigate to="/patient/dashboard" replace />} />
           <Route path="profile" element={<PatientProfilePage />} />
         </Route>
       </Route>

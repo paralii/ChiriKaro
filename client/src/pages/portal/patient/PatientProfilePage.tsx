@@ -5,6 +5,7 @@ import { Dialog, DialogAction } from '@/components/atoms/Dialog';
 import { Notices } from '@/components/molecules/Notices';
 import { SectionHeading } from '@/components/molecules/SectionHeading';
 import { PatientProfileForm } from '@/features/patient/components/PatientProfileForm';
+import { PatientHealthRecordsSection } from '@/features/patient/components/PatientHealthRecordsSection';
 import { patientService } from '@/features/patient/services/patientService';
 import { profileAvatarService } from '@/features/auth/services/profileAvatarService';
 import { useLogout } from '@/features/auth/hooks/useLogout';
@@ -63,6 +64,8 @@ export default function PatientProfilePage() {
           <SectionHeading title="Personal information" description="Edit your name and manage the picture shown in your workspace." />
           <PatientProfileForm name={user.name} email={user.email} avatar={user.avatar} busy={busy} onSave={save} onUploadAvatar={uploadAvatar} onRemoveAvatar={removeAvatar} />
         </Card>
+
+        <PatientHealthRecordsSection />
 
         <section aria-labelledby="account-actions-title" className="flex flex-col gap-3 rounded-xl border border-border bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div><h2 id="account-actions-title" className="m-0 text-sm font-semibold text-text-primary">Account actions</h2><p className="mb-0 mt-0.5 text-xs text-text-muted">Sign out of ChiriKaro on this device.</p></div>

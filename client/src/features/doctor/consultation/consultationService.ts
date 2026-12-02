@@ -10,6 +10,7 @@ export type ConsultationData = {
   prescriptions: Array<{ medicine: string; dosage: string; frequency: string; duration: string; instructions: string }>;
 };
 export type Prescription = ConsultationData['prescriptions'][number];
+export type ConsultationPatientHealthRecord = { id: string; category: string | null; fileName: string; contentType: string; fileSize: number; uploadedAt: string };
 export type SymptomAnalysis = { summary: string; considerations: Array<{ consideration: string; rationale: string }>; questions: string[]; warningSigns: string[]; inputFingerprint?: string };
 export type PatientBrief = { overview: string; medicalHistory: string[]; previousDiagnoses: string[]; prescriptions: string[]; treatmentHistory: string[]; followUps: string[]; recordsReviewed: string[]; inputFingerprint?: string };
 export type PatientInsights = { recordedFacts: string[]; interpretations: string[]; insufficientInformation: boolean; inputFingerprint?: string };
@@ -29,6 +30,8 @@ export const consultationService = {
   save: async (id: string, body: { data: ConsultationData; medicalHistorySnapshot: MedicalHistory }) => data(await api.put<ApiResponse<Consultation>>(API_ROUTES.DOCTOR.CONSULTATION(id), body), 'Saved consultation was not returned.'),
   finalize: async (id: string) => data(await api.post<ApiResponse<Consultation>>(API_ROUTES.DOCTOR.CONSULTATION_FINALIZE(id)), 'Finalized consultation was not returned.'),
   history: async (patientId: string) => data(await api.get<ApiResponse<Consultation[]>>(API_ROUTES.DOCTOR.CONSULTATION_RECORDS(patientId)), 'Previous consultations were not returned.'),
+  patientHealthRecords: async (id: string) => data(await api.get<ApiResponse<ConsultationPatientHealthRecord[]>>(API_ROUTES.DOCTOR.CONSULTATION_HEALTH_RECORDS(id)), 'Patient health records were not returned.'),
+  patientHealthRecord: async (id: string, recordId: string, download = false) => (await http.get<Blob>(`${API_ROUTES.DOCTOR.CONSULTATION_HEALTH_RECORD(id, recordId)}${download ? '?download=true' : ''}`, { responseType: 'blob' })).data,
   getMedicalHistory: async (patientId: string) => data(await api.get<ApiResponse<{ history: MedicalHistory; updatedBy: string | null; updatedAt: string | null }>>(API_ROUTES.DOCTOR.CONSULTATION_HISTORY(patientId)), 'Medical history was not returned.'),
   updateHistory: async (patientId: string, history: MedicalHistory) => data(await api.put<ApiResponse<{ history: MedicalHistory; updatedBy: string; updatedAt: string }>>(API_ROUTES.DOCTOR.CONSULTATION_HISTORY(patientId), history), 'Updated medical history was not returned.'),
   upload: async (id: string, file: File, category: string) => {

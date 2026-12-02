@@ -19,4 +19,8 @@ export const clinicalRecordsService = {
     const response = await http.get<Blob>(`${API_ROUTES.PATIENT.HEALTH_RECORD(record.id)}${download ? '?download=true' : ''}`, { responseType: 'blob' });
     return window.URL.createObjectURL(response.data);
   },
+  removeHealthRecord: async (id: string) => {
+    const response = await http.delete<Envelope<null>>(API_ROUTES.PATIENT.HEALTH_RECORD(id));
+    return response.data;
+  },
 };

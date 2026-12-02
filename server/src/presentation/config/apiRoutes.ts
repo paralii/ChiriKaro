@@ -64,6 +64,8 @@ export const API_ROUTES = {
     CONSULTATION_BY_ID: "/consultations/:consultationId",
     CONSULTATION_PATIENT_HISTORY: "/consultations/patients/:patientUserId/history",
     CONSULTATION_PATIENT_RECORDS: "/consultations/patients/:patientUserId/records",
+    CONSULTATION_HEALTH_RECORDS: "/consultations/:consultationId/health-records",
+    CONSULTATION_HEALTH_RECORD: "/consultations/:consultationId/health-records/:recordId",
     CONSULTATION_FINALIZE: "/consultations/:consultationId/finalize",
     CONSULTATION_PRESCRIPTION_PDF: "/consultations/:consultationId/prescription.pdf",
     CONSULTATION_ATTACHMENTS: "/consultations/:consultationId/attachments",

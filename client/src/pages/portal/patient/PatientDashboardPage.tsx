@@ -6,6 +6,7 @@ import { Notices } from '@/components/molecules/Notices';
 import { SectionHeading } from '@/components/molecules/SectionHeading';
 import { PatientAppointmentStatusBadge } from '@/features/patient/components/PatientAppointmentStatusBadge';
 import { PatientDoctorRecommendations } from '@/features/patient/components/PatientDoctorRecommendations';
+import { PatientQueueWidget } from '@/features/patient/components/PatientQueueWidget';
 import { appointmentService } from '@/features/patient/services/appointmentService';
 import { getErrorMessage } from '@/shared/lib/http';
 import { useAppSelector } from '@/store/hooks';
@@ -62,6 +63,7 @@ export default function PatientDashboardPage() {
 
     <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(15rem,0.85fr)]">
       <div className="grid min-w-0 content-start gap-4">
+        <PatientQueueWidget />
         <Card className="mt-0 min-w-0 overflow-hidden shadow-sm">
           <SectionHeading title="Next appointment" description="Your next visit and anything you need to do." />
           <div className="p-3 sm:p-4">
@@ -94,7 +96,6 @@ export default function PatientDashboardPage() {
           <nav aria-label="Patient quick actions" className="grid gap-1.5 p-3 sm:p-4">
             {quickAction('/patient/clinics', '⌕', 'Find a clinic')}
             {quickAction('/patient/appointments', '▣', 'Appointments')}
-            {quickAction('/patient/queue', '#', 'My queue')}
             {quickAction('/patient/prescriptions', '＋', 'Prescriptions')}
           </nav>
         </Card>

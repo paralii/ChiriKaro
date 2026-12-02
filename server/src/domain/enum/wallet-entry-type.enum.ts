@@ -1,0 +1,15 @@
+export enum WalletEntryType {
+  CREDIT = "CREDIT",
+  DEBIT = "DEBIT",
+  REFUND = "REFUND",
+  ADJUSTMENT_CREDIT = "ADJUSTMENT_CREDIT",
+  ADJUSTMENT_DEBIT = "ADJUSTMENT_DEBIT",
+  REVERSAL = "REVERSAL",
+}
+
+export enum WalletEntryStatus {
+  PENDING = "PENDING",
+  POSTED = "POSTED",
+  FAILED = "FAILED",
+  REVERSED = "REVERSED",
+}

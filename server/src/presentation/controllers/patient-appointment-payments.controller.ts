@@ -4,6 +4,7 @@ import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { ValidationError } from "@shared/errors/index.ts";
 import { MESSAGES } from "@shared/constants/messages.constants.ts";
 import type { PatientBookingCheckoutUseCase } from "@application/use-cases/patient/patient-booking-checkout.use-case.ts";
+import type { IRefundUseCase } from "@application/interfaces/use-cases/IRefundUseCase.ts";
 
 type RawBodyRequest = Request & { rawBody?: Buffer };
 
@@ -11,6 +12,7 @@ export class PatientAppointmentPaymentsController {
   constructor(
     private readonly payments: IPatientAppointmentPaymentsUseCase,
     private readonly bookingCheckout?: PatientBookingCheckoutUseCase,
+    private readonly refunds?: IRefundUseCase,
   ) {}
 
   createOrder = async (
@@ -117,6 +119,7 @@ export class PatientAppointmentPaymentsController {
         signature,
         req.get("x-razorpay-event-id") ?? undefined,
       );
+      if (this.refunds) await this.refunds.handleWebhook(req.rawBody, signature);
       if (this.bookingCheckout) {
         const event = JSON.parse(req.rawBody.toString("utf8")) as {
           event?: string;

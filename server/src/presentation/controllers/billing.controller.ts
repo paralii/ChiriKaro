@@ -8,6 +8,8 @@ import type {
   SettlementFilters,
 } from "@application/dto/billing/billing.dto.ts";
 import type { IBillingUseCase } from "@application/interfaces/use-cases/IBillingUseCase.ts";
+import type { IRefundUseCase } from "@application/interfaces/use-cases/IRefundUseCase.ts";
+import { RefundStatus } from "@domain/enum/refund-status.enum.ts";
 import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { BadRequestError, ForbiddenError } from "@shared/errors/index.ts";
 const stringQuery = (value: unknown): string | null =>
@@ -31,7 +33,54 @@ const pageQuery = (value: unknown, fallback: number): number => {
   return parsed;
 };
 export class BillingController {
-  constructor(private readonly useCase: IBillingUseCase) {}
+  constructor(private readonly useCase: IBillingUseCase, private readonly refundUseCase?: IRefundUseCase) {}
+
+  requestRefund = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!this.refundUseCase) throw new Error("Refund service is unavailable");
+      const body = req.body as { reason?: unknown; idempotencyKey?: unknown };
+      if (typeof body.reason !== "string" || typeof body.idempotencyKey !== "string") throw new BadRequestError("Refund reason and idempotency key are required");
+      ApiResponse.created(res, "Refund request submitted for review", await this.refundUseCase.request({ appointmentId: String(req.params.appointmentId), patientId: req.user!.sub, reason: body.reason, idempotencyKey: body.idempotencyKey }));
+    } catch (error) { next(error); }
+  };
+
+  refunds = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!this.refundUseCase) throw new Error("Refund service is unavailable");
+      const status = stringQuery(req.query.status);
+      if (status && !Object.values(RefundStatus).includes(status as RefundStatus)) throw new BadRequestError("Refund status is invalid");
+      const page = pageQuery(req.query.page, 1), limit = pageQuery(req.query.limit, 20);
+      const result = await this.refundUseCase.list({ page, limit, status: status as RefundStatus | null, patientId: req.user!.role === Role.PATIENT ? req.user!.sub : null, clinicId: req.user!.role === Role.CLINIC_ADMIN ? req.user!.clinicId ?? null : null });
+      ApiResponse.paginated(res, "Refunds retrieved", result.items, { page: result.page, limit: result.limit, totalItems: result.totalItems, totalPages: result.totalPages });
+    } catch (error) { next(error); }
+  };
+
+  refund = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!this.refundUseCase) throw new Error("Refund service is unavailable");
+      const id = req.params.refundId;
+      if (typeof id !== "string") throw new BadRequestError("Refund ID is required");
+      ApiResponse.success(res, "Refund retrieved", await this.refundUseCase.get(id, { ...(req.user!.role === Role.PATIENT ? { patientId: req.user!.sub } : {}), ...(req.user!.role === Role.CLINIC_ADMIN && req.user!.clinicId ? { clinicId: req.user!.clinicId } : {}) }));
+    } catch (error) { next(error); }
+  };
+
+  reviewRefund = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!this.refundUseCase) throw new Error("Refund service is unavailable");
+      const status = (req.body as { status?: unknown }).status;
+      if (status !== RefundStatus.APPROVED && status !== RefundStatus.REJECTED) throw new BadRequestError("Refund status must be APPROVED or REJECTED");
+      if (!req.user!.clinicId) throw new ForbiddenError(MESSAGES.request.accountIsNotLinkedToAClinic);
+      ApiResponse.success(res, "Refund review recorded", await this.refundUseCase.review({ id: String(req.params.refundId), actorId: req.user!.sub, clinicId: req.user!.clinicId, status }));
+    } catch (error) { next(error); }
+  };
+
+  issueRefund = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!this.refundUseCase) throw new Error("Refund service is unavailable");
+      if (!req.user!.clinicId) throw new ForbiddenError(MESSAGES.request.accountIsNotLinkedToAClinic);
+      ApiResponse.success(res, "Refund processing status retrieved", await this.refundUseCase.issue(String(req.params.refundId), req.user!.clinicId));
+    } catch (error) { next(error); }
+  };
   transactions = async (
     req: Request,
     res: Response,

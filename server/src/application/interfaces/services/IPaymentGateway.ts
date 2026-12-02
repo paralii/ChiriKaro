@@ -11,6 +11,7 @@ export type ProviderPayment = {
   status: string;
   captured: boolean;
 };
+export type ProviderRefund = { id: string; payment_id: string; amount: number; currency: string; status: string };
 export interface IPaymentGateway {
   getMode(): "MOCK" | "RAZORPAY";
   getPublicKeyId(): string;
@@ -31,4 +32,5 @@ export interface IPaymentGateway {
   ): boolean;
   verifyWebhookSignature(rawBody: Buffer, signature: string): boolean;
   fetchPayment(paymentId: string): Promise<ProviderPayment>;
+  createRefund(paymentId: string, amountMinor: number, receipt: string): Promise<ProviderRefund>;
 }

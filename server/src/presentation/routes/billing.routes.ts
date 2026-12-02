@@ -15,6 +15,7 @@ export function BillingRouter(controller: BillingController, middleware: { authe
   router.get("/clinic/refunds/:refundId", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.refund);
   router.patch("/clinic/refunds/:refundId/review", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.reviewRefund);
   router.post("/clinic/refunds/:refundId/issue", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.issueRefund);
+  router.post("/clinic/refunds/:refundId/retry", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.retryRefund);
   router.get("/super-admin/refunds", middleware.authenticate, middleware.authorize(Role.SUPER_ADMIN), controller.refunds);
   router.get("/super-admin/wallet", middleware.authenticate, middleware.authorize(Role.SUPER_ADMIN), controller.walletBalance);
   router.get("/super-admin/wallet/ledger", middleware.authenticate, middleware.authorize(Role.SUPER_ADMIN), controller.walletLedger);

@@ -6,5 +6,4 @@ export interface IAppointmentPaymentRepository {
   getRefundReviewStatus(
     appointmentId: string,
   ): Promise<"NOT_REQUIRED" | "PENDING_REVIEW" | null>;
-  markRefundReviewPending(appointmentId: string): Promise<void>;
 }

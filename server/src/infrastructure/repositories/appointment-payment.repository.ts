@@ -21,13 +21,4 @@ export class AppointmentPaymentRepository implements IAppointmentPaymentReposito
       .exec();
     return row?.refundReviewStatus ?? null;
   }
-  async markRefundReviewPending(appointmentId: string) {
-    await AppointmentPaymentModel.updateOne(
-      {
-        appointmentId: new Types.ObjectId(appointmentId),
-        status: PaymentStatus.SUCCEEDED,
-      },
-      { $set: { refundReviewStatus: "PENDING_REVIEW" } },
-    ).exec();
-  }
 }

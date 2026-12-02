@@ -8,6 +8,8 @@ export interface IRefundRepository {
   review(input: { id: string; actorId: string; clinicId: string; status: RefundStatus.REJECTED | RefundStatus.APPROVED }): Promise<RefundDTO | null>;
   markProcessing(id: string): Promise<boolean>;
   claimForIssue(id: string, clinicId: string): Promise<boolean>;
+  reopenFailed(id: string, clinicId: string): Promise<boolean>;
+  resetRetry(id: string, clinicId: string): Promise<void>;
   recordProviderOutcome(input: { id: string; status: RefundStatus; providerRefundId?: string; failureCode?: string }): Promise<RefundDTO | null>;
   recordWebhookOutcome(input: { providerRefundId: string; status: RefundStatus.SUCCEEDED | RefundStatus.FAILED; failureCode?: string }): Promise<RefundDTO | null>;
 }

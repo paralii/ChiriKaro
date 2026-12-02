@@ -103,6 +103,14 @@ export class BillingController {
       ApiResponse.success(res, "Refund processing status retrieved", await this.refundUseCase.issue(String(req.params.refundId), req.user!.clinicId));
     } catch (error) { next(error); }
   };
+
+  retryRefund = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!this.refundUseCase) throw new Error("Refund service is unavailable");
+      if (!req.user!.clinicId) throw new ForbiddenError(MESSAGES.request.accountIsNotLinkedToAClinic);
+      ApiResponse.success(res, "Refund retry submitted", await this.refundUseCase.retry(String(req.params.refundId), req.user!.clinicId));
+    } catch (error) { next(error); }
+  };
   transactions = async (
     req: Request,
     res: Response,

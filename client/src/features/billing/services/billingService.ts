@@ -30,6 +30,11 @@ export const billingService = {
     if (!result.data) throw new Error('Refund processing status was not returned.');
     return result.data;
   },
+  async retryClinicRefund(id: string) {
+    const result = await api.post<Envelope<Refund>>(API_ROUTES.BILLING.CLINIC_REFUND_RETRY(id), {});
+    if (!result.data) throw new Error('Refund retry status was not returned.');
+    return result.data;
+  },
   async wallet(ownerId: string, ownerType: 'PATIENT' | 'CLINIC') {
     const params = query({ ownerId, ownerType });
     const [balance, ledger] = await Promise.all([

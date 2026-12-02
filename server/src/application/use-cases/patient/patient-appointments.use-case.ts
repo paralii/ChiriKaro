@@ -323,10 +323,9 @@ export class PatientAppointmentsUseCase implements IPatientAppointmentsUseCase {
       endsAt: cancelled.slot.endsAt,
       holdExpiresAt: cancelled.holdExpiresAt,
     });
-    await this._payments.markRefundReviewPending(appointmentId);
     return {
       ...toDTO(cancelled, this._listingIdService),
-      cancellationRefundReviewStatus: "PENDING_REVIEW",
+      cancellationRefundReviewStatus: "NOT_REQUIRED",
     };
   }
 

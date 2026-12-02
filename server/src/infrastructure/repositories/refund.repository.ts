@@ -89,6 +89,21 @@ export class RefundRepository implements IRefundRepository {
     return result.modifiedCount === 1;
   }
 
+  async reopenFailed(id: string, clinicId: string): Promise<boolean> {
+    const result = await RefundModel.updateOne(
+      { _id: id, clinicId: new Types.ObjectId(clinicId), status: RefundStatus.FAILED },
+      { $set: { status: RefundStatus.APPROVED, processedAt: null } },
+    ).exec();
+    return result.modifiedCount === 1;
+  }
+
+  async resetRetry(id: string, clinicId: string): Promise<void> {
+    await RefundModel.updateOne(
+      { _id: id, clinicId: new Types.ObjectId(clinicId), status: RefundStatus.APPROVED },
+      { $set: { status: RefundStatus.FAILED, processedAt: new Date() } },
+    ).exec();
+  }
+
   async recordProviderOutcome(input: { id: string; status: RefundStatus; providerRefundId?: string; failureCode?: string }): Promise<RefundDTO | null> {
     let current = await RefundModel.findOne({ _id: input.id, status: RefundStatus.PROCESSING }).exec();
     if (!current) return null;

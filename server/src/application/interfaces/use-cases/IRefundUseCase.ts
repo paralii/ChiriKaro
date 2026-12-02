@@ -7,5 +7,6 @@ export interface IRefundUseCase {
   request(input: { appointmentId: string; patientId: string; idempotencyKey: string; reason: string }): Promise<RefundDTO>;
   review(input: { id: string; actorId: string; clinicId: string; status: RefundStatus.REJECTED | RefundStatus.APPROVED }): Promise<RefundDTO>;
   issue(id: string, clinicId: string): Promise<RefundDTO>;
+  retry(id: string, clinicId: string): Promise<RefundDTO>;
   handleWebhook(rawBody: Buffer, signature: string): Promise<void>;
 }

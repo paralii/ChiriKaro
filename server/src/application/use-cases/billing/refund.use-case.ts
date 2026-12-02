@@ -3,6 +3,7 @@ import type { IRefundUseCase } from "@application/interfaces/use-cases/IRefundUs
 import type { RefundDTO, RefundFilters, RefundPageDTO } from "@application/dto/billing/financial-contracts.dto.ts";
 import type { IPaymentGateway } from "@application/interfaces/services/IPaymentGateway.ts";
 import { RefundStatus } from "@domain/enum/refund-status.enum.ts";
+import { PaymentStatus } from "@domain/enum/payment-status.enum.ts";
 import { AppointmentPaymentModel } from "@infrastructure/database/mongodb/models/AppointmentPaymentModel.ts";
 import { BadRequestError, ConflictError, NotFoundError } from "@shared/errors/index.ts";
 import type { INotificationUseCase } from "@application/interfaces/use-cases/INotificationUseCase.ts";
@@ -71,6 +72,29 @@ export class RefundUseCase implements IRefundUseCase {
       // Provider acceptance may have happened before a transport failure. Leave PROCESSING for reconciliation.
       return this.get(id, { clinicId });
     }
+  }
+
+  async retry(id: string, clinicId: string): Promise<RefundDTO> {
+    if (!objectId(id) || !objectId(clinicId)) throw new BadRequestError("Refund or clinic ID is invalid");
+    const current = await this.repository.getById(id, { clinicId });
+    if (!current) throw new NotFoundError("Refund");
+    if (current.status !== RefundStatus.FAILED) throw new ConflictError("Only failed refunds can be retried");
+    if (!(await this.repository.reopenFailed(id, clinicId))) return this.get(id, { clinicId });
+    const payment = await AppointmentPaymentModel.findOneAndUpdate(
+      { _id: current.paymentId, status: PaymentStatus.SUCCEEDED, refundReservedAmountMinor: 0, activeSettlementId: null, completedSettlementId: null },
+      { $set: { refundReservedAmountMinor: current.amountMinor, refundReviewStatus: "PENDING_REVIEW" } },
+      { returnDocument: "after" },
+    ).select({ providerPaymentId: 1 }).lean().exec();
+    if (!payment) {
+      await this.repository.resetRetry(id, clinicId);
+      throw new ConflictError("Payment is no longer eligible for a retry");
+    }
+    if (!payment.providerPaymentId) {
+      await AppointmentPaymentModel.updateOne({ _id: current.paymentId, refundReservedAmountMinor: current.amountMinor }, { $set: { refundReservedAmountMinor: 0, refundReviewStatus: "NOT_REQUIRED" } }).exec();
+      await this.repository.resetRetry(id, clinicId);
+      throw new ConflictError("Payment is no longer eligible for a retry");
+    }
+    return this.issue(id, clinicId);
   }
 
   private async notify(userId: string, type: NotificationType, title: string, message: string, targetPath: string, eventKey: string): Promise<void> {

@@ -20,7 +20,10 @@ import { doctorService } from '@/features/doctor/services/doctorService';
 import { openSignedUrl } from '@/services/storageService';
 import { emptyDoctorOnboardingProfile, findInvalidHours, findResumeStep, hasCompleteDoctorHours, toDisplayWorkingHours, toDoctorWorkingHours } from '@/shared/utils/doctor';
 import type { DoctorOnboardingProfile, DoctorOnboardingStep, WorkingHour } from '@/shared/types';
-import { useAppSelector } from '@/store/hooks';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { setUser } from '@/features/auth/store/authSlice';
+import { ProfilePictureControl } from '@/features/auth/components/ProfilePictureControl';
+import { profileAvatarService } from '@/features/auth/services/profileAvatarService';
 
 const steps = ['Basic information', 'Professional details', 'Practice details', 'Working hours', 'Documents', 'Review'];
 const docTypes = ['Professional license', 'Qualification certificate', 'Identity document', 'Additional certificate'];
@@ -42,12 +45,14 @@ function clinicScheduleAsDisplayHours(clinicHours: WorkingHour[]): WorkingHour[]
 
 export default function DoctorOnboardingPage() {
   const user = useAppSelector((state) => state.auth.user)!;
+  const dispatch = useAppDispatch();
   const [profile, setProfile] = useState<DoctorOnboardingProfile | null>(null);
   const analytics = useAnalytics('DOCTOR', profile?.onboardingStatus === 'VERIFIED');
   const [clinicSpecializations, setClinicSpecializations] = useState<string[]>([]);
   const [clinicWorkingHours, setClinicWorkingHours] = useState<WorkingHour[]>([]);
   const [step, setStep] = useState(0);
   const { busy, error, message, setError, run } = useAction();
+  const avatarAction = useAction();
   const locked = profile?.onboardingStatus === 'PENDING_VERIFICATION' || profile?.onboardingStatus === 'VERIFIED';
 
   useEffect(() => {
@@ -211,14 +216,31 @@ export default function DoctorOnboardingPage() {
     setStep(5);
   };
 
+  const uploadAvatar = (file: File) => void avatarAction.run(async () => {
+    const updated = await profileAvatarService.upload(file);
+    dispatch(setUser(updated));
+    return updated;
+  }, { success: 'Profile picture updated.', fallback: 'Could not upload your profile picture.' });
+
+  const removeAvatar = () => void avatarAction.run(async () => {
+    const updated = await profileAvatarService.remove();
+    dispatch(setUser(updated));
+    return updated;
+  }, { success: 'Profile picture removed.', fallback: 'Could not remove your profile picture.' });
+
   return (
     <div className="grid gap-5 [&>section]:mt-0">
       {profile?.onboardingStatus === 'VERIFIED' && analytics.error ? <Notices error={analytics.error} /> : null}
       {profile?.onboardingStatus === 'VERIFIED' ? <AnalyticsPanel {...analytics} mode="doctor" /> : null}
       <Notices error={error} message={message} />
+      <Notices error={avatarAction.error} message={avatarAction.message} />
       {!profile && busy ? <Card className="overflow-hidden p-4 text-sm text-text-muted sm:p-5">Loading your onboarding profile...</Card> : null}
       {profile ? (
         <>
+          <Card className="mt-0 overflow-hidden shadow-sm">
+            <SectionHeading title="Your account picture" description="This picture appears in your doctor workspace and public profile." />
+            <div className="p-4 sm:p-5"><ProfilePictureControl name={user.name} avatar={user.avatar} busy={avatarAction.busy} onUpload={uploadAvatar} onRemove={removeAvatar} /></div>
+          </Card>
           {profile.onboardingStatus === 'PENDING_VERIFICATION' ? (
             <Card className="overflow-hidden pb-5">
               <Notice tone="warning" className="mx-4 mt-4 sm:mx-5 sm:mt-5">

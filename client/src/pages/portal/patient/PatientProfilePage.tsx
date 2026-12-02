@@ -6,7 +6,7 @@ import { Notices } from '@/components/molecules/Notices';
 import { SectionHeading } from '@/components/molecules/SectionHeading';
 import { PatientProfileForm } from '@/features/patient/components/PatientProfileForm';
 import { patientService } from '@/features/patient/services/patientService';
-import { ChangePasswordForm } from '@/features/auth/components/ChangePasswordForm';
+import { profileAvatarService } from '@/features/auth/services/profileAvatarService';
 import { useLogout } from '@/features/auth/hooks/useLogout';
 import { setUser } from '@/features/auth/store/authSlice';
 import { useAction } from '@/shared/hooks/useAction';
@@ -20,14 +20,31 @@ export default function PatientProfilePage() {
   const [logoutBusy, setLogoutBusy] = useState(false);
   const logout = useLogout();
 
-  const save = (name: string, avatar: string | null) => {
+  const save = async (name: string): Promise<boolean> => {
     const normalizedName = name.trim();
-    if (normalizedName.length < 2 || normalizedName.length > 100) return setError('Name must be between 2 and 100 characters long.');
+    if (normalizedName.length < 2 || normalizedName.length > 100) { setError('Name must be between 2 and 100 characters long.'); return false; }
+    const profile = await run(async () => {
+      const updated = await patientService.updateProfile({ name: normalizedName });
+      dispatch(setUser({ ...user, name: updated.name, avatar: updated.avatar }));
+      return updated;
+    }, { success: 'Name updated.', fallback: 'Could not save your name.' });
+    return Boolean(profile);
+  };
+
+  const uploadAvatar = (file: File) => {
     void run(async () => {
-      const profile = await patientService.updateProfile({ name: normalizedName, avatar });
-      dispatch(setUser({ ...user, name: profile.name, avatar: profile.avatar }));
+      const profile = await profileAvatarService.upload(file);
+      dispatch(setUser(profile));
       return profile;
-    }, { success: 'Patient profile saved.', fallback: 'Could not save your profile.' });
+    }, { success: 'Profile picture updated.', fallback: 'Could not upload your profile picture.' });
+  };
+
+  const removeAvatar = () => {
+    void run(async () => {
+      const profile = await profileAvatarService.remove();
+      dispatch(setUser(profile));
+      return profile;
+    }, { success: 'Profile picture removed.', fallback: 'Could not remove your profile picture.' });
   };
 
   const confirmLogout = async () => {
@@ -41,21 +58,16 @@ export default function PatientProfilePage() {
   return (
     <>
       <Notices error={error} message={message} />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(18rem,0.8fr)]">
-        <Card className="mt-0 overflow-hidden pb-5">
-          <SectionHeading title="Personal information" description="Update the information your patient account currently supports." />
-          <PatientProfileForm name={user.name} email={user.email} avatar={user.avatar} busy={busy} onSave={save} />
+      <div className="min-w-0 space-y-4 sm:space-y-5">
+        <Card className="mt-0 min-w-0 overflow-hidden shadow-sm">
+          <SectionHeading title="Personal information" description="Edit your name and manage the picture shown in your workspace." />
+          <PatientProfileForm name={user.name} email={user.email} avatar={user.avatar} busy={busy} onSave={save} onUploadAvatar={uploadAvatar} onRemoveAvatar={removeAvatar} />
         </Card>
-        <div className="grid content-start gap-4">
-          <Card className="mt-0 overflow-hidden pb-5"><ChangePasswordForm /></Card>
-          <Card className="mt-0 overflow-hidden">
-            <SectionHeading title="Account settings" description="Manage access to your patient account." />
-            <div className="grid gap-3 p-4 sm:p-5">
-              <div><span className="block text-xs font-semibold uppercase tracking-wide text-text-muted">Sign-in email</span><p className="mb-0 mt-1 break-all text-sm font-medium text-text-primary">{user.email}</p><p className="mb-0 mt-1 text-xs text-text-muted">Email changes are not supported in this profile API.</p></div>
-              <Button type="button" variant="secondary" className="justify-self-start" onClick={() => setLogoutOpen(true)}>Sign out</Button>
-            </div>
-          </Card>
-        </div>
+
+        <section aria-labelledby="account-actions-title" className="flex flex-col gap-3 rounded-xl border border-border bg-surface px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div><h2 id="account-actions-title" className="m-0 text-sm font-semibold text-text-primary">Account actions</h2><p className="mb-0 mt-0.5 text-xs text-text-muted">Sign out of ChiriKaro on this device.</p></div>
+          <Button type="button" size="sm" variant="secondary" className="border-danger/25 text-danger hover:border-danger/50 hover:bg-danger-soft" onClick={() => setLogoutOpen(true)}>Sign out</Button>
+        </section>
       </div>
       <Dialog open={logoutOpen} onClose={() => { if (!logoutBusy) setLogoutOpen(false); }} title="Sign out of ChiriKaro?" description="You will need to sign in again to access your patient portal." variant="warning" closeOnBackdrop={!logoutBusy} closeOnEscape={!logoutBusy} footer={<>
         <DialogAction variant="secondary" disabled={logoutBusy} onClick={() => setLogoutOpen(false)}>Stay signed in</DialogAction>

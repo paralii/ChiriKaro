@@ -7,6 +7,7 @@ import { PortalTemplate } from "@/components/templates/PortalTemplate";
 import { useLogout } from "@/features/auth/hooks/useLogout";
 import { sideLinkClass } from "@/shared/utils/sideLinkClass";
 import { useAppSelector } from "@/store/hooks";
+import { ConfirmedSignOutButton } from "@/components/organisms/ConfirmedSignOutButton";
 
 const items = [
   { path: "/staff/dashboard", label: "Overview" },
@@ -22,6 +23,8 @@ export default function StaffPortalLayout() {
     ? "Clinic queue"
     : location.pathname.includes("treatment-plans")
       ? "Treatment plans"
+      : location.pathname.includes("profile")
+        ? "Profile settings"
       : "Overview";
   return (
     <PortalTemplate
@@ -45,20 +48,18 @@ export default function StaffPortalLayout() {
                 {item.label}
               </NavLink>
             ))}
+          <NavLink to="/staff/profile" className={({ isActive }) => `${sideLinkClass(isActive)} focus-visible:outline-2 focus-visible:outline-focus`}><SideMark />Profile settings</NavLink>
           </nav>
-          <button
-            className="mt-auto rounded p-3 text-left text-sm"
-            onClick={logout}
-          >
-            Sign out
-          </button>
+          <ConfirmedSignOutButton className="mt-auto rounded p-3 text-left text-sm" onSignOut={logout}>Sign out</ConfirmedSignOutButton>
         </aside>
       }
       topbar={
         <PortalTopbar
           title={title}
           userName={user.name}
-          profileTo="/staff/dashboard"
+          userAvatar={user.avatar}
+          profileTo="/staff/profile"
+          profileHint="Update your account email and password."
         />
       }
     >

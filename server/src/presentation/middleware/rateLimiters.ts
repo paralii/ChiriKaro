@@ -10,6 +10,9 @@ const emailAndIpKey = (req: Request): string => {
   return `${ipKeyGenerator(req.ip ?? "")}:${email}`;
 };
 
+const authenticatedUserAndIpKey = (req: Request): string =>
+  `${ipKeyGenerator(req.ip ?? "")}:${req.user?.sub ?? "anonymous"}`;
+
 export const globalApiRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   max: 300,
@@ -36,6 +39,18 @@ export const otpResendRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   max: 3,
   keyGenerator: emailAndIpKey,
+});
+
+export const emailChangeRequestRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 3,
+  keyGenerator: authenticatedUserAndIpKey,
+});
+
+export const emailChangeVerifyRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 8,
+  keyGenerator: authenticatedUserAndIpKey,
 });
 
 export const passwordResetRateLimiter = createRateLimiter({

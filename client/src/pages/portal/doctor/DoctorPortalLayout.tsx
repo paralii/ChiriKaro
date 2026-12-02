@@ -9,6 +9,7 @@ import { PortalTemplate } from '@/components/templates/PortalTemplate';
 import { useLogout } from '@/features/auth/hooks/useLogout';
 import { useAppSelector } from '@/store/hooks';
 import { doctorService } from '@/features/doctor/services/doctorService';
+import { ConfirmedSignOutButton } from '@/components/organisms/ConfirmedSignOutButton';
 
 const items = [
   { path: '/doctor/dashboard', label: 'Onboarding' },
@@ -51,11 +52,11 @@ export default function DoctorPortalLayout() {
             {visibleItems.map((item) => <NavLink key={item.path} to={item.path} className={({ isActive }) => `${sideLinkClass(isActive)} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`}>{({ isActive }) => <><SideMark active={isActive} />{item.label}</>}</NavLink>)}
           </nav>
           <div className="mt-auto max-md:hidden">
-            <button className={`${sideLinkClass()} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`} onClick={logout}><SideMark />Sign out</button>
+            <ConfirmedSignOutButton className={`${sideLinkClass()} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`} onSignOut={logout}><SideMark />Sign out</ConfirmedSignOutButton>
           </div>
         </aside>
       )}
-      topbar={<PortalTopbar title={title} userName={user.name} profileTo="/doctor/workspace" />}
+      topbar={<PortalTopbar title={title} userName={user.name} userAvatar={user.avatar} profileTo="/doctor/workspace" />}
     >
       <PageHeading eyebrow="Doctor workspace" title={title} />
       <Outlet />

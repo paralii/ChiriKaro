@@ -1,4 +1,5 @@
 import { AuthController } from "@presentation/controllers/auth.controller.ts";
+import { ProfileAvatarController } from "@presentation/controllers/profile-avatar.controller.ts";
 
 import { MongoUserRepository } from "@infrastructure/repositories/user.repository.ts";
 import { ClinicRepository } from "@infrastructure/repositories/clinic.repository.ts";
@@ -11,6 +12,7 @@ import { PasswordResetTokenService } from "@infrastructure/services/password-res
 import { PasswordResetLinkGenerator } from "@infrastructure/services/password-reset-link-generator.service.ts";
 import { RedisService } from "@infrastructure/redis/redis.service.ts";
 import { GoogleOAuthService } from "@infrastructure/oauth/google-oauth.service.ts";
+import { CloudinaryProfileAvatarStorage } from "@infrastructure/services/storage/cloudinary-profile-avatar.storage.ts";
 
 import { MongoPasswordResetTokenRepository } from "@infrastructure/repositories/password-reset-token.repository.ts";
 
@@ -46,12 +48,16 @@ import type { IGetProfileUseCase } from "@application/interfaces/use-cases/auth/
 
 import { ChangePasswordUseCase } from "@application/use-cases/auth/change-password.use-case.ts";
 import type { IChangePasswordUseCase } from "@application/interfaces/use-cases/auth/IChangePasswordUseCase.ts";
+import { RequestEmailChangeUseCase } from "@application/use-cases/auth/request-email-change.use-case.ts";
+import { VerifyEmailChangeUseCase } from "@application/use-cases/auth/verify-email-change.use-case.ts";
 
 import { createAuthRouter } from "@presentation/routes/auth.routes.ts";
 
 import { AuthMiddleware } from "@presentation/middleware/auth.middleware.ts";
 import { GoogleOAuthMiddleware } from "@presentation/middleware/google-oauth.middleware.ts";
 import {
+  emailChangeRequestRateLimiter,
+  emailChangeVerifyRateLimiter,
   loginRateLimiter,
   otpResendRateLimiter,
   otpVerifyRateLimiter,
@@ -134,6 +140,8 @@ const changePasswordUseCase: IChangePasswordUseCase = new ChangePasswordUseCase(
   userRepository,
   passwordService,
 );
+const requestEmailChangeUseCase = new RequestEmailChangeUseCase(userRepository, otpRepository, otpService, passwordService, emailService);
+const verifyEmailChangeUseCase = new VerifyEmailChangeUseCase(userRepository, otpRepository, otpService);
 
 export const authController = new AuthController(
   registerUseCase,
@@ -147,6 +155,8 @@ export const authController = new AuthController(
   logoutUseCase,
   getProfileUseCase,
   changePasswordUseCase,
+  requestEmailChangeUseCase,
+  verifyEmailChangeUseCase,
 );
 
 const authMiddleware = new AuthMiddleware({
@@ -156,8 +166,9 @@ const authMiddleware = new AuthMiddleware({
 });
 
 const googleOAuthMiddleware = new GoogleOAuthMiddleware(googleOAuthService);
+const profileAvatarController = new ProfileAvatarController(userRepository, new CloudinaryProfileAvatarStorage());
 
-export const authRouter = createAuthRouter(authController, {
+export const authRouter = createAuthRouter(authController, profileAvatarController, {
   authenticate: authMiddleware.authenticate,
   googleRedirect: googleOAuthMiddleware.redirect,
   googleAuthenticate: googleOAuthMiddleware.authenticate,
@@ -165,5 +176,7 @@ export const authRouter = createAuthRouter(authController, {
   loginRateLimiter,
   otpVerifyRateLimiter,
   otpResendRateLimiter,
+  emailChangeRequestRateLimiter,
+  emailChangeVerifyRateLimiter,
   passwordResetRateLimiter,
 });

@@ -2,6 +2,9 @@ import { api } from "@/shared/lib/http";
 import type { LoginResponse, RegisterResult } from "@/shared/types";
 import type { Role } from "@/features/auth/store/authSlice";
 import { API_ROUTES } from "@/shared/constants/apiRoutes";
+import type { UserProfile } from "@/features/auth/store/authSlice";
+
+type ApiEnvelope<T> = { data?: T };
 
 export const authService = {
   login: (body: { email: string; password: string }) =>
@@ -24,6 +27,10 @@ export const authService = {
     currentPassword: string;
     newPassword: string;
   }) => api.post(API_ROUTES.AUTH.CHANGE_PASSWORD, body),
+  requestEmailChange: (body: { newEmail: string; currentPassword?: string }) =>
+    api.post(API_ROUTES.AUTH.REQUEST_EMAIL_CHANGE, body),
+  verifyEmailChange: (body: { newEmail: string; code: string }) =>
+    api.post<ApiEnvelope<UserProfile>>(API_ROUTES.AUTH.VERIFY_EMAIL_CHANGE, body),
   getProfile: () => api.get(API_ROUTES.AUTH.PROFILE),
   refreshToken: () => api.post(API_ROUTES.AUTH.REFRESH_TOKEN),
   logout: (refreshToken: string | null) =>

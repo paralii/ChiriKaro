@@ -40,6 +40,7 @@ import ClinicTreatmentPlansPage from '@/pages/portal/clinic/ClinicTreatmentPlans
 import DoctorConsultationPage from '@/pages/portal/doctor/DoctorConsultationPage';
 import BillingPage from '@/pages/portal/billing/BillingPage';
 import StaffPortalLayout from '@/pages/portal/StaffPortalLayout';
+import ProfilePage from '@/pages/portal/ProfilePage';
 
 export default function AppRouter() {
   return (
@@ -88,6 +89,7 @@ export default function AppRouter() {
           <Route path="dashboard" element={<TeamAccessPage />} />
           <Route path="queue" element={<ClinicQueuePage />} />
           <Route path="treatment-plans" element={<ClinicTreatmentPlansPage />} />
+          <Route path="profile" element={<ProfilePage />} />
         </Route>
       </Route>
 
@@ -115,6 +117,7 @@ export default function AppRouter() {
           <Route path="doctors" element={<AdminDoctorsPage />} />
           <Route path="pending" element={<AdminClinicsPage pendingOnly />} />
           <Route path="billing" element={<BillingPage role="SUPER_ADMIN" />} />
+          <Route path="profile" element={<ProfilePage />} />
         </Route>
       </Route>
 

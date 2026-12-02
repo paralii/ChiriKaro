@@ -6,6 +6,7 @@ import { PortalTopbar } from '@/components/organisms/PortalTopbar';
 import { PortalTemplate } from '@/components/templates/PortalTemplate';
 import { useLogout } from '@/features/auth/hooks/useLogout';
 import { useAppSelector } from '@/store/hooks';
+import { ConfirmedSignOutButton } from '@/components/organisms/ConfirmedSignOutButton';
 
 const items = [
   { path: '/patient/dashboard', label: 'Overview' },
@@ -14,7 +15,6 @@ const items = [
   { path: '/patient/prescriptions', label: 'Prescriptions' },
   { path: '/patient/care-records', label: 'Follow-ups & plans' },
   { path: '/patient/queue', label: 'My queue' },
-  { path: '/patient/profile', label: 'Profile & settings' },
 ];
 
 export default function PatientPortalLayout() {
@@ -38,10 +38,10 @@ export default function PatientPortalLayout() {
               </NavLink>
             ))}
           </nav>
-          <div className="mt-auto max-md:hidden"><button className={`${sideLinkClass()} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`} onClick={logout}><SideMark />Sign out</button></div>
+          <div className="mt-auto max-md:hidden"><ConfirmedSignOutButton className={`${sideLinkClass()} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`} onSignOut={logout}><SideMark />Sign out</ConfirmedSignOutButton></div>
         </aside>
       )}
-      topbar={<PortalTopbar title={title} userName={user.name.split(' ')[0]} profileTo="/patient/profile" />}
+      topbar={<PortalTopbar title={title} userName={user.name.split(' ')[0]} userAvatar={user.avatar} profileTo="/patient/profile" profileHint="Update your personal information, change your password, and manage your account access." />}
     >
       <Outlet />
     </PortalTemplate>

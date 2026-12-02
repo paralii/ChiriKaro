@@ -23,8 +23,11 @@ export const API_ROUTES = {
     FORGOT_PASSWORD: "/auth/forgot-password",
     RESET_PASSWORD: "/auth/reset-password",
     CHANGE_PASSWORD: "/auth/change-password",
+    REQUEST_EMAIL_CHANGE: "/auth/email-change/request",
+    VERIFY_EMAIL_CHANGE: "/auth/email-change/verify",
 
     PROFILE: "/auth/profile",
+    PROFILE_AVATAR: "/auth/profile/avatar",
 
     REFRESH_TOKEN: "/auth/refresh-token",
     LOGOUT: "/auth/logout",

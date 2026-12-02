@@ -1,31 +1,109 @@
-import { useState, type FormEvent } from 'react';
-import { Button } from '@/components/atoms/Button';
-import { Form } from '@/components/atoms/Form';
-import { Input } from '@/components/atoms/Input';
-import { TextField } from '@/components/molecules/FormField';
+import { useState, type FormEvent } from "react";
+import { Button } from "@/components/atoms/Button";
+import { TextField } from "@/components/molecules/FormField";
+import { ProfilePictureControl } from "@/features/auth/components/ProfilePictureControl";
+import { ChangePasswordForm } from "@/features/auth/components/ChangePasswordForm";
+import { EmailChangeControl } from "@/features/auth/components/EmailChangeControl";
 
-export function PatientProfileForm({ name, email, avatar: initialAvatar, busy, onSave }: {
-  name: string; email: string; avatar?: string | null; busy: boolean; onSave: (name: string, avatar: string | null) => void;
+export function PatientProfileForm({
+  name,
+  email,
+  avatar,
+  busy,
+  onSave,
+  onUploadAvatar,
+  onRemoveAvatar,
+}: {
+  name: string;
+  email: string;
+  avatar?: string | null;
+  busy: boolean;
+  onSave: (name: string) => Promise<boolean>;
+  onUploadAvatar: (file: File) => void;
+  onRemoveAvatar: () => void;
 }) {
   const [value, setValue] = useState(name);
-  const [avatar, setAvatar] = useState(initialAvatar ?? '');
+  const [editing, setEditing] = useState(false);
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
-    onSave(value, avatar.trim() || null);
+    if (await onSave(value)) setEditing(false);
+  };
+
+  const cancel = () => {
+    setValue(name);
+    setEditing(false);
   };
 
   return (
-    <Form onSubmit={submit} className="max-w-[520px] p-[18px]">
-      <TextField label="Full name" value={value} onChange={(event) => setValue(event.target.value)} minLength={2} maxLength={100} required />
-      <TextField label="Email address" type="email" value={email} readOnly />
-      <label className="grid gap-2 text-sm font-medium text-text-secondary" htmlFor="patient-avatar-url">Profile image URL <span className="text-xs font-normal text-text-muted">Optional; hosted image uploads are not available for patient profiles.</span></label>
-      <Input id="patient-avatar-url" type="text" inputMode="url" autoComplete="url" value={avatar} maxLength={2048} onChange={(event) => setAvatar(event.target.value)} placeholder="https://example.com/profile-image.jpg" />
-      {avatar.trim() ? <div className="flex items-center gap-3 rounded-md border border-border bg-surface p-3">
-        <img src={avatar.trim()} alt="Profile image preview" className="size-14 rounded-full border border-border object-cover" />
-        <span className="text-xs text-text-muted">Preview</span>
-      </div> : null}
-      <Button className="mt-[3px] justify-self-start" disabled={busy}>{busy ? 'Saving...' : 'Save profile'}</Button>
-    </Form>
+    <div className="grid gap-5 p-4 sm:p-5">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <form onSubmit={(event) => void submit(event)} className="grid gap-4">
+          <div className="grid content-start gap-1.5 rounded-lg bg-surface p-3.5">
+            {editing ? (
+              <TextField
+                label="Full name"
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+                minLength={2}
+                maxLength={100}
+                autoFocus
+                required
+                fieldClassName="gap-1"
+              />
+            ) : (
+              <>
+                <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+                  Full name
+                </span>
+                <div className="flex min-h-11 items-center justify-between gap-3">
+                  <span className="break-words text-sm font-semibold text-text-primary">
+                    {name}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="xs"
+                    disabled={busy}
+                    onClick={() => setEditing(true)}
+                  >
+                    Edit
+                  </Button>
+                </div>
+              </>
+            )}
+            {editing ? (
+              <div className="mt-1 flex flex-wrap gap-2">
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={busy || value.trim() === name}
+                >
+                  {busy ? "Saving…" : "Save name"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={busy}
+                  onClick={cancel}
+                >
+                  Cancel
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        </form>
+        <EmailChangeControl email={email} />
+      </div>
+      <ProfilePictureControl
+        name={value}
+        avatar={avatar}
+        busy={busy}
+        onUpload={onUploadAvatar}
+        onRemove={onRemoveAvatar}
+      />
+      <ChangePasswordForm mode="inline" />
+    </div>
   );
 }

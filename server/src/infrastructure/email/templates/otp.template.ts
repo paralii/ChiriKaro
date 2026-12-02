@@ -18,6 +18,11 @@ const otpCopy: Record<OtpEmailPurpose, { title: string; instruction: string }> =
       instruction:
         "Use this code to confirm the password change you requested. It expires in 10 minutes.",
     },
+    "email-change": {
+      title: "Verify your new email address",
+      instruction:
+        "Use this code to confirm the email address change you requested. It expires in 10 minutes.",
+    },
   };
 
 export const renderOtpTemplate = (

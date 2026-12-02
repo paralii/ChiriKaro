@@ -14,6 +14,8 @@ import type { IRefreshTokenUseCase } from "@application/interfaces/use-cases/aut
 import type { ILogoutUseCase } from "@application/interfaces/use-cases/auth/ILogoutUseCase.ts";
 import type { IGetProfileUseCase } from "@application/interfaces/use-cases/auth/IGetProfileUseCase.ts";
 import type { IChangePasswordUseCase } from "@application/interfaces/use-cases/auth/IChangePasswordUseCase.ts";
+import type { IRequestEmailChangeUseCase } from "@application/interfaces/use-cases/auth/IRequestEmailChangeUseCase.ts";
+import type { IVerifyEmailChangeUseCase } from "@application/interfaces/use-cases/auth/IVerifyEmailChangeUseCase.ts";
 
 import { AuthCookieHelper } from "@presentation/helper/auth-cookie.helper.ts";
 
@@ -30,6 +32,8 @@ export class AuthController {
     private readonly _logoutUseCase: ILogoutUseCase,
     private readonly _getProfileUseCase: IGetProfileUseCase,
     private readonly _changePasswordUseCase: IChangePasswordUseCase,
+    private readonly _requestEmailChangeUseCase: IRequestEmailChangeUseCase,
+    private readonly _verifyEmailChangeUseCase: IVerifyEmailChangeUseCase,
   ) {}
 
   public register = async (
@@ -236,5 +240,19 @@ export class AuthController {
     } catch (error) {
       next(error);
     }
+  };
+
+  public requestEmailChange = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      await this._requestEmailChangeUseCase.execute({ ...req.body, userId: req.user!.sub });
+      ApiResponse.success(res, "Verification code sent to your new email address.");
+    } catch (error) { next(error); }
+  };
+
+  public verifyEmailChange = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const result = await this._verifyEmailChangeUseCase.execute({ ...req.body, userId: req.user!.sub });
+      ApiResponse.success(res, "Email address updated.", result);
+    } catch (error) { next(error); }
   };
 }

@@ -27,6 +27,52 @@ export class ClinicalRecordsController {
       next(e);
     }
   };
+  listConsultationHealthRecords = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ) => {
+    try {
+      const patientUserId = await this.records.patientForDoctorConsultation(
+        String(req.params.consultationId ?? ""),
+        String(req.user!.clinicId ?? ""),
+        req.user!.sub,
+      );
+      ApiResponse.success(
+        res,
+        MESSAGES.response.healthRecordsRetrieved,
+        patientUserId ? await this.healthRecords.list(patientUserId) : [],
+      );
+    } catch (e) {
+      next(e);
+    }
+  };
+  readConsultationHealthRecord = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ) => {
+    try {
+      const patientUserId = await this.records.patientForDoctorConsultation(
+        String(req.params.consultationId ?? ""),
+        String(req.user!.clinicId ?? ""),
+        req.user!.sub,
+      );
+      if (!patientUserId || typeof req.params.recordId !== "string")
+        throw new BadRequestError(MESSAGES.request.healthRecordIsInvalid);
+      const file = await this.healthRecords.read(patientUserId, req.params.recordId);
+      res.setHeader("Content-Type", file.contentType);
+      res.setHeader(
+        "Content-Disposition",
+        `${req.query.download === "true" ? "attachment" : "inline"}; filename="${file.fileName.replace(/["\\\r\n]/g, "_")}"`,
+      );
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Cache-Control", "private, no-store");
+      res.send(file.content);
+    } catch (e) {
+      next(e);
+    }
+  };
   uploadHealthRecord = async (
     req: Request,
     res: Response,
@@ -70,6 +116,20 @@ export class ClinicalRecordsController {
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader("Cache-Control", "private, no-store");
       res.send(file.content);
+    } catch (e) {
+      next(e);
+    }
+  };
+  removeHealthRecord = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ) => {
+    try {
+      if (!req.user?.sub || typeof req.params.recordId !== "string")
+        throw new BadRequestError(MESSAGES.request.healthRecordIsInvalid);
+      await this.healthRecords.remove(req.user.sub, req.params.recordId);
+      ApiResponse.success(res, MESSAGES.response.healthRecordRemoved);
     } catch (e) {
       next(e);
     }

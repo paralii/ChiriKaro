@@ -17,4 +17,5 @@ export interface IPatientHealthRecordRepository {
     id: string,
     patientUserId: string,
   ): Promise<PatientHealthRecord | null>;
+  deleteForPatient(id: string, patientUserId: string): Promise<boolean>;
 }

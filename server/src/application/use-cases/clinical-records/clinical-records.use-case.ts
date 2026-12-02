@@ -164,6 +164,19 @@ export class ClinicalRecordsUseCase {
       }),
     );
   }
+  async patientForDoctorConsultation(
+    consultationId: string,
+    clinicId: string,
+    doctorUserId: string,
+  ) {
+    const consultation = await this.records.consultation(consultationId, clinicId);
+    if (!consultation) throw new NotFoundError("Consultation");
+    if (consultation.doctorUserId !== doctorUserId)
+      throw new ForbiddenError("Doctors can only access their own consultations");
+    if (consultation.status !== "IN_PROGRESS")
+      throw new ForbiddenError("Patient health records are available during active consultations only");
+    return consultation.patientUserId;
+  }
   async getFollowUp(id: string, patientUserId: string) {
     const row = await this.records.followUpForPatient(id, patientUserId);
     if (!row) throw new NotFoundError("Follow-up");

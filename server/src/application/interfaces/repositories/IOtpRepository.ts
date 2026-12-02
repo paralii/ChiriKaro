@@ -1,6 +1,7 @@
 export interface OtpChallenge {
   codeHash: string;
   expiresAt: Date;
+  newEmail?: string;
 }
 
 export interface IOtpRepository {

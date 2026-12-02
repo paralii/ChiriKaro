@@ -13,7 +13,7 @@ export interface SendEmailOptions {
 }
 
 export type OtpEmailPurpose =
-  "registration" | "password-reset" | "password-change";
+  "registration" | "password-reset" | "password-change" | "email-change";
 
 export interface IEmailService {
   sendMail(options: SendEmailOptions): Promise<void>;

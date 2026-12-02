@@ -10,11 +10,30 @@ import { useAction } from '@/shared/hooks/useAction';
 import type { ClinicProfile } from '@/shared/types';
 import { useAppDispatch } from '@/store/hooks';
 import { normalizePhone, validatePhone } from '@/shared/utils/validators';
+import { ProfilePictureControl } from '@/features/auth/components/ProfilePictureControl';
+import { profileAvatarService } from '@/features/auth/services/profileAvatarService';
+import { setUser } from '@/features/auth/store/authSlice';
+import { useAppSelector } from '@/store/hooks';
+import { EmailChangeControl } from '@/features/auth/components/EmailChangeControl';
 
 export default function ClinicProfilePage() {
   const dispatch = useAppDispatch();
+  const user = useAppSelector((state) => state.auth.user)!;
   const [profile, setProfile] = useState<ClinicProfile | null>(null);
   const { busy, error, message, setError, run } = useAction();
+  const avatarAction = useAction();
+
+  const uploadAvatar = (file: File) => void avatarAction.run(async () => {
+    const updated = await profileAvatarService.upload(file);
+    dispatch(setUser(updated));
+    return updated;
+  }, { success: 'Account picture updated.', fallback: 'Could not upload your account picture.' });
+
+  const removeAvatar = () => void avatarAction.run(async () => {
+    const updated = await profileAvatarService.remove();
+    dispatch(setUser(updated));
+    return updated;
+  }, { success: 'Account picture removed.', fallback: 'Could not remove your account picture.' });
 
   useEffect(() => {
     void run(async () => setProfile(await clinicService.getProfile()), { fallback: 'Could not load clinic profile.' });
@@ -49,8 +68,16 @@ export default function ClinicProfilePage() {
   return (
     <>
       <Notices error={error} message={message} />
+      <Notices error={avatarAction.error} message={avatarAction.message} />
       {profile?.rejectionReason ? <Notice tone="error"><strong>Application rejected</strong><p className="mb-0 mt-1">{profile.rejectionReason}</p></Notice> : null}
       {profile?.setupStatus === 'PENDING_VERIFICATION' ? <Notice tone="warning">Your application is under review. Profile edits are disabled until a decision is made.</Notice> : null}
+      {profile ? (
+        <Card className="mb-4 overflow-hidden shadow-sm">
+          <SectionHeading title="Your account picture" description="This picture appears in your clinic workspace." />
+          <div className="p-4 sm:p-5"><ProfilePictureControl name={user.name} avatar={user.avatar} busy={avatarAction.busy} onUpload={uploadAvatar} onRemove={removeAvatar} /></div>
+          <div className="px-4 pb-4 sm:px-5 sm:pb-5"><EmailChangeControl email={user.email} /></div>
+        </Card>
+      ) : null}
       {profile ? (
         <Card className="overflow-hidden pb-5">
           <SectionHeading title="Clinic profile" description="Manage the contact and registration details for your clinic." />

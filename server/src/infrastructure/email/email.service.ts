@@ -99,5 +99,6 @@ export class EmailService implements IEmailService {
 function renderOtpSubject(purpose: OtpEmailPurpose): string {
   if (purpose === "registration") return "Verify your ChiriKaro account";
   if (purpose === "password-reset") return "Your ChiriKaro password reset code";
+  if (purpose === "email-change") return "Verify your new ChiriKaro email address";
   return "Confirm your ChiriKaro password change";
 }

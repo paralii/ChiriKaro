@@ -29,7 +29,6 @@ import PatientProfilePage from '@/pages/portal/patient/PatientProfilePage';
 import PatientClinicsPage from '@/pages/portal/patient/PatientClinicsPage';
 import PatientAppointmentsPage from '@/pages/portal/patient/PatientAppointmentsPage';
 import PatientAppointmentDetailsPage from '@/pages/portal/patient/PatientAppointmentDetailsPage';
-import PatientQueuePage from '@/pages/portal/patient/PatientQueuePage';
 import PatientClinicProfilePage from '@/pages/portal/patient/PatientClinicProfilePage';
 import PatientDoctorProfilePage from '@/pages/portal/patient/PatientDoctorProfilePage';
 import PatientAppointmentReviewPage from '@/pages/portal/patient/PatientAppointmentReviewPage';
@@ -40,6 +39,7 @@ import ClinicTreatmentPlansPage from '@/pages/portal/clinic/ClinicTreatmentPlans
 import DoctorConsultationPage from '@/pages/portal/doctor/DoctorConsultationPage';
 import BillingPage from '@/pages/portal/billing/BillingPage';
 import StaffPortalLayout from '@/pages/portal/StaffPortalLayout';
+import ProfilePage from '@/pages/portal/ProfilePage';
 
 export default function AppRouter() {
   return (
@@ -65,7 +65,7 @@ export default function AppRouter() {
           <Route path="appointments/:appointmentId" element={<PatientAppointmentDetailsPage />} />
           <Route path="prescriptions" element={<PatientPrescriptionsPage />} />
           <Route path="care-records" element={<PatientClinicalRecordsPage />} />
-          <Route path="queue" element={<PatientQueuePage />} />
+          <Route path="queue" element={<Navigate to="/patient/dashboard" replace />} />
           <Route path="profile" element={<PatientProfilePage />} />
         </Route>
       </Route>
@@ -88,6 +88,7 @@ export default function AppRouter() {
           <Route path="dashboard" element={<TeamAccessPage />} />
           <Route path="queue" element={<ClinicQueuePage />} />
           <Route path="treatment-plans" element={<ClinicTreatmentPlansPage />} />
+          <Route path="profile" element={<ProfilePage />} />
         </Route>
       </Route>
 
@@ -115,6 +116,7 @@ export default function AppRouter() {
           <Route path="doctors" element={<AdminDoctorsPage />} />
           <Route path="pending" element={<AdminClinicsPage pendingOnly />} />
           <Route path="billing" element={<BillingPage role="SUPER_ADMIN" />} />
+          <Route path="profile" element={<ProfilePage />} />
         </Route>
       </Route>
 

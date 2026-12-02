@@ -9,6 +9,7 @@ import { PortalTemplate } from '@/components/templates/PortalTemplate';
 import { useLogout } from '@/features/auth/hooks/useLogout';
 import { loadClinic } from '@/features/clinic/store/clinicSlice';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { ConfirmedSignOutButton } from '@/components/organisms/ConfirmedSignOutButton';
 
 const items = [
   { path: '/clinic/dashboard', label: 'Overview' },
@@ -51,11 +52,11 @@ export default function ClinicPortalLayout() {
             ))}
           </nav>
           <div className="mt-auto max-md:hidden">
-            <button className={`${sideLinkClass()} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`} onClick={logout}><SideMark />Sign out</button>
+            <ConfirmedSignOutButton className={`${sideLinkClass()} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus`} onSignOut={logout}><SideMark />Sign out</ConfirmedSignOutButton>
           </div>
         </aside>
       )}
-      topbar={<PortalTopbar title={title} userName={user.name} profileTo="/clinic/profile" />}
+      topbar={<PortalTopbar title={title} userName={user.name} userAvatar={user.avatar} profileTo="/clinic/profile" />}
     >
       <PageHeading eyebrow="Clinic workspace" title={title} />
       <Outlet />

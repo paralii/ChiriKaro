@@ -8,7 +8,7 @@ export type PaymentOrder = { appointmentId: string; orderId: string; amountMinor
 export type AppointmentPaymentStatus = { appointmentId: string; paymentStatus: string; appointmentStatus: PatientAppointment['status']; refundReviewStatus?: 'NOT_REQUIRED' | 'PENDING_REVIEW' };
 export type BookingOrder = { bookingIntentId: string; orderId: string; amountMinor: number; currency: string; keyId: string; mode: 'MOCK' | 'RAZORPAY'; status: string };
 export type BookingStatus = { bookingIntentId: string; paymentStatus: string; appointmentStatus: 'CONFIRMED' | 'NOT_CONFIRMED'; appointmentId: string | null; reviewRequired: boolean; reviewReason: string | null };
-export type PatientPrescription = { consultationId: string; doctorName: string; clinicName: string; prescribedAt: string; prescriptions: Array<{ medicine: string; dosage: string; frequency: string; duration: string; instructions: string }> };
+export type PatientPrescription = { consultationId: string; doctorName: string; clinicName: string; appointmentId: string | null; visitDate: string; visitStartTime: string | null; visitEndTime: string | null; chiefComplaint: string; diagnoses: string[]; prescribedAt: string; prescriptions: Array<{ medicine: string; dosage: string; frequency: string; duration: string; instructions: string }> };
 
 export const appointmentService = {
   createBookingPaymentOrder: async (input: { listingId: string; date: string; startsAt: string }, idempotencyKey: string) => {

@@ -126,6 +126,12 @@ export class User {
     this.touch();
   }
 
+  changeEmail(email: string): void {
+    this.props.email = requireEmail(email).toLowerCase();
+    this.props.isEmailVerified = true;
+    this.touch();
+  }
+
   verifyEmail(): void {
     if (!this.props.isEmailVerified) {
       this.props.isEmailVerified = true;

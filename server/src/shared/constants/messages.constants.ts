@@ -13,6 +13,7 @@ export const MESSAGES = {
     settlementUpdated: "Settlement updated",
     healthRecordsRetrieved: "Health records retrieved",
     healthRecordUploaded: "Health record uploaded",
+    healthRecordRemoved: "Health record removed",
     followUpsRetrieved: "Follow-ups retrieved",
     followUpRetrieved: "Follow-up retrieved",
     treatmentPlansRetrieved: "Treatment plans retrieved",

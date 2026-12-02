@@ -13,6 +13,7 @@ const items = [
   { path: 'doctors', label: 'Doctors' },
   { path: 'pending', label: 'Pending review' },
   { path: 'billing', label: 'Billing and settlements' },
+  { path: 'profile', label: 'Profile settings' },
 ];
 
 const titles: Record<string, string> = {
@@ -22,6 +23,7 @@ const titles: Record<string, string> = {
   doctors: 'Doctor directory',
   pending: 'Pending clinics',
   billing: 'Billing and settlements',
+  profile: 'Profile settings',
 };
 
 export default function AdminPortalLayout() {
@@ -35,7 +37,7 @@ export default function AdminPortalLayout() {
   return (
     <PortalTemplate
       sidebar={<PortalSidebar role="SUPER_ADMIN" items={items} pendingCount={pending} onLogout={logout} />}
-      topbar={<PortalTopbar title={title} userName={user.name} />}
+      topbar={<PortalTopbar title={title} userName={user.name} userAvatar={user.avatar} profileTo="/app/profile" profileHint="Update your account email and password." />}
     >
       <PageHeading eyebrow="Super admin workspace" title={title} />
       <Outlet />

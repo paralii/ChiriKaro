@@ -9,6 +9,18 @@ export function DoctorClinicalRecordsRouter(
   doctor: RequestHandler,
 ): Router {
   const r = Router();
+  r.get(
+    API_ROUTES.DOCTOR.CONSULTATION_HEALTH_RECORDS,
+    auth,
+    doctor,
+    c.listConsultationHealthRecords,
+  );
+  r.get(
+    API_ROUTES.DOCTOR.CONSULTATION_HEALTH_RECORD,
+    auth,
+    doctor,
+    c.readConsultationHealthRecord,
+  );
   r.get(API_ROUTES.DOCTOR.FOLLOW_UPS, auth, doctor, c.listDoctorFollowUps);
   r.post(
     API_ROUTES.DOCTOR.FOLLOW_UPS_FOR_CONSULTATION,
@@ -69,6 +81,7 @@ export function PatientClinicalRecordsRouter(
     c.uploadHealthRecord,
   );
   r.get(API_ROUTES.PATIENT.HEALTH_RECORD, auth, patient, c.readHealthRecord);
+  r.delete(API_ROUTES.PATIENT.HEALTH_RECORD, auth, patient, c.removeHealthRecord);
   return r;
 }
 export function ClinicClinicalRecordsRouter(

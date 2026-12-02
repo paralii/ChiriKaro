@@ -23,8 +23,11 @@ export const API_ROUTES = {
     FORGOT_PASSWORD: "/auth/forgot-password",
     RESET_PASSWORD: "/auth/reset-password",
     CHANGE_PASSWORD: "/auth/change-password",
+    REQUEST_EMAIL_CHANGE: "/auth/email-change/request",
+    VERIFY_EMAIL_CHANGE: "/auth/email-change/verify",
 
     PROFILE: "/auth/profile",
+    PROFILE_AVATAR: "/auth/profile/avatar",
 
     REFRESH_TOKEN: "/auth/refresh-token",
     LOGOUT: "/auth/logout",
@@ -119,6 +122,8 @@ export const API_ROUTES = {
   DOCTOR: {
     CONSULTATION_OPEN: (queueEntryId: string) => `/doctor/consultations/queue/${encodeURIComponent(queueEntryId)}`,
     CONSULTATION: (id: string) => `/doctor/consultations/${encodeURIComponent(id)}`,
+    CONSULTATION_HEALTH_RECORDS: (id: string) => `/doctor/consultations/${encodeURIComponent(id)}/health-records`,
+    CONSULTATION_HEALTH_RECORD: (id: string, recordId: string) => `/doctor/consultations/${encodeURIComponent(id)}/health-records/${encodeURIComponent(recordId)}`,
     CONSULTATION_AI_SYMPTOM_ANALYSIS: (id: string) => `/doctor/consultations/${encodeURIComponent(id)}/ai/symptom-analysis`,
     CONSULTATION_AI_PATIENT_BRIEF: (id: string) => `/doctor/consultations/${encodeURIComponent(id)}/ai/patient-brief`,
     CONSULTATION_AI_INSIGHTS: (id: string) => `/doctor/consultations/${encodeURIComponent(id)}/ai/insights`,

@@ -119,4 +119,17 @@ export class PatientHealthRecordUseCase {
     const file = await this.storage.read(record.documentKey);
     return { ...file, fileName: record.fileName };
   }
+
+  async remove(patientUserId: string, recordId: string): Promise<void> {
+    if (
+      !Types.ObjectId.isValid(patientUserId) ||
+      !Types.ObjectId.isValid(recordId)
+    )
+      throw new NotFoundError("Health record");
+    const record = await this.records.findForPatient(recordId, patientUserId);
+    if (!record) throw new NotFoundError("Health record");
+    await this.storage.delete(record.documentKey);
+    const removed = await this.records.deleteForPatient(recordId, patientUserId);
+    if (!removed) throw new NotFoundError("Health record");
+  }
 }

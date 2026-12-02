@@ -43,4 +43,12 @@ export class PatientHealthRecordRepository implements IPatientHealthRecordReposi
     }).exec();
     return doc ? this.toRecord(doc) : null;
   }
+  async deleteForPatient(id: string, patientUserId: string) {
+    if (![id, patientUserId].every(Types.ObjectId.isValid)) return false;
+    const result = await PatientHealthRecordModel.deleteOne({
+      _id: new Types.ObjectId(id),
+      patientUserId: new Types.ObjectId(patientUserId),
+    }).exec();
+    return result.deletedCount === 1;
+  }
 }

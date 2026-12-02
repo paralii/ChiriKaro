@@ -33,6 +33,12 @@ export class PrescriptionUseCase {
             consultationId: r.id,
             doctorName: `${doctor.firstName} ${doctor.lastName}`,
             clinicName: clinic.name,
+            appointmentId: r.appointmentId,
+            visitDate: r.visitDetails.localDate,
+            visitStartTime: r.visitDetails.localStartTime,
+            visitEndTime: r.visitDetails.localEndTime,
+            chiefComplaint: r.data.chiefComplaint,
+            diagnoses: r.data.diagnoses.map((item) => item.diagnosis),
             prescribedAt: r.completedAt ?? r.startedAt,
             prescriptions: r.data.prescriptions,
           };

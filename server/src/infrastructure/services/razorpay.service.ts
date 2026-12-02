@@ -18,6 +18,14 @@ interface RazorpayPayment {
   captured: boolean;
 }
 
+interface RazorpayRefund {
+  id: string;
+  payment_id: string;
+  amount: number;
+  currency: string;
+  status: string;
+}
+
 export class RazorpayService implements IPaymentGateway {
   getMode(): "MOCK" | "RAZORPAY" {
     if (process.env.PAYMENT_MODE?.trim().toUpperCase() !== "MOCK")
@@ -101,6 +109,26 @@ export class RazorpayService implements IPaymentGateway {
     if (!response.ok)
       throw new InternalServerError("Unable to verify payment with provider");
     return (await response.json()) as RazorpayPayment;
+  }
+
+  async createRefund(paymentId: string, amountMinor: number, receipt: string): Promise<RazorpayRefund> {
+    if (this.getMode() === "MOCK") {
+      return { id: `test_refund_${receipt}`, payment_id: paymentId, amount: amountMinor, currency: "INR", status: "processed" };
+    }
+    const credentials = this.credentials();
+    const response = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/refund`, {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${credentials.keyId}:${credentials.keySecret}`).toString("base64")}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ amount: amountMinor, receipt }),
+    });
+    if (!response.ok) throw new InternalServerError("Unable to submit refund to payment provider");
+    const refund = await response.json() as RazorpayRefund;
+    if (!refund.id || refund.payment_id !== paymentId || refund.amount !== amountMinor || refund.currency !== "INR")
+      throw new InternalServerError("Payment provider returned an invalid refund");
+    return refund;
   }
 
   assertCheckoutPayload(

@@ -12,6 +12,7 @@ export interface IAppointmentPaymentDocument extends Document {
   providerPaymentId: string | null;
   lastWebhookEventId: string | null;
   refundReviewStatus: "NOT_REQUIRED" | "PENDING_REVIEW";
+  refundReservedAmountMinor: number;
   activeSettlementId: Types.ObjectId | null;
   completedSettlementId: Types.ObjectId | null;
   createdAt: Date;
@@ -28,6 +29,7 @@ const schema = new Schema<IAppointmentPaymentDocument>({
   providerPaymentId: { type: String, default: null },
   lastWebhookEventId: { type: String, default: null },
   refundReviewStatus: { type: String, required: true, enum: ["NOT_REQUIRED", "PENDING_REVIEW"], default: "NOT_REQUIRED" },
+  refundReservedAmountMinor: { type: Number, required: true, min: 0, validate: Number.isSafeInteger, default: 0 },
   activeSettlementId: { type: Schema.Types.ObjectId, ref: "Settlement", default: null },
   completedSettlementId: { type: Schema.Types.ObjectId, ref: "Settlement", default: null },
 }, { timestamps: true, versionKey: false });

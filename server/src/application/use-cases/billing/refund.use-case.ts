@@ -1,0 +1,72 @@
+import type { IRefundRepository } from "@application/interfaces/repositories/IRefundRepository.ts";
+import type { IRefundUseCase } from "@application/interfaces/use-cases/IRefundUseCase.ts";
+import type { RefundDTO, RefundFilters, RefundPageDTO } from "@application/dto/billing/financial-contracts.dto.ts";
+import type { IPaymentGateway } from "@application/interfaces/services/IPaymentGateway.ts";
+import { RefundStatus } from "@domain/enum/refund-status.enum.ts";
+import { AppointmentPaymentModel } from "@infrastructure/database/mongodb/models/AppointmentPaymentModel.ts";
+import { BadRequestError, ConflictError, NotFoundError } from "@shared/errors/index.ts";
+
+const objectId = (value: string) => /^[a-f\d]{24}$/i.test(value);
+
+export class RefundUseCase implements IRefundUseCase {
+  constructor(private readonly repository: IRefundRepository, private readonly gateway: IPaymentGateway) {}
+  list(filters: RefundFilters): Promise<RefundPageDTO> {
+    if (!Number.isSafeInteger(filters.page) || filters.page < 1 || !Number.isSafeInteger(filters.limit) || filters.limit < 1 || filters.limit > 100) throw new BadRequestError("Page must be positive and limit must be between 1 and 100");
+    if (filters.patientId && !objectId(filters.patientId)) throw new BadRequestError("Patient ID is invalid");
+    return this.repository.list(filters);
+  }
+  async get(id: string, scope: { patientId?: string; clinicId?: string } = {}): Promise<RefundDTO> {
+    if (!objectId(id) || (scope.patientId && !objectId(scope.patientId)) || (scope.clinicId && !objectId(scope.clinicId))) throw new BadRequestError("Refund, patient, or clinic ID is invalid");
+    const result = await this.repository.getById(id, scope);
+    if (!result) throw new NotFoundError("Refund");
+    return result;
+  }
+  request(input: { appointmentId: string; patientId: string; idempotencyKey: string; reason: string }): Promise<RefundDTO> {
+    if (!objectId(input.appointmentId) || !objectId(input.patientId)) throw new BadRequestError("Appointment or patient ID is invalid");
+    if (!input.idempotencyKey.trim() || input.idempotencyKey.length > 128) throw new BadRequestError("Idempotency key must be between 1 and 128 characters");
+    const reason = input.reason.trim();
+    if (!reason || reason.length > 1000) throw new BadRequestError("Refund reason must be between 1 and 1000 characters");
+    return this.repository.request({ ...input, idempotencyKey: input.idempotencyKey.trim(), reason });
+  }
+  async review(input: { id: string; actorId: string; clinicId: string; status: RefundStatus.REJECTED | RefundStatus.APPROVED }): Promise<RefundDTO> {
+    if (!objectId(input.id) || !objectId(input.actorId) || !objectId(input.clinicId)) throw new BadRequestError("Refund, reviewer, or clinic ID is invalid");
+    const result = await this.repository.review(input);
+    if (!result) throw new ConflictError("Refund is no longer pending review");
+    return result;
+  }
+  async issue(id: string, clinicId: string): Promise<RefundDTO> {
+    if (!objectId(id)) throw new BadRequestError("Refund ID is invalid");
+    if (!objectId(clinicId)) throw new BadRequestError("Clinic ID is invalid");
+    const current = await this.repository.getById(id, { clinicId });
+    if (!current) throw new NotFoundError("Refund");
+    if (current.status === RefundStatus.PROCESSING) return current;
+    if (current.status !== RefundStatus.APPROVED) throw new ConflictError("Only approved refunds can be issued");
+    const payment = await AppointmentPaymentModel.findById(current.paymentId).select({ providerPaymentId: 1 }).lean().exec();
+    if (!payment?.providerPaymentId) throw new ConflictError("Provider payment reference is unavailable");
+    if (!(await this.repository.claimForIssue(id, clinicId))) return this.get(id, { clinicId });
+    try {
+      const result = await this.gateway.createRefund(payment.providerPaymentId, current.amountMinor, current.refundId);
+      if (result.status === "processed") {
+        const saved = await this.repository.recordProviderOutcome({ id, status: RefundStatus.SUCCEEDED, providerRefundId: result.id });
+        if (!saved) throw new ConflictError("Refund outcome could not be recorded");
+        return saved;
+      }
+      // Keep the record in PROCESSING with the provider reference for later webhook/reconciliation.
+      return this.get(id, { clinicId });
+    } catch {
+      // Provider acceptance may have happened before a transport failure. Leave PROCESSING for reconciliation.
+      return this.get(id, { clinicId });
+    }
+  }
+
+  async handleWebhook(rawBody: Buffer, signature: string): Promise<void> {
+    if (!this.gateway.verifyWebhookSignature(rawBody, signature)) throw new BadRequestError("Webhook signature is invalid");
+    let event: { event?: string; payload?: { refund?: { entity?: { id?: string; status?: string; error_code?: string } } } };
+    try { event = JSON.parse(rawBody.toString("utf8")) as typeof event; }
+    catch { throw new BadRequestError("Webhook payload is invalid"); }
+    const refund = event.payload?.refund?.entity;
+    if (!refund?.id) return;
+    if (event.event === "refund.processed" || refund.status === "processed") await this.repository.recordWebhookOutcome({ providerRefundId: refund.id, status: RefundStatus.SUCCEEDED });
+    else if (event.event === "refund.failed" || refund.status === "failed") await this.repository.recordWebhookOutcome({ providerRefundId: refund.id, status: RefundStatus.FAILED, ...(refund.error_code ? { failureCode: refund.error_code } : {}) });
+  }
+}

@@ -4,12 +4,16 @@ import type { BillingController } from "@presentation/controllers/billing.contro
 import { Role } from "@domain/value-objects/Role.ts";
 export function BillingRouter(controller: BillingController, middleware: { authenticate: RequestHandler; authorize: (...roles: Role[]) => RequestHandler }): Router {
   const router = Router();
-  router.post("/patient/appointments/:appointmentId/refunds", middleware.authenticate, middleware.authorize(Role.PATIENT), controller.requestRefund);
+  router.post("/patient/wallet/topups/order", middleware.authenticate, middleware.authorize(Role.PATIENT), controller.createWalletTopup);
+  router.post("/patient/wallet/topups/:topupId/verify", middleware.authenticate, middleware.authorize(Role.PATIENT), controller.verifyWalletTopup);
+  router.post("/patient/wallet/topups/:topupId/test-confirm", middleware.authenticate, middleware.authorize(Role.PATIENT), controller.confirmTestWalletTopup);
   router.get("/patient/wallet", middleware.authenticate, middleware.authorize(Role.PATIENT), controller.walletBalance);
   router.get("/patient/wallet/ledger", middleware.authenticate, middleware.authorize(Role.PATIENT), controller.walletLedger);
   router.get("/patient/refunds", middleware.authenticate, middleware.authorize(Role.PATIENT), controller.refunds);
   router.get("/patient/refunds/:refundId", middleware.authenticate, middleware.authorize(Role.PATIENT), controller.refund);
   router.get("/clinic/refunds", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.refunds);
+  router.get("/clinic/cancellations", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.clinicCancellations);
+  router.patch("/clinic/cancellations/:appointmentId/review", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.reviewClinicCancellation);
   router.get("/clinic/wallet", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.walletBalance);
   router.get("/clinic/wallet/ledger", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.walletLedger);
   router.get("/clinic/refunds/:refundId", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.refund);

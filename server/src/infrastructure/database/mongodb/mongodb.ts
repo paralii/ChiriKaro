@@ -12,6 +12,7 @@ import { WalletModel } from "@infrastructure/database/mongodb/models/WalletModel
 import { WalletLedgerEntryModel } from "@infrastructure/database/mongodb/models/WalletLedgerEntryModel.ts";
 import { NotificationModel } from "@infrastructure/database/mongodb/models/NotificationModel.ts";
 import { NotificationPreferenceModel } from "@infrastructure/database/mongodb/models/NotificationPreferenceModel.ts";
+import { WalletTopupModel } from "@infrastructure/database/mongodb/models/WalletTopupModel.ts";
 
 export class MongoDatabase {
   private isConnecting = false;
@@ -33,8 +34,9 @@ export class MongoDatabase {
       mongoose.set("strictQuery", true);
 
       await mongoose.connect(databaseConfig.uri);
-      await Promise.all([AppointmentModel.init(), AppointmentDayAllocationModel.init(), AppointmentPaymentModel.init(), QueueEntryModel.init(), QueueSequenceModel.init(), SettlementModel.init(), RefundModel.init(), WalletModel.init(), WalletLedgerEntryModel.init(), NotificationModel.init(), NotificationPreferenceModel.init()]);
+      await Promise.all([AppointmentModel.init(), AppointmentDayAllocationModel.init(), AppointmentPaymentModel.init(), QueueEntryModel.init(), QueueSequenceModel.init(), SettlementModel.init(), RefundModel.init(), WalletModel.init(), WalletLedgerEntryModel.init(), WalletTopupModel.init(), NotificationModel.init(), NotificationPreferenceModel.init()]);
       await AppointmentPaymentModel.updateMany({ refundReservedAmountMinor: { $exists: false } }, { $set: { refundReservedAmountMinor: 0 } }).exec();
+      await RefundModel.updateMany({ destination: { $exists: false } }, { $set: { destination: "ORIGINAL_PAYMENT_METHOD" } }).exec();
       const legacyRefunds = await RefundModel.aggregate<{ _id: Types.ObjectId; clinicId: Types.ObjectId }>([
         { $match: { clinicId: { $exists: false } } },
         { $lookup: { from: "appointments", localField: "appointmentId", foreignField: "_id", as: "appointment" } },

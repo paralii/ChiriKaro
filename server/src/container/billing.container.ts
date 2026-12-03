@@ -13,5 +13,12 @@ import { WalletRepository } from "@infrastructure/repositories/wallet.repository
 import { WalletUseCase } from "@application/use-cases/billing/wallet.use-case.ts";
 import { NotificationUseCase } from "@application/use-cases/notifications/notification.use-case.ts";
 import { NotificationRepository } from "@infrastructure/repositories/notification.repository.ts";
+import { AppointmentRepository } from "@infrastructure/repositories/appointment.repository.ts";
+import { ClinicCancellationUseCase } from "@application/use-cases/clinic/clinic-cancellation.use-case.ts";
+import { WalletTopupUseCase } from "@application/use-cases/billing/wallet-topup.use-case.ts";
 const auth = new AuthMiddleware({ tokenService: new TokenService(), userRepository: new MongoUserRepository(), clinicRepository: new ClinicRepository() });
-export const billingRouter = BillingRouter(new BillingController(new BillingUseCase(new BillingRepository()), new RefundUseCase(new RefundRepository(), new RazorpayService(), new NotificationUseCase(new NotificationRepository())), new WalletUseCase(new WalletRepository())), { authenticate: auth.authenticate, authorize: auth.authorize });
+const walletRepository = new WalletRepository();
+const walletUseCase = new WalletUseCase(walletRepository);
+const notificationUseCase = new NotificationUseCase(new NotificationRepository());
+const gateway = new RazorpayService();
+export const billingRouter = BillingRouter(new BillingController(new BillingUseCase(new BillingRepository()), new RefundUseCase(new RefundRepository(), gateway, notificationUseCase, walletUseCase), walletUseCase, new ClinicCancellationUseCase(new AppointmentRepository(), walletUseCase, notificationUseCase), new WalletTopupUseCase(gateway, walletUseCase)), { authenticate: auth.authenticate, authorize: auth.authorize });

@@ -6,13 +6,12 @@ type ApiEnvelope<T> = { data?: T };
 
 export type PaymentOrder = { appointmentId: string; orderId: string; amountMinor: number; currency: string; keyId: string; mode: 'MOCK' | 'RAZORPAY'; status: string };
 export type AppointmentPaymentStatus = { appointmentId: string; paymentStatus: string; appointmentStatus: PatientAppointment['status']; refundReviewStatus?: 'NOT_REQUIRED' | 'PENDING_REVIEW' };
-export type BookingOrder = { bookingIntentId: string; orderId: string; amountMinor: number; currency: string; keyId: string; mode: 'MOCK' | 'RAZORPAY'; status: string };
+export type BookingOrder = { bookingIntentId: string; orderId: string; amountMinor: number; currency: string; keyId: string; mode: 'MOCK' | 'RAZORPAY' | 'WALLET'; status: string };
 export type BookingStatus = { bookingIntentId: string; paymentStatus: string; appointmentStatus: 'CONFIRMED' | 'NOT_CONFIRMED'; appointmentId: string | null; reviewRequired: boolean; reviewReason: string | null };
-export type PatientRefund = { refundId: string; paymentId: string; appointmentId: string; patientId: string; amountMinor: number; currency: 'INR'; status: 'PENDING_REVIEW' | 'REJECTED' | 'APPROVED' | 'PROCESSING' | 'SUCCEEDED' | 'FAILED'; reason: string; providerRefundId: string | null; requestedAt: string; reviewedAt: string | null; processedAt: string | null };
 export type PatientPrescription = { consultationId: string; doctorName: string; clinicName: string; appointmentId: string | null; visitDate: string; visitStartTime: string | null; visitEndTime: string | null; chiefComplaint: string; diagnoses: string[]; prescribedAt: string; prescriptions: Array<{ medicine: string; dosage: string; frequency: string; duration: string; instructions: string }> };
 
 export const appointmentService = {
-  createBookingPaymentOrder: async (input: { listingId: string; date: string; startsAt: string }, idempotencyKey: string) => {
+  createBookingPaymentOrder: async (input: { listingId: string; date: string; startsAt: string; paymentMethod: 'RAZORPAY' | 'WALLET' }, idempotencyKey: string) => {
     const response = await http.post<ApiEnvelope<BookingOrder>>(API_ROUTES.PATIENT.BOOKING_PAYMENT_ORDER, input, { headers: { 'Idempotency-Key': idempotencyKey } });
     if (!response.data.data) throw new Error('Payment order was not returned.');
     return response.data.data;
@@ -78,17 +77,8 @@ export const appointmentService = {
     if (!response.data.data) throw new Error('Payment status was not returned.');
     return response.data.data;
   },
-  listRefunds: async () => {
-    const response = await http.get<ApiEnvelope<PatientRefund[]>>(API_ROUTES.PATIENT.REFUNDS);
-    return response.data.data ?? [];
-  },
-  requestRefund: async (appointmentId: string, reason: string, idempotencyKey: string) => {
-    const response = await http.post<ApiEnvelope<PatientRefund>>(API_ROUTES.PATIENT.APPOINTMENT_REFUND_REQUEST(appointmentId), { reason, idempotencyKey });
-    if (!response.data.data) throw new Error('Refund request was not returned.');
-    return response.data.data;
-  },
-  cancel: async (appointmentId: string) => {
-    const response = await http.post<ApiEnvelope<PatientAppointment>>(API_ROUTES.PATIENT.APPOINTMENT_CANCEL(appointmentId));
+  cancel: async (appointmentId: string, reason: string) => {
+    const response = await http.post<ApiEnvelope<PatientAppointment>>(API_ROUTES.PATIENT.APPOINTMENT_CANCEL(appointmentId), { reason });
     if (!response.data.data) throw new Error('Cancelled appointment was not returned.');
     return response.data.data;
   },

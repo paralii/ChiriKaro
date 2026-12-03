@@ -1,10 +1,11 @@
 import type { RefundFilters, RefundDTO, RefundPageDTO } from "@application/dto/billing/financial-contracts.dto.ts";
 import type { RefundStatus } from "@domain/enum/refund-status.enum.ts";
+import type { RefundDestination } from "@domain/enum/refund-destination.enum.ts";
 
 export interface IRefundRepository {
   list(filters: RefundFilters): Promise<RefundPageDTO>;
   getById(id: string, scope?: { patientId?: string; clinicId?: string }): Promise<RefundDTO | null>;
-  request(input: { appointmentId: string; patientId: string; idempotencyKey: string; reason: string }): Promise<RefundDTO>;
+  request(input: { appointmentId: string; patientId: string; idempotencyKey: string; reason: string; destination: RefundDestination }): Promise<RefundDTO>;
   review(input: { id: string; actorId: string; clinicId: string; status: RefundStatus.REJECTED | RefundStatus.APPROVED }): Promise<RefundDTO | null>;
   markProcessing(id: string): Promise<boolean>;
   claimForIssue(id: string, clinicId: string): Promise<boolean>;

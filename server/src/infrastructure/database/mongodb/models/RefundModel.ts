@@ -1,5 +1,6 @@
 import { Document, model, Schema, Types } from "mongoose";
 import { RefundStatus } from "@domain/enum/refund-status.enum.ts";
+import { RefundDestination } from "@domain/enum/refund-destination.enum.ts";
 
 export interface IRefundDocument extends Document {
   _id: Types.ObjectId;
@@ -10,6 +11,7 @@ export interface IRefundDocument extends Document {
   amountMinor: number;
   currency: "INR";
   status: RefundStatus;
+  destination: RefundDestination;
   reason: string;
   idempotencyKey: string;
   requestedBy: Types.ObjectId;
@@ -31,6 +33,7 @@ const schema = new Schema<IRefundDocument>({
   amountMinor: { type: Number, required: true, min: 1, validate: Number.isSafeInteger, immutable: true },
   currency: { type: String, required: true, enum: ["INR"], immutable: true },
   status: { type: String, required: true, enum: Object.values(RefundStatus), default: RefundStatus.PENDING_REVIEW },
+  destination: { type: String, required: true, enum: Object.values(RefundDestination), default: RefundDestination.ORIGINAL_PAYMENT_METHOD, immutable: true },
   reason: { type: String, required: true, trim: true, maxlength: 1000, immutable: true },
   idempotencyKey: { type: String, required: true, trim: true, maxlength: 128, immutable: true },
   requestedBy: { type: Schema.Types.ObjectId, ref: "User", required: true, immutable: true },

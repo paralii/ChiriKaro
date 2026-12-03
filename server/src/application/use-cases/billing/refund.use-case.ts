@@ -4,6 +4,8 @@ import type { RefundDTO, RefundFilters, RefundPageDTO } from "@application/dto/b
 import type { IPaymentGateway } from "@application/interfaces/services/IPaymentGateway.ts";
 import { RefundStatus } from "@domain/enum/refund-status.enum.ts";
 import { PaymentStatus } from "@domain/enum/payment-status.enum.ts";
+import { RefundDestination } from "@domain/enum/refund-destination.enum.ts";
+import type { IWalletUseCase } from "@application/interfaces/use-cases/IWalletUseCase.ts";
 import { AppointmentPaymentModel } from "@infrastructure/database/mongodb/models/AppointmentPaymentModel.ts";
 import { BadRequestError, ConflictError, NotFoundError } from "@shared/errors/index.ts";
 import type { INotificationUseCase } from "@application/interfaces/use-cases/INotificationUseCase.ts";
@@ -12,7 +14,7 @@ import { NotificationType } from "@domain/enum/notification-type.enum.ts";
 const objectId = (value: string) => /^[a-f\d]{24}$/i.test(value);
 
 export class RefundUseCase implements IRefundUseCase {
-  constructor(private readonly repository: IRefundRepository, private readonly gateway: IPaymentGateway, private readonly notifications?: INotificationUseCase) {}
+  constructor(private readonly repository: IRefundRepository, private readonly gateway: IPaymentGateway, private readonly notifications?: INotificationUseCase, private readonly wallet?: IWalletUseCase) {}
   list(filters: RefundFilters): Promise<RefundPageDTO> {
     if (!Number.isSafeInteger(filters.page) || filters.page < 1 || !Number.isSafeInteger(filters.limit) || filters.limit < 1 || filters.limit > 100) throw new BadRequestError("Page must be positive and limit must be between 1 and 100");
     if (filters.patientId && !objectId(filters.patientId)) throw new BadRequestError("Patient ID is invalid");
@@ -24,8 +26,9 @@ export class RefundUseCase implements IRefundUseCase {
     if (!result) throw new NotFoundError("Refund");
     return result;
   }
-  async request(input: { appointmentId: string; patientId: string; idempotencyKey: string; reason: string }): Promise<RefundDTO> {
+  async request(input: { appointmentId: string; patientId: string; idempotencyKey: string; reason: string; destination: RefundDestination }): Promise<RefundDTO> {
     if (!objectId(input.appointmentId) || !objectId(input.patientId)) throw new BadRequestError("Appointment or patient ID is invalid");
+    if (!Object.values(RefundDestination).includes(input.destination)) throw new BadRequestError("Refund destination is invalid");
     if (!input.idempotencyKey.trim() || input.idempotencyKey.length > 128) throw new BadRequestError("Idempotency key must be between 1 and 128 characters");
     const reason = input.reason.trim();
     if (!reason || reason.length > 1000) throw new BadRequestError("Refund reason must be between 1 and 1000 characters");
@@ -46,8 +49,15 @@ export class RefundUseCase implements IRefundUseCase {
     if (!objectId(clinicId)) throw new BadRequestError("Clinic ID is invalid");
     const current = await this.repository.getById(id, { clinicId });
     if (!current) throw new NotFoundError("Refund");
-    if (current.status === RefundStatus.PROCESSING) return current;
+    if (current.status === RefundStatus.PROCESSING) {
+      if (current.destination === RefundDestination.PATIENT_WALLET) return this.completeWalletRefund(current);
+      return current;
+    }
     if (current.status !== RefundStatus.APPROVED) throw new ConflictError("Only approved refunds can be issued");
+    if (current.destination === RefundDestination.PATIENT_WALLET) {
+      if (!(await this.repository.claimForIssue(id, clinicId))) return this.get(id, { clinicId });
+      return this.completeWalletRefund(current);
+    }
     const payment = await AppointmentPaymentModel.findById(current.paymentId).select({ providerPaymentId: 1 }).lean().exec();
     if (!payment?.providerPaymentId) throw new ConflictError("Provider payment reference is unavailable");
     if (!(await this.repository.claimForIssue(id, clinicId))) return this.get(id, { clinicId });
@@ -72,6 +82,15 @@ export class RefundUseCase implements IRefundUseCase {
       // Provider acceptance may have happened before a transport failure. Leave PROCESSING for reconciliation.
       return this.get(id, { clinicId });
     }
+  }
+
+  private async completeWalletRefund(refund: RefundDTO): Promise<RefundDTO> {
+    if (!this.wallet) throw new ConflictError("Wallet credit service is unavailable");
+    await this.wallet.creditRefund({ ownerId: refund.patientId, refundId: refund.refundId, amountMinor: refund.amountMinor });
+    const saved = await this.repository.recordProviderOutcome({ id: refund.refundId, status: RefundStatus.SUCCEEDED });
+    if (!saved) throw new ConflictError("Wallet refund outcome could not be recorded");
+    await this.notify(saved.patientId, NotificationType.REFUND_SUCCEEDED, "Refund credited", "Your refund has been added to your ChiriKaro wallet.", `/patient/appointments/${saved.appointmentId}`, `refund:${saved.refundId}:succeeded`);
+    return saved;
   }
 
   async retry(id: string, clinicId: string): Promise<RefundDTO> {

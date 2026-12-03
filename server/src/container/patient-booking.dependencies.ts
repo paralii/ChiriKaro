@@ -12,6 +12,10 @@ import { PatientAppointmentPaymentsUseCase } from "@application/use-cases/patien
 import { AppointmentPaymentRepository } from "@infrastructure/repositories/appointment-payment.repository.ts";
 import { PatientAppointmentsUseCase } from "@application/use-cases/patient/patient-appointments.use-case.ts";
 import { AuthMiddleware } from "@presentation/middleware/auth.middleware.ts";
+import { WalletRepository } from "@infrastructure/repositories/wallet.repository.ts";
+import { WalletUseCase } from "@application/use-cases/billing/wallet.use-case.ts";
+import { NotificationRepository } from "@infrastructure/repositories/notification.repository.ts";
+import { NotificationUseCase } from "@application/use-cases/notifications/notification.use-case.ts";
 
 export const patientBookingDependencies = (() => {
   const clinics = new ClinicRepository();
@@ -19,6 +23,7 @@ export const patientBookingDependencies = (() => {
   const appointments = new AppointmentRepository();
   const listingIds = new PublicListingIdService();
   const paymentGateway = new RazorpayService();
+  const wallet = new WalletUseCase(new WalletRepository());
   const availability = new GetPublicListingAvailabilityUseCase(
     listingIds,
     clinics,
@@ -37,6 +42,7 @@ export const patientBookingDependencies = (() => {
     doctors,
     listingIds,
     availability,
+    wallet,
   );
   const appointmentPayments = new PatientAppointmentPaymentsUseCase(
     paymentGateway,
@@ -48,6 +54,8 @@ export const patientBookingDependencies = (() => {
     listingIds,
     availability,
     new AppointmentPaymentRepository(),
+    wallet,
+    new NotificationUseCase(new NotificationRepository()),
   );
   const middleware = {
     authenticate: auth.authenticate,

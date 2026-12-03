@@ -49,16 +49,17 @@ export default function ClinicRefundsPage() {
         <Button size="sm" disabled={busy} onClick={() => { setStatus(statusDraft); setPage(1); }}>Apply filter</Button>
         <Button size="sm" variant="ghost" disabled={busy} onClick={() => { setStatusDraft(''); setStatus(''); setPage(1); }}>Show all</Button>
       </div>
-      {error && !items.length ? <ErrorState message={error} onRetry={() => void load()} /> : busy && !items.length ? <LoadingState label="Loading refunds…" /> : !items.length ? <EmptyState>No refund requests match this filter.</EmptyState> : <DataTable headers={['REFUND','PATIENT','PAYMENT / APPOINTMENT','AMOUNT','STATUS','REQUESTED','REASON','ACTION']}>
+      {error && !items.length ? <ErrorState message={error} onRetry={() => void load()} /> : busy && !items.length ? <LoadingState label="Loading refunds…" /> : !items.length ? <EmptyState>No refund requests match this filter.</EmptyState> : <DataTable headers={['REFUND','PATIENT','PAYMENT / APPOINTMENT','AMOUNT','DESTINATION','STATUS','REQUESTED','REASON','ACTION']}>
         {items.map((refund) => <tr key={refund.refundId}>
           <td className={tdClass}><CellTitle title={refund.refundId.slice(-8)} /></td>
           <td className={tdClass}><CellTitle title={refund.patientId.slice(-8)} lines={[refund.patientId]} /></td>
           <td className={tdClass}><CellTitle title={refund.paymentId.slice(-8)} lines={[`Appointment ${refund.appointmentId.slice(-8)}`]} /></td>
           <td className={tdClass}>{money(refund.amountMinor)}</td>
+          <td className={tdClass}>{refund.destination === 'PATIENT_WALLET' ? 'Patient wallet' : 'Original method'}</td>
           <td className={tdClass}><Badge>{refund.status}</Badge></td>
           <td className={tdClass}>{new Date(refund.requestedAt).toLocaleString()}</td>
           <td className={`${tdClass} max-w-xs whitespace-normal`}>{refund.reason}</td>
-          <td className={tdClass}><div className="flex flex-wrap gap-2">{refund.status === 'PENDING_REVIEW' ? <><Button size="xs" disabled={busy} onClick={() => act(refund, 'approve')}>Approve</Button><Button size="xs" variant="secondary" disabled={busy} onClick={() => act(refund, 'reject')}>Reject</Button></> : null}{refund.status === 'APPROVED' ? <Button size="xs" disabled={busy} onClick={() => act(refund, 'issue')}>Issue refund</Button> : null}{refund.status === 'PROCESSING' ? <span className="text-xs text-text-muted">Waiting for provider</span> : null}{refund.status === 'FAILED' ? <Button size="xs" variant="secondary" disabled={busy} onClick={() => act(refund, 'retry')}>Retry refund</Button> : null}</div></td>
+          <td className={tdClass}><div className="flex flex-wrap gap-2">{refund.status === 'PENDING_REVIEW' ? <><Button size="xs" disabled={busy} onClick={() => act(refund, 'approve')}>Approve</Button><Button size="xs" variant="secondary" disabled={busy} onClick={() => act(refund, 'reject')}>Reject</Button></> : null}{refund.status === 'APPROVED' ? <Button size="xs" disabled={busy} onClick={() => act(refund, 'issue')}>Issue refund</Button> : null}{refund.status === 'PROCESSING' && refund.destination === 'PATIENT_WALLET' ? <Button size="xs" variant="secondary" disabled={busy} onClick={() => act(refund, 'issue')}>Retry wallet credit</Button> : refund.status === 'PROCESSING' ? <span className="text-xs text-text-muted">Waiting for provider</span> : null}{refund.status === 'FAILED' ? <Button size="xs" variant="secondary" disabled={busy} onClick={() => act(refund, 'retry')}>Retry refund</Button> : null}</div></td>
         </tr>)}
       </DataTable>}
       <ListPagination page={page} totalPages={totalPages} totalItems={totalItems} busy={busy} onPageChange={setPage} />

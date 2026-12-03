@@ -4,6 +4,8 @@ import type { IRefundRepository } from "@application/interfaces/repositories/IRe
 import { RefundStatus } from "@domain/enum/refund-status.enum.ts";
 import { PaymentStatus } from "@domain/enum/payment-status.enum.ts";
 import { AppointmentStatus } from "@domain/enum/appointment-status.enum.ts";
+import type { RefundDestination } from "@domain/enum/refund-destination.enum.ts";
+import { RefundDestination as RefundDestinationValue } from "@domain/enum/refund-destination.enum.ts";
 import { AppointmentPaymentModel } from "@infrastructure/database/mongodb/models/AppointmentPaymentModel.ts";
 import { AppointmentModel } from "@infrastructure/database/mongodb/models/AppointmentModel.ts";
 import { RefundModel, type IRefundDocument } from "@infrastructure/database/mongodb/models/RefundModel.ts";
@@ -11,7 +13,7 @@ import { ConflictError, NotFoundError } from "@shared/errors/index.ts";
 
 const dto = (d: IRefundDocument): RefundDTO => ({
   refundId: d._id.toString(), paymentId: d.paymentId.toString(), appointmentId: d.appointmentId.toString(), patientId: d.patientUserId.toString(),
-  amountMinor: d.amountMinor, currency: d.currency, status: d.status, reason: d.reason, providerRefundId: d.providerRefundId,
+  amountMinor: d.amountMinor, currency: d.currency, status: d.status, destination: d.destination, reason: d.reason, providerRefundId: d.providerRefundId,
   requestedAt: d.createdAt.toISOString(), reviewedAt: d.reviewedAt?.toISOString() ?? null, processedAt: d.processedAt?.toISOString() ?? null,
 });
 
@@ -32,7 +34,7 @@ export class RefundRepository implements IRefundRepository {
     return dto(doc);
   }
 
-  async request(input: { appointmentId: string; patientId: string; idempotencyKey: string; reason: string }): Promise<RefundDTO> {
+  async request(input: { appointmentId: string; patientId: string; idempotencyKey: string; reason: string; destination: RefundDestination }): Promise<RefundDTO> {
     const prior = await RefundModel.findOne({ patientUserId: input.patientId, idempotencyKey: input.idempotencyKey }).exec();
     if (prior) {
       if (prior.appointmentId.toString() !== input.appointmentId) throw new ConflictError("Idempotency key was already used for another refund");
@@ -59,7 +61,7 @@ export class RefundRepository implements IRefundRepository {
       throw new ConflictError("Payment was updated by another financial operation");
     }
     try {
-      const created = await RefundModel.create({ paymentId: payment._id, appointmentId: payment.appointmentId, clinicId: appointment.clinicId, patientUserId: payment.patientUserId, amountMinor: amount, currency: "INR", status: RefundStatus.PENDING_REVIEW, reason: input.reason, idempotencyKey: input.idempotencyKey, requestedBy: new Types.ObjectId(input.patientId) });
+      const created = await RefundModel.create({ paymentId: payment._id, appointmentId: payment.appointmentId, clinicId: appointment.clinicId, patientUserId: payment.patientUserId, amountMinor: amount, currency: "INR", status: RefundStatus.PENDING_REVIEW, destination: input.destination, reason: input.reason, idempotencyKey: input.idempotencyKey, requestedBy: new Types.ObjectId(input.patientId) });
       return dto(created);
     } catch (error) {
       await AppointmentPaymentModel.updateOne({ _id: payment._id, refundReservedAmountMinor: amount }, { $set: { refundReservedAmountMinor: 0 } }).exec();
@@ -130,7 +132,7 @@ export class RefundRepository implements IRefundRepository {
     }
     const doc = await RefundModel.findOneAndUpdate(
       { _id: current._id, status: RefundStatus.PROCESSING, providerRefundId: current.providerRefundId },
-      { $set: { status: input.status, ...(input.status === RefundStatus.SUCCEEDED || input.status === RefundStatus.FAILED ? { processedAt: new Date() } : {}), ...(input.providerRefundId ? { providerRefundId: input.providerRefundId } : {}), ...(input.failureCode ? { failureCode: input.failureCode.slice(0, 200) } : {}) } },
+      { $set: { status: input.status, ...(input.status === RefundStatus.SUCCEEDED || input.status === RefundStatus.FAILED ? { processedAt: new Date() } : {}), ...(input.status === RefundStatus.SUCCEEDED && current.destination === RefundDestinationValue.PATIENT_WALLET ? { walletCreditedAt: new Date() } : {}), ...(input.providerRefundId ? { providerRefundId: input.providerRefundId } : {}), ...(input.failureCode ? { failureCode: input.failureCode.slice(0, 200) } : {}) } },
       { returnDocument: "after", runValidators: true },
     ).exec();
     if (!doc) return await this.getById(current._id.toString());

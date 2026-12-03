@@ -5,6 +5,7 @@ export enum WalletEntryType {
   ADJUSTMENT_CREDIT = "ADJUSTMENT_CREDIT",
   ADJUSTMENT_DEBIT = "ADJUSTMENT_DEBIT",
   REVERSAL = "REVERSAL",
+  BOOKING_DEBIT = "BOOKING_DEBIT",
 }
 
 export enum WalletEntryStatus {

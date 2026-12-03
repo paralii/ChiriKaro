@@ -11,6 +11,9 @@ import type { IBillingUseCase } from "@application/interfaces/use-cases/IBilling
 import type { IRefundUseCase } from "@application/interfaces/use-cases/IRefundUseCase.ts";
 import type { IWalletUseCase } from "@application/interfaces/use-cases/IWalletUseCase.ts";
 import { RefundStatus } from "@domain/enum/refund-status.enum.ts";
+import { RefundDestination } from "@domain/enum/refund-destination.enum.ts";
+import type { IClinicCancellationUseCase } from "@application/interfaces/use-cases/IClinicCancellationUseCase.ts";
+import type { IWalletTopupUseCase } from "@application/interfaces/use-cases/IWalletTopupUseCase.ts";
 import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { BadRequestError, ForbiddenError } from "@shared/errors/index.ts";
 const stringQuery = (value: unknown): string | null =>
@@ -34,7 +37,49 @@ const pageQuery = (value: unknown, fallback: number): number => {
   return parsed;
 };
 export class BillingController {
-  constructor(private readonly useCase: IBillingUseCase, private readonly refundUseCase?: IRefundUseCase, private readonly walletUseCase?: IWalletUseCase) {}
+  constructor(private readonly useCase: IBillingUseCase, private readonly refundUseCase?: IRefundUseCase, private readonly walletUseCase?: IWalletUseCase, private readonly cancellationUseCase?: IClinicCancellationUseCase, private readonly topupUseCase?: IWalletTopupUseCase) {}
+
+  createWalletTopup = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!this.topupUseCase) throw new Error("Wallet top-up service is unavailable");
+      const amountMinor = (req.body as { amountMinor?: unknown }).amountMinor;
+      if (typeof amountMinor !== "number") throw new BadRequestError("Top-up amount is required");
+      ApiResponse.created(res, "Wallet top-up order created", await this.topupUseCase.createOrder({ patientId: req.user!.sub, amountMinor, idempotencyKey: req.get("Idempotency-Key") ?? "" }));
+    } catch (error) { next(error); }
+  };
+
+  verifyWalletTopup = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!this.topupUseCase) throw new Error("Wallet top-up service is unavailable");
+      ApiResponse.success(res, "Wallet top-up verified", await this.topupUseCase.verify({ topupId: String(req.params.topupId), patientId: req.user!.sub, orderId: req.body?.razorpay_order_id, paymentId: req.body?.razorpay_payment_id, signature: req.body?.razorpay_signature }));
+    } catch (error) { next(error); }
+  };
+
+  confirmTestWalletTopup = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!this.topupUseCase) throw new Error("Wallet top-up service is unavailable");
+      ApiResponse.success(res, "Test wallet top-up completed", await this.topupUseCase.confirmTest({ topupId: String(req.params.topupId), patientId: req.user!.sub }));
+    } catch (error) { next(error); }
+  };
+
+  clinicCancellations = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!this.cancellationUseCase) throw new Error("Cancellation review service is unavailable");
+      if (!req.user!.clinicId) throw new ForbiddenError(MESSAGES.request.accountIsNotLinkedToAClinic);
+      ApiResponse.success(res, "Pending cancellations retrieved", await this.cancellationUseCase.list(req.user!.clinicId));
+    } catch (error) { next(error); }
+  };
+
+  reviewClinicCancellation = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!this.cancellationUseCase) throw new Error("Cancellation review service is unavailable");
+      if (!req.user!.clinicId) throw new ForbiddenError(MESSAGES.request.accountIsNotLinkedToAClinic);
+      const body = req.body as { status?: unknown; reason?: unknown };
+      if (body.status !== "APPROVED" && body.status !== "REJECTED") throw new BadRequestError("Cancellation status must be APPROVED or REJECTED");
+      if (body.reason !== undefined && typeof body.reason !== "string") throw new BadRequestError("Review reason must be text");
+      ApiResponse.success(res, "Cancellation review recorded", await this.cancellationUseCase.review({ appointmentId: String(req.params.appointmentId), clinicId: req.user!.clinicId, actorId: req.user!.sub, status: body.status, ...(typeof body.reason === "string" ? { reason: body.reason } : {}) }));
+    } catch (error) { next(error); }
+  };
 
   walletBalance = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -60,9 +105,11 @@ export class BillingController {
   requestRefund = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       if (!this.refundUseCase) throw new Error("Refund service is unavailable");
-      const body = req.body as { reason?: unknown; idempotencyKey?: unknown };
+      const body = req.body as { reason?: unknown; idempotencyKey?: unknown; destination?: unknown };
       if (typeof body.reason !== "string" || typeof body.idempotencyKey !== "string") throw new BadRequestError("Refund reason and idempotency key are required");
-      ApiResponse.created(res, "Refund request submitted for review", await this.refundUseCase.request({ appointmentId: String(req.params.appointmentId), patientId: req.user!.sub, reason: body.reason, idempotencyKey: body.idempotencyKey }));
+      const destination = body.destination ?? RefundDestination.ORIGINAL_PAYMENT_METHOD;
+      if (!Object.values(RefundDestination).includes(destination as RefundDestination)) throw new BadRequestError("Refund destination is invalid");
+      ApiResponse.created(res, "Refund request submitted for review", await this.refundUseCase.request({ appointmentId: String(req.params.appointmentId), patientId: req.user!.sub, reason: body.reason, idempotencyKey: body.idempotencyKey, destination: destination as RefundDestination }));
     } catch (error) { next(error); }
   };
 

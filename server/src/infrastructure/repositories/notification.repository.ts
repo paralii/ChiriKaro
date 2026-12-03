@@ -10,7 +10,7 @@ const dto = (n: INotificationDocument): NotificationDTO => ({ notificationId: n.
 export class NotificationRepository implements INotificationRepository {
   async create(input: { userId: string; type: NotificationDTO['type']; title: string; message: string; targetPath?: string | null; eventKey: string }): Promise<void> {
     try {
-      const preferenceField = input.type.startsWith("QUEUE_") ? "queueUpdates" : input.type.startsWith("REFUND_") ? "refundUpdates" : "accountUpdates";
+      const preferenceField = input.type.startsWith("QUEUE_") ? "queueUpdates" : input.type.startsWith("REFUND_") || input.type.startsWith("APPOINTMENT_CANCELLATION_") ? "refundUpdates" : "accountUpdates";
       const preference = await NotificationPreferenceModel.findOne({ userId: new Types.ObjectId(input.userId) }).select({ [preferenceField]: 1 }).lean().exec();
       if (preference && preference[preferenceField] === false) return;
       const notification = await NotificationModel.create({ userId: new Types.ObjectId(input.userId), type: input.type, title: input.title, message: input.message, targetPath: input.targetPath ?? null, eventKey: input.eventKey });

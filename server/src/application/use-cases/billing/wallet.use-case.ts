@@ -14,4 +14,21 @@ export class WalletUseCase implements IWalletUseCase {
     if (!/^[a-f\d]{24}$/i.test(filters.ownerId)) throw new BadRequestError("Wallet owner ID is invalid");
     return this.repository.ledger(filters);
   }
+  creditRefund(input: { ownerId: string; refundId: string; amountMinor: number }): Promise<void> {
+    if (!/^[a-f\d]{24}$/i.test(input.ownerId) || !/^[a-f\d]{24}$/i.test(input.refundId)) throw new BadRequestError("Wallet owner or refund ID is invalid");
+    if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor < 1) throw new BadRequestError("Wallet credit amount is invalid");
+    return this.repository.creditRefund(input);
+  }
+  creditTopup(input: { ownerId: string; topupId: string; amountMinor: number }): Promise<void> {
+    if (!/^[a-f\d]{24}$/i.test(input.ownerId) || !/^[a-f\d]{24}$/i.test(input.topupId) || !Number.isSafeInteger(input.amountMinor) || input.amountMinor < 1) throw new BadRequestError("Wallet top-up details are invalid");
+    return this.repository.creditTopup(input);
+  }
+  debitBooking(input: { ownerId: string; bookingId: string; amountMinor: number }): Promise<void> {
+    if (!/^[a-f\d]{24}$/i.test(input.ownerId) || !/^[a-f\d]{24}$/i.test(input.bookingId) || !Number.isSafeInteger(input.amountMinor) || input.amountMinor < 1) throw new BadRequestError("Wallet booking details are invalid");
+    return this.repository.debitBooking(input);
+  }
+  reverseBookingDebit(input: { ownerId: string; bookingId: string; amountMinor: number }): Promise<void> {
+    if (!/^[a-f\d]{24}$/i.test(input.ownerId) || !/^[a-f\d]{24}$/i.test(input.bookingId) || !Number.isSafeInteger(input.amountMinor) || input.amountMinor < 1) throw new BadRequestError("Wallet reversal details are invalid");
+    return this.repository.reverseBookingDebit(input);
+  }
 }

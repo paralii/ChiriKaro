@@ -79,6 +79,7 @@ export class PatientAppointmentsController {
       const appointment = await this._appointmentsUseCase.cancel(
         appointmentId,
         req.user!.sub,
+        req.body?.reason,
       );
       ApiResponse.success(
         res,

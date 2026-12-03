@@ -11,13 +11,13 @@ import { SectionHeading } from '@/components/molecules/SectionHeading';
 import { PatientAppointmentStatusBadge } from '@/features/patient/components/PatientAppointmentStatusBadge';
 import { PatientPaymentSummary } from '@/features/patient/components/PatientPaymentSummary';
 import { getPaymentPresentation } from '@/features/patient/components/paymentPresentation';
-import { appointmentService, type AppointmentPaymentStatus, type PatientRefund } from '@/features/patient/services/appointmentService';
+import { appointmentService, type AppointmentPaymentStatus } from '@/features/patient/services/appointmentService';
 import { publicDirectoryService } from '@/features/patient/services/publicDirectoryService';
 import { getErrorMessage } from '@/shared/lib/http';
 import type { DatedAvailability, PatientAppointment } from '@/shared/types';
 import { isRealDate } from '@/shared/utils/validators';
 
-type RazorpayCheckoutOptions = {
+export type RazorpayCheckoutOptions = {
   key: string; amount: number; currency: string; name: string; description: string; order_id: string;
   prefill?: { name?: string; email?: string; contact?: string };
   handler: (result: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => void;
@@ -55,10 +55,6 @@ export default function PatientAppointmentDetailsPage() {
   const [loadedId, setLoadedId] = useState('');
   const [error, setError] = useState<{ id: string; message: string; missing: boolean } | null>(null);
   const [payment, setPayment] = useState<AppointmentPaymentStatus | null>(null);
-  const [refund, setRefund] = useState<PatientRefund | null>(null);
-  const [refundDialogOpen, setRefundDialogOpen] = useState(false);
-  const [refundReason, setRefundReason] = useState('');
-  const [refundBusy, setRefundBusy] = useState(false);
   const [paymentError, setPaymentError] = useState('');
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [paymentBusy, setPaymentBusy] = useState(false);
@@ -68,6 +64,7 @@ export default function PatientAppointmentDetailsPage() {
   const [paymentOrderAmount, setPaymentOrderAmount] = useState<number | undefined>();
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelBusy, setCancelBusy] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
   const [rescheduleDate, setRescheduleDate] = useState('');
   const [availability, setAvailability] = useState<DatedAvailability | null>(null);
@@ -94,9 +91,6 @@ export default function PatientAppointmentDetailsPage() {
         setAppointment(result);
         setError(null);
         void refreshPayment(appointmentId);
-        void appointmentService.listRefunds().then((refunds) => {
-          if (active) setRefund(refunds.find((item) => item.appointmentId === appointmentId) ?? null);
-        }).catch(() => { if (active) setRefund(null); });
       }
     }).catch((reason: unknown) => {
       if (!active) return;
@@ -109,24 +103,15 @@ export default function PatientAppointmentDetailsPage() {
     if (!appointment || cancelBusy) return;
     setCancelBusy(true); setActionError('');
     try {
-      const updated = await appointmentService.cancel(appointment.appointmentId);
+      const updated = await appointmentService.cancel(appointment.appointmentId, cancelReason.trim());
       setAppointment(updated); setCancelOpen(false); setRescheduleOpen(false);
-      if (updated.cancellationRefundReviewStatus === 'PENDING_REVIEW') setActionError('Appointment cancelled. You can now submit a refund request for clinic review.');
+      setCancelReason('');
+      setActionError(updated.cancellationRequest?.status === 'PENDING_REVIEW' ? 'Cancellation sent to your clinic for review. The appointment remains booked until the clinic decides.' : updated.cancellationRequest?.refundAmountMinor ? 'Appointment cancelled. The eligible amount was credited to your wallet.' : 'Appointment cancelled.');
       void refreshPayment(updated.appointmentId, false);
     } catch (reason) { setActionError(getErrorMessage(reason, 'Could not cancel this appointment.')); }
     finally { setCancelBusy(false); }
   };
 
-  const submitRefundRequest = async () => {
-    if (!appointment || refundBusy || refundReason.trim().length < 3) return;
-    setRefundBusy(true); setActionError('');
-    try {
-      const created = await appointmentService.requestRefund(appointment.appointmentId, refundReason.trim(), crypto.randomUUID());
-      setRefund(created); setRefundDialogOpen(false); setRefundReason('');
-      setActionError('Refund request submitted. Your clinic will review it and you’ll see status updates here.');
-    } catch (reason) { setActionError(getErrorMessage(reason, 'Could not submit this refund request.')); }
-    finally { setRefundBusy(false); }
-  };
 
   const loadAvailability = async (date: string) => {
     if (!appointment) return;
@@ -231,18 +216,18 @@ export default function PatientAppointmentDetailsPage() {
           {!payment && !paymentLoading ? <Notice tone="warning">Payment status is unavailable right now. Reload appointment details to check again.</Notice> : null}
           {appointment.status === 'PENDING_PAYMENT' && !appointment.holdExpired ? <Button type="button" disabled={paymentBusy} onClick={() => { setPaymentStage('summary'); setPaymentOrderAmount(undefined); setPaymentDialogError(''); setPaymentDialogOpen(true); }}>{paymentPresentation?.retryAvailable ? 'Retry secure payment' : 'Continue to secure payment'}</Button> : null}
           {appointment.status === 'PENDING_PAYMENT' && appointment.holdExpired ? <p className="m-0 text-sm text-text-secondary">This payment hold expired. Start a new booking to request another time.</p> : null}
-          {appointment.status === 'CANCELLED' ? <p className="m-0 text-sm text-text-secondary">Payment details and refund request status are shown here.</p> : null}
+          {appointment.status === 'CANCELLED' ? <p className="m-0 text-sm text-text-secondary">{appointment.cancellationRequest?.refundAmountMinor ? `Wallet credit: ${new Intl.NumberFormat('en-IN', { style: 'currency', currency: appointment.feeCurrency }).format(appointment.cancellationRequest.refundAmountMinor / 100)}` : 'No wallet credit was due for this cancellation.'}</p> : null}
         </div>
       </Card>
 
       <Card className="mt-0 overflow-hidden lg:col-span-2"><SectionHeading title="Manage appointment" description="Available actions depend on the appointment status and clinic schedule." />
         <div className="grid gap-3 p-4 sm:p-5">
-          {actionError ? <Notice tone={actionError.includes('cancelled') || actionError.includes('rescheduled') ? 'success' : 'error'}>{actionError}</Notice> : null}
-          {appointment.status === 'CANCELLED' && payment?.paymentStatus === 'SUCCEEDED' && !refund ? <div className="grid justify-items-start gap-2"><p className="m-0 text-sm text-text-secondary">Your appointment was cancelled and payment was captured. Submit a request for your clinic to review.</p><Button type="button" size="sm" onClick={() => { setRefundReason(''); setRefundDialogOpen(true); }}>Request refund</Button></div> : null}
-          {refund ? <div className="grid gap-2 rounded-md border border-border bg-page p-3"><div className="flex flex-wrap items-center gap-2"><span className="text-sm font-semibold">Refund status</span><span className="rounded-full border border-border bg-surface-elevated px-2 py-1 text-xs font-semibold">{refund.status.replaceAll('_', ' ')}</span><span className="text-sm text-text-secondary">{new Intl.NumberFormat('en-IN', { style: 'currency', currency: refund.currency }).format(refund.amountMinor / 100)}</span></div><p className="m-0 text-sm text-text-secondary">{refund.status === 'PENDING_REVIEW' ? 'Waiting for your clinic to review the request.' : refund.status === 'APPROVED' ? 'Approved by the clinic; waiting for the payment provider.' : refund.status === 'PROCESSING' ? 'The payment provider is processing the refund.' : refund.status === 'SUCCEEDED' ? 'Refund completed to the original payment method.' : refund.status === 'REJECTED' ? 'The clinic declined this request. Contact the clinic if you need help.' : 'The provider could not complete this refund. Contact the clinic for next steps.'}</p><p className="m-0 text-xs text-text-muted">Reason: {refund.reason}</p></div> : null}
-          {appointment.status === 'CONFIRMED' && appointment.changeWindowOpen ? <div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="secondary" onClick={() => { setActionError(''); setCancelOpen(true); }}>Cancel appointment</Button>{appointment.rescheduleCount < 1 ? <Button type="button" size="sm" variant="secondary" onClick={() => { setActionError(''); setRescheduleOpen((open) => !open); if (!rescheduleOpen) void loadAvailability(appointment.localDate); }}>{rescheduleOpen ? 'Close rescheduling' : 'Reschedule appointment'}</Button> : <span className="self-center text-xs text-text-muted">Reschedule limit used</span>}</div> : null}
+          {actionError ? <Notice tone={actionError.startsWith('Appointment cancelled') || actionError.startsWith('Cancellation sent') || actionError.startsWith('Appointment rescheduled') ? 'success' : 'error'}>{actionError}</Notice> : null}
+          {appointment.cancellationRequest?.status === 'PENDING_REVIEW' ? <Notice tone="warning">Cancellation is awaiting clinic review. Your appointment is still confirmed.</Notice> : null}
+          {appointment.cancellationRequest?.status === 'REJECTED' ? <Notice tone="warning">The clinic declined this cancellation request: {appointment.cancellationRequest.reviewReason || 'Contact the clinic for details.'}</Notice> : null}
+          {appointment.status === 'CONFIRMED' && new Date(appointment.startsAt).getTime() > Date.now() ? <div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="secondary" disabled={appointment.cancellationRequest?.status === 'PENDING_REVIEW'} onClick={() => { setActionError(''); setCancelReason(''); setCancelOpen(true); }}>{appointment.cancellationRequest?.status === 'PENDING_REVIEW' ? 'Cancellation under review' : 'Cancel appointment'}</Button>{appointment.changeWindowOpen ? appointment.rescheduleCount < 1 ? <Button type="button" size="sm" variant="secondary" onClick={() => { setActionError(''); setRescheduleOpen((open) => !open); if (!rescheduleOpen) void loadAvailability(appointment.localDate); }}>{rescheduleOpen ? 'Close rescheduling' : 'Reschedule appointment'}</Button> : <span className="self-center text-xs text-text-muted">Reschedule limit used</span> : null}</div> : null}
           {appointment.status === 'PENDING_PAYMENT' && !appointment.holdExpired && appointment.changeWindowOpen ? <Button type="button" size="sm" variant="secondary" className="justify-self-start" onClick={() => { setActionError(''); setCancelOpen(true); }}>Cancel appointment</Button> : null}
-          {appointment.status === 'CONFIRMED' && !appointment.changeWindowOpen ? <p className="m-0 text-sm text-text-muted">The cancellation and rescheduling window has closed for this appointment.</p> : null}
+          {appointment.status === 'CONFIRMED' && !appointment.changeWindowOpen && new Date(appointment.startsAt).getTime() > Date.now() ? <p className="m-0 text-sm text-text-muted">Rescheduling is closed within 24 hours. Cancellation requests still go to clinic review.</p> : null}
           {!['CONFIRMED', 'PENDING_PAYMENT'].includes(appointment.status) ? <p className="m-0 text-sm text-text-muted">No changes are available for this appointment.</p> : null}
           {rescheduleOpen ? <div className="grid gap-4 rounded-xl border border-border bg-page/60 p-4 sm:grid-cols-[minmax(12rem,18rem)_1fr] sm:p-5" aria-label="Choose a new appointment time">
             <div><label className="grid gap-1.5 text-sm font-semibold text-text-secondary">New appointment date<input type="date" required value={rescheduleDate} onChange={(event) => void loadAvailability(event.target.value)} className="min-h-11 rounded-md border border-border-strong bg-surface-elevated px-3 py-2 text-sm text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" /></label><p className="mb-0 mt-2 text-xs leading-relaxed text-text-muted">One reschedule is allowed, at least 24 hours before the appointment. The fee and payment status stay unchanged.</p></div>
@@ -252,11 +237,8 @@ export default function PatientAppointmentDetailsPage() {
       </Card>
     </div> : null}
 
-    <Dialog open={cancelOpen} onClose={() => { if (!cancelBusy) setCancelOpen(false); }} title="Cancel appointment?" description="Please review this appointment before confirming its cancellation." variant="warning" closeOnBackdrop={!cancelBusy} closeOnEscape={!cancelBusy} footer={<><DialogAction variant="secondary" disabled={cancelBusy} onClick={() => setCancelOpen(false)}>Keep appointment</DialogAction><DialogAction disabled={cancelBusy} onClick={() => void changeAppointment()}>{cancelBusy ? 'Cancelling…' : 'Confirm cancellation'}</DialogAction></>}>
-      {appointment ? <div className="space-y-3 text-sm leading-relaxed text-text-secondary"><p className="m-0 font-semibold text-text-primary">{appointment.clinicName} · {appointment.doctorName}</p><p className="m-0">{formatLocalDate(appointment.localDate)} · {appointment.localStartTime}–{appointment.localEndTime}</p><p className="m-0">If payment was captured, you can submit a separate refund request after cancellation. Your clinic reviews and issues approved refunds.</p></div> : null}
-    </Dialog>
-    <Dialog open={refundDialogOpen} onClose={() => { if (!refundBusy) setRefundDialogOpen(false); }} title="Request a refund" description="Your clinic will review this request. Approved refunds return to the original payment method." closeOnBackdrop={!refundBusy} closeOnEscape={!refundBusy} footer={<><DialogAction variant="secondary" disabled={refundBusy} onClick={() => setRefundDialogOpen(false)}>Cancel</DialogAction><DialogAction disabled={refundBusy || refundReason.trim().length < 3} onClick={() => void submitRefundRequest()}>{refundBusy ? 'Submitting…' : 'Submit request'}</DialogAction></>}>
-      <label className="grid gap-2 text-sm font-medium text-text-secondary">Reason for your request<textarea value={refundReason} maxLength={1000} rows={4} onChange={(event) => setRefundReason(event.target.value)} className="rounded-md border border-border-strong bg-surface-elevated px-3 py-2 text-sm text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus" placeholder="Tell the clinic why you are requesting a refund." /></label><p className="mb-0 mt-2 text-xs text-text-muted">{refundReason.trim().length}/1000 characters</p>
+    <Dialog open={cancelOpen} onClose={() => { if (!cancelBusy) setCancelOpen(false); }} title="Request appointment cancellation" description="Give the clinic a reason. Cancellations more than 24 hours ahead are automatic; later cancellations need clinic review." variant="warning" closeOnBackdrop={!cancelBusy} closeOnEscape={!cancelBusy} footer={<><DialogAction variant="secondary" disabled={cancelBusy} onClick={() => setCancelOpen(false)}>Keep appointment</DialogAction><DialogAction disabled={cancelBusy || cancelReason.trim().length < 3} onClick={() => void changeAppointment()}>{cancelBusy ? 'Submitting…' : 'Submit cancellation'}</DialogAction></>}>
+      {appointment ? <div className="space-y-3 text-sm leading-relaxed text-text-secondary"><p className="m-0 font-semibold text-text-primary">{appointment.clinicName} · {appointment.doctorName}</p><p className="m-0">{formatLocalDate(appointment.localDate)} · {appointment.localStartTime}–{appointment.localEndTime}</p><label className="grid gap-2 font-medium">Cancellation reason<textarea required minLength={3} maxLength={1000} value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} rows={4} className="rounded-md border border-border-strong bg-surface-elevated px-3 py-2 text-sm text-text-primary" /></label></div> : null}
     </Dialog>
     <Dialog open={rescheduleConfirmOpen} onClose={() => { if (!rescheduleBusy) setRescheduleConfirmOpen(false); }} title="Confirm new appointment time?" description="The server will check eligibility and availability before changing this appointment." variant="warning" closeOnBackdrop={!rescheduleBusy} closeOnEscape={!rescheduleBusy} footer={<><DialogAction variant="secondary" disabled={rescheduleBusy} onClick={() => setRescheduleConfirmOpen(false)}>Go back</DialogAction><DialogAction disabled={rescheduleBusy} onClick={() => void confirmReschedule()}>{rescheduleBusy ? 'Updating…' : 'Confirm new time'}</DialogAction></>}>
       {appointment && availability ? <p className="m-0 text-sm text-text-secondary">{appointment.clinicName} · {appointment.doctorName}<br />{formatLocalDate(rescheduleDate)} · {availability.slots.find((slot) => slot.startAt === selectedTime)?.localStartTime ?? 'Selected time'}</p> : null}

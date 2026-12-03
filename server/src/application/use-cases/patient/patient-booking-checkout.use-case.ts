@@ -13,7 +13,9 @@ import {
   type IAppointmentBookingIntentDocument,
 } from "@infrastructure/database/mongodb/models/AppointmentBookingIntentModel.ts";
 import { AppointmentPaymentModel } from "@infrastructure/database/mongodb/models/AppointmentPaymentModel.ts";
+import { WalletLedgerEntryModel } from "@infrastructure/database/mongodb/models/WalletLedgerEntryModel.ts";
 import type { IPaymentGateway } from "@application/interfaces/services/IPaymentGateway.ts";
+import type { IWalletUseCase } from "@application/interfaces/use-cases/IWalletUseCase.ts";
 import {
   BadRequestError,
   ConflictError,
@@ -28,6 +30,7 @@ type BookingInput = {
   date: unknown;
   startsAt: unknown;
   idempotencyKey: unknown;
+  paymentMethod?: unknown;
 };
 export class PatientBookingCheckoutUseCase {
   constructor(
@@ -37,6 +40,7 @@ export class PatientBookingCheckoutUseCase {
     private readonly doctors: IDoctorRepository,
     private readonly listingIds: IPublicListingIdService,
     private readonly availability: IGetPublicListingAvailabilityUseCase,
+    private readonly wallet?: IWalletUseCase,
   ) {}
 
   async createOrder(input: BookingInput) {
@@ -58,6 +62,9 @@ export class PatientBookingCheckoutUseCase {
       throw new ValidationError(
         "Idempotency-Key must contain 16 to 128 safe characters",
       );
+    const paymentMethod = input.paymentMethod === undefined ? "RAZORPAY" : input.paymentMethod;
+    if (paymentMethod !== "RAZORPAY" && paymentMethod !== "WALLET") throw new ValidationError("Choose Razorpay or wallet payment");
+    if (paymentMethod === "WALLET" && !this.wallet) throw new ConflictError("Wallet payment is unavailable");
     const claims = this.listingIds.read(input.listingId);
     const startsAt = new Date(input.startsAt);
     const fingerprint = createHash("sha256")
@@ -67,6 +74,7 @@ export class PatientBookingCheckoutUseCase {
           claims.doctorUserId,
           input.date,
           startsAt.toISOString(),
+          paymentMethod,
         ]),
       )
       .digest("hex");
@@ -79,7 +87,8 @@ export class PatientBookingCheckoutUseCase {
         throw new ConflictError(
           "This Idempotency-Key was already used for another booking",
         );
-      if (previous.status === "PENDING" && previous.providerOrderId)
+      if (previous.paymentMethod !== paymentMethod) throw new ConflictError("This idempotency key was already used with another payment method");
+      if (previous.status === "PENDING" && (previous.providerOrderId || previous.paymentMethod === "WALLET"))
         return this.orderDTO(previous);
       if (["PROCESSING", "SUCCEEDED", "REVIEW"].includes(previous.status))
         throw new ConflictError(
@@ -129,8 +138,16 @@ export class PatientBookingCheckoutUseCase {
       currency: "INR",
       idempotencyKey: input.idempotencyKey,
       fingerprint,
+      paymentMethod,
       status: "PENDING",
     });
+    if (paymentMethod === "WALLET") {
+      try { return await this.processWalletBooking(intent); }
+      catch (error) {
+        if ((error as { code?: number }).code === 11000) throw new ConflictError("This booking request is already being processed. Check My Appointments before retrying.");
+        throw error;
+      }
+    }
     try {
       const order = await this.razorpay.createOrder(
         amountMinor,
@@ -145,6 +162,37 @@ export class PatientBookingCheckoutUseCase {
         _id: intent._id,
         status: "PENDING",
       }).exec();
+      throw error;
+    }
+  }
+
+  private async processWalletBooking(source: IAppointmentBookingIntentDocument) {
+    if (!this.wallet) throw new ConflictError("Wallet payment is unavailable");
+    const previousDebit = await WalletLedgerEntryModel.findOne({ ownerId: source.patientUserId, idempotencyKey: `booking:${source._id.toString()}:wallet-debit` }).lean().exec();
+    if (!previousDebit) {
+      const intentState = await AppointmentBookingIntentModel.findById(source._id).select({ status: 1 }).lean().exec();
+      if (intentState?.status !== "PENDING") return intentState ? this.statusDTO(await AppointmentBookingIntentModel.findById(source._id).exec() as IAppointmentBookingIntentDocument) : (() => { throw new NotFoundError("Booking request"); })();
+    }
+    const intent = await AppointmentBookingIntentModel.findOneAndUpdate(
+      { _id: source._id, status: "PENDING", paymentMethod: "WALLET" },
+      { $set: { status: "PROCESSING", providerOrderId: `wallet_order_${source._id.toString()}`, providerPaymentId: `wallet_payment_${source._id.toString()}` } },
+      { returnDocument: "after" },
+    ).exec();
+    const active = intent ?? await AppointmentBookingIntentModel.findById(source._id).exec();
+    if (!active) throw new NotFoundError("Booking request");
+    if (active.status !== "PROCESSING") return this.statusDTO(active);
+    try {
+      if (active.appointmentId) return this.capture(active, active.providerPaymentId!);
+      await this.wallet.debitBooking({ ownerId: active.patientUserId.toString(), bookingId: active._id.toString(), amountMinor: active.amountMinor });
+      const result = await this.capture(active, active.providerPaymentId!);
+      if (result.paymentStatus === "REVIEW") await this.wallet.reverseBookingDebit({ ownerId: active.patientUserId.toString(), bookingId: active._id.toString(), amountMinor: active.amountMinor });
+      return result;
+    } catch (error) {
+      const latest = await AppointmentBookingIntentModel.findById(active._id).exec();
+      if (latest?.status !== "SUCCEEDED" && latest?.status !== "REVIEW") {
+        await this.wallet.reverseBookingDebit({ ownerId: active.patientUserId.toString(), bookingId: active._id.toString(), amountMinor: active.amountMinor }).catch(() => undefined);
+        await AppointmentBookingIntentModel.updateOne({ _id: active._id, status: "PROCESSING" }, { $set: { status: "FAILED", reviewReason: "Wallet booking failed and the debit was reversed." } }).exec();
+      }
       throw error;
     }
   }
@@ -369,6 +417,7 @@ export class PatientBookingCheckoutUseCase {
               status: PaymentStatus.SUCCEEDED,
               providerOrderId: intent.providerOrderId,
               providerPaymentId: paymentId,
+              paymentMethod: intent.paymentMethod,
               ...(eventId ? { lastWebhookEventId: eventId } : {}),
             },
           },
@@ -398,6 +447,7 @@ export class PatientBookingCheckoutUseCase {
     return intent;
   }
   private orderDTO(intent: IAppointmentBookingIntentDocument) {
+    if (intent.paymentMethod === "WALLET") return { bookingIntentId: intent._id.toString(), orderId: intent.providerOrderId ?? `wallet_order_${intent._id.toString()}`, amountMinor: intent.amountMinor, currency: intent.currency, keyId: "", mode: "WALLET" as const, status: intent.status };
     const mode = intent.providerOrderId?.startsWith("test_order_")
       ? "MOCK"
       : "RAZORPAY";

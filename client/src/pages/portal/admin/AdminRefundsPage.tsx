@@ -38,12 +38,13 @@ export default function AdminRefundsPage() {
         <Button size="sm" disabled={busy} onClick={() => { setStatus(statusDraft); setPage(1); }}>Apply filter</Button>
         <Button size="sm" variant="ghost" disabled={busy || !status} onClick={() => { setStatusDraft(''); setStatus(''); setPage(1); }}>Reset</Button>
       </div>
-      {error ? <ErrorState message={error} onRetry={() => void load()} /> : busy && !items.length ? <LoadingState label="Loading refunds…" /> : !items.length ? <EmptyState>No refunds match this filter.</EmptyState> : <DataTable headers={['REFUND','PATIENT','PAYMENT / APPOINTMENT','AMOUNT','STATUS','REQUESTED','REASON']}>
+      {error ? <ErrorState message={error} onRetry={() => void load()} /> : busy && !items.length ? <LoadingState label="Loading refunds…" /> : !items.length ? <EmptyState>No refunds match this filter.</EmptyState> : <DataTable headers={['REFUND','PATIENT','PAYMENT / APPOINTMENT','AMOUNT','DESTINATION','STATUS','REQUESTED','REASON']}>
         {items.map((refund) => <tr key={refund.refundId}>
           <td className={tdClass}><CellTitle title={refund.refundId.slice(-8)} /></td>
           <td className={tdClass}><CellTitle title={refund.patientId.slice(-8)} lines={[refund.patientId]} /></td>
           <td className={tdClass}><CellTitle title={refund.paymentId.slice(-8)} lines={[`Appointment ${refund.appointmentId.slice(-8)}`]} /></td>
           <td className={tdClass}>{money(refund.amountMinor)}</td>
+          <td className={tdClass}>{refund.destination === 'PATIENT_WALLET' ? 'Patient wallet' : 'Original method'}</td>
           <td className={tdClass}><Badge>{refund.status}</Badge></td>
           <td className={tdClass}>{new Date(refund.requestedAt).toLocaleString()}</td>
           <td className={`${tdClass} max-w-xs whitespace-normal`}>{refund.reason}</td>

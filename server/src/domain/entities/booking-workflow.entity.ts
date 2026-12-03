@@ -28,6 +28,7 @@ export interface AppointmentRecord {
   holdExpiresAt: Date;
   rescheduleCount: number;
   changeHistory: AppointmentChangeRecord[];
+  cancellationRequest?: { status: "PENDING_REVIEW" | "APPROVED" | "REJECTED" | "AUTO_APPROVED"; reason: string; requestedAt: Date; reviewedBy: string | null; reviewedAt: Date | null; reviewReason: string | null; refundAmountMinor: number } | null;
   createdAt: Date;
   updatedAt: Date;
 }

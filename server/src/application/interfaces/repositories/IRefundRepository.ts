@@ -5,6 +5,9 @@ import type { RefundDestination } from "@domain/enum/refund-destination.enum.ts"
 export interface IRefundRepository {
   list(filters: RefundFilters): Promise<RefundPageDTO>;
   getById(id: string, scope?: { patientId?: string; clinicId?: string }): Promise<RefundDTO | null>;
+  getProviderPaymentId(paymentId: string): Promise<string | null>;
+  reserveFailedRefundRetry(paymentId: string, amountMinor: number): Promise<{ providerPaymentId: string | null } | null>;
+  releaseFailedRefundRetry(paymentId: string, amountMinor: number): Promise<void>;
   request(input: { appointmentId: string; patientId: string; idempotencyKey: string; reason: string; destination: RefundDestination }): Promise<RefundDTO>;
   review(input: { id: string; actorId: string; clinicId: string; status: RefundStatus.REJECTED | RefundStatus.APPROVED }): Promise<RefundDTO | null>;
   markProcessing(id: string): Promise<boolean>;

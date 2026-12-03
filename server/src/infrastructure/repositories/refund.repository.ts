@@ -34,6 +34,56 @@ export class RefundRepository implements IRefundRepository {
     return dto(doc);
   }
 
+  async getProviderPaymentId(paymentId: string): Promise<string | null> {
+    const payment = await AppointmentPaymentModel.findById(paymentId)
+      .select({ providerPaymentId: 1 })
+      .lean()
+      .exec();
+    return payment?.providerPaymentId ?? null;
+  }
+
+  async reserveFailedRefundRetry(
+    paymentId: string,
+    amountMinor: number,
+  ): Promise<{ providerPaymentId: string | null } | null> {
+    const payment = await AppointmentPaymentModel.findOneAndUpdate(
+      {
+        _id: paymentId,
+        status: PaymentStatus.SUCCEEDED,
+        refundReservedAmountMinor: 0,
+        activeSettlementId: null,
+        completedSettlementId: null,
+      },
+      {
+        $set: {
+          refundReservedAmountMinor: amountMinor,
+          refundReviewStatus: "PENDING_REVIEW",
+        },
+      },
+      { returnDocument: "after" },
+    )
+      .select({ providerPaymentId: 1 })
+      .lean()
+      .exec();
+
+    return payment ? { providerPaymentId: payment.providerPaymentId ?? null } : null;
+  }
+
+  async releaseFailedRefundRetry(
+    paymentId: string,
+    amountMinor: number,
+  ): Promise<void> {
+    await AppointmentPaymentModel.updateOne(
+      { _id: paymentId, refundReservedAmountMinor: amountMinor },
+      {
+        $set: {
+          refundReservedAmountMinor: 0,
+          refundReviewStatus: "NOT_REQUIRED",
+        },
+      },
+    ).exec();
+  }
+
   async request(input: { appointmentId: string; patientId: string; idempotencyKey: string; reason: string; destination: RefundDestination }): Promise<RefundDTO> {
     const prior = await RefundModel.findOne({ patientUserId: input.patientId, idempotencyKey: input.idempotencyKey }).exec();
     if (prior) {

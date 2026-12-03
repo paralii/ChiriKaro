@@ -3,10 +3,8 @@ import type { IRefundUseCase } from "@application/interfaces/use-cases/IRefundUs
 import type { RefundDTO, RefundFilters, RefundPageDTO } from "@application/dto/billing/financial-contracts.dto.ts";
 import type { IPaymentGateway } from "@application/interfaces/services/IPaymentGateway.ts";
 import { RefundStatus } from "@domain/enum/refund-status.enum.ts";
-import { PaymentStatus } from "@domain/enum/payment-status.enum.ts";
 import { RefundDestination } from "@domain/enum/refund-destination.enum.ts";
 import type { IWalletUseCase } from "@application/interfaces/use-cases/IWalletUseCase.ts";
-import { AppointmentPaymentModel } from "@infrastructure/database/mongodb/models/AppointmentPaymentModel.ts";
 import { BadRequestError, ConflictError, NotFoundError } from "@shared/errors/index.ts";
 import type { INotificationUseCase } from "@application/interfaces/use-cases/INotificationUseCase.ts";
 import { NotificationType } from "@domain/enum/notification-type.enum.ts";
@@ -58,11 +56,11 @@ export class RefundUseCase implements IRefundUseCase {
       if (!(await this.repository.claimForIssue(id, clinicId))) return this.get(id, { clinicId });
       return this.completeWalletRefund(current);
     }
-    const payment = await AppointmentPaymentModel.findById(current.paymentId).select({ providerPaymentId: 1 }).lean().exec();
-    if (!payment?.providerPaymentId) throw new ConflictError("Provider payment reference is unavailable");
+    const providerPaymentId = await this.repository.getProviderPaymentId(current.paymentId);
+    if (!providerPaymentId) throw new ConflictError("Provider payment reference is unavailable");
     if (!(await this.repository.claimForIssue(id, clinicId))) return this.get(id, { clinicId });
     try {
-      const result = await this.gateway.createRefund(payment.providerPaymentId, current.amountMinor, current.refundId);
+      const result = await this.gateway.createRefund(providerPaymentId, current.amountMinor, current.refundId);
       if (result.status === "processed") {
         const saved = await this.repository.recordProviderOutcome({ id, status: RefundStatus.SUCCEEDED, providerRefundId: result.id });
         if (!saved) throw new ConflictError("Refund outcome could not be recorded");
@@ -99,17 +97,19 @@ export class RefundUseCase implements IRefundUseCase {
     if (!current) throw new NotFoundError("Refund");
     if (current.status !== RefundStatus.FAILED) throw new ConflictError("Only failed refunds can be retried");
     if (!(await this.repository.reopenFailed(id, clinicId))) return this.get(id, { clinicId });
-    const payment = await AppointmentPaymentModel.findOneAndUpdate(
-      { _id: current.paymentId, status: PaymentStatus.SUCCEEDED, refundReservedAmountMinor: 0, activeSettlementId: null, completedSettlementId: null },
-      { $set: { refundReservedAmountMinor: current.amountMinor, refundReviewStatus: "PENDING_REVIEW" } },
-      { returnDocument: "after" },
-    ).select({ providerPaymentId: 1 }).lean().exec();
-    if (!payment) {
+    const reservation = await this.repository.reserveFailedRefundRetry(
+      current.paymentId,
+      current.amountMinor,
+    );
+    if (!reservation) {
       await this.repository.resetRetry(id, clinicId);
       throw new ConflictError("Payment is no longer eligible for a retry");
     }
-    if (!payment.providerPaymentId) {
-      await AppointmentPaymentModel.updateOne({ _id: current.paymentId, refundReservedAmountMinor: current.amountMinor }, { $set: { refundReservedAmountMinor: 0, refundReviewStatus: "NOT_REQUIRED" } }).exec();
+    if (!reservation.providerPaymentId) {
+      await this.repository.releaseFailedRefundRetry(
+        current.paymentId,
+        current.amountMinor,
+      );
       await this.repository.resetRetry(id, clinicId);
       throw new ConflictError("Payment is no longer eligible for a retry");
     }

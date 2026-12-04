@@ -16,12 +16,34 @@ function minutes(value: string): number {
 }
 
 function hasScheduleOverlap(
-  doctor: { workingHours: Array<{ day: string; isOpen: boolean; startTime: string; endTime: string }> },
-  clinic: { workingHours: Array<{ day: string; isOpen: boolean; startTime: string; endTime: string }> },
+  doctor: {
+    workingHours: Array<{
+      day: string;
+      isOpen: boolean;
+      startTime: string;
+      endTime: string;
+    }>;
+  },
+  clinic: {
+    workingHours: Array<{
+      day: string;
+      isOpen: boolean;
+      startTime: string;
+      endTime: string;
+    }>;
+  },
 ): boolean {
-  return doctor.workingHours.some((hours) => hours.isOpen && clinic.workingHours.some((clinicHours) =>
-    clinicHours.isOpen && clinicHours.day.toUpperCase() === hours.day.toUpperCase() &&
-    Math.max(minutes(clinicHours.startTime), minutes(hours.startTime)) < Math.min(minutes(clinicHours.endTime), minutes(hours.endTime))));
+  return doctor.workingHours.some(
+    (hours) =>
+      hours.isOpen &&
+      clinic.workingHours.some(
+        (clinicHours) =>
+          clinicHours.isOpen &&
+          clinicHours.day.toUpperCase() === hours.day.toUpperCase() &&
+          Math.max(minutes(clinicHours.startTime), minutes(hours.startTime)) <
+            Math.min(minutes(clinicHours.endTime), minutes(hours.endTime)),
+      ),
+  );
 }
 
 export class GetPublicDoctorProfileUseCase implements IGetPublicDoctorProfileUseCase {
@@ -38,17 +60,28 @@ export class GetPublicDoctorProfileUseCase implements IGetPublicDoctorProfileUse
       this._clinicRepository.findById(claims.clinicId),
       this._doctorRepository.findByUserId(claims.doctorUserId),
     ]);
-    if (!clinic || clinic.status !== ClinicStatus.APPROVED || clinic.setupStatus !== ClinicSetupStatus.VERIFIED ||
-      !doctor || doctor.clinicId !== clinic.id || doctor.verificationStatus !== "VERIFIED" ||
-      doctor.consultationFee === null || doctor.consultationFee <= 0 ||
-      !hasScheduleOverlap(doctor, clinic)) {
+    if (
+      !clinic ||
+      clinic.status !== ClinicStatus.APPROVED ||
+      clinic.setupStatus !== ClinicSetupStatus.VERIFIED ||
+      !doctor ||
+      doctor.clinicId !== clinic.id ||
+      doctor.verificationStatus !== "VERIFIED" ||
+      doctor.consultationFee === null ||
+      doctor.consultationFee <= 0 ||
+      !hasScheduleOverlap(doctor, clinic)
+    ) {
       throw new NotFoundError("Doctor was not found");
     }
 
     const user = await this._userRepository.findById(doctor.userId);
-    if (!user || user.role !== Role.DOCTOR || user.status !== UserStatus.ACTIVE) throw new NotFoundError("Doctor was not found");
+    if (!user || user.role !== Role.DOCTOR || user.status !== UserStatus.ACTIVE)
+      throw new NotFoundError("Doctor was not found");
 
-    const publicClinicListingId = this._listingIdService.create({ clinicId: clinic.id!, doctorUserId: doctor.userId });
+    const publicClinicListingId = this._listingIdService.create({
+      clinicId: clinic.id!,
+      doctorUserId: doctor.userId,
+    });
     return {
       listingId: this._listingIdService.create(claims),
       name: `${doctor.firstName} ${doctor.lastName}`,

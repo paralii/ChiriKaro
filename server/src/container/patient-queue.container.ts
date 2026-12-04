@@ -9,9 +9,18 @@ import { PatientQueueController } from "@presentation/controllers/patient-queue.
 import { PatientQueueRouter } from "@presentation/routes/patient-queue.routes.ts";
 
 const clinics = new ClinicRepository();
-const auth = new AuthMiddleware({ tokenService: new TokenService(), userRepository: new MongoUserRepository(), clinicRepository: clinics });
+const auth = new AuthMiddleware({
+  tokenService: new TokenService(),
+  userRepository: new MongoUserRepository(),
+  clinicRepository: clinics,
+});
 
 export const patientQueueRouter = PatientQueueRouter(
-  new PatientQueueController(new ListPatientQueueUseCase(new QueueRepository())),
-  { authenticate: auth.authenticate, authorizePatient: auth.authorize(Role.PATIENT) },
+  new PatientQueueController(
+    new ListPatientQueueUseCase(new QueueRepository()),
+  ),
+  {
+    authenticate: auth.authenticate,
+    authorizePatient: auth.authorize(Role.PATIENT),
+  },
 );

@@ -7,5 +7,15 @@ import { TokenService } from "@infrastructure/services/jwt/jwt.token.service.ts"
 import { MongoUserRepository } from "@infrastructure/repositories/user.repository.ts";
 import { ClinicRepository } from "@infrastructure/repositories/clinic.repository.ts";
 
-const auth = new AuthMiddleware({ tokenService: new TokenService(), userRepository: new MongoUserRepository(), clinicRepository: new ClinicRepository() });
-export const analyticsRouter = AnalyticsRouter(new AnalyticsController(new GetAnalyticsUseCase(new AnalyticsRepository())), { authenticate: auth.authenticate, authorize: (...roles) => auth.authorize(...roles) });
+const auth = new AuthMiddleware({
+  tokenService: new TokenService(),
+  userRepository: new MongoUserRepository(),
+  clinicRepository: new ClinicRepository(),
+});
+export const analyticsRouter = AnalyticsRouter(
+  new AnalyticsController(new GetAnalyticsUseCase(new AnalyticsRepository())),
+  {
+    authenticate: auth.authenticate,
+    authorize: (...roles) => auth.authorize(...roles),
+  },
+);

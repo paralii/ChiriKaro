@@ -6,7 +6,11 @@ import type {
   PatientProfileDTO,
   UpdatePatientProfileDTO,
 } from "@application/dto/patient/patient-profile.dto.ts";
-import { ForbiddenError, NotFoundError, ValidationError } from "@shared/errors/index.ts";
+import {
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from "@shared/errors/index.ts";
 
 const PROFILE_FIELDS = ["name", "avatar"] as const;
 
@@ -18,7 +22,11 @@ export class UpdatePatientProfileUseCase implements IUpdatePatientProfileUseCase
     if (updateFields.length === 0) {
       throw new ValidationError("At least one profile field is required");
     }
-    if (updateFields.some((field) => !(PROFILE_FIELDS as readonly string[]).includes(field))) {
+    if (
+      updateFields.some(
+        (field) => !(PROFILE_FIELDS as readonly string[]).includes(field),
+      )
+    ) {
       throw new ValidationError("Only name and avatar can be updated");
     }
     if (
@@ -27,7 +35,9 @@ export class UpdatePatientProfileUseCase implements IUpdatePatientProfileUseCase
         dto.name.trim().length < 2 ||
         dto.name.trim().length > 100)
     ) {
-      throw new ValidationError("Name must be between 2 and 100 characters long");
+      throw new ValidationError(
+        "Name must be between 2 and 100 characters long",
+      );
     }
     if (
       dto.avatar !== undefined &&
@@ -46,10 +56,11 @@ export class UpdatePatientProfileUseCase implements IUpdatePatientProfileUseCase
     try {
       if (dto.name !== undefined) user.rename(dto.name);
       if (dto.avatar !== undefined) {
-        user.updateAvatar(dto.avatar === null ? null : dto.avatar as string);
+        user.updateAvatar(dto.avatar === null ? null : (dto.avatar as string));
       }
     } catch (error) {
-      if (error instanceof DomainError) throw new ValidationError(error.message);
+      if (error instanceof DomainError)
+        throw new ValidationError(error.message);
       throw error;
     }
 

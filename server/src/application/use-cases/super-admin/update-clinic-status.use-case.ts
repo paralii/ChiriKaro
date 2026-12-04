@@ -27,7 +27,10 @@ export class UpdateClinicStatusUseCase implements IUpdateClinicStatusUseCase {
     if (!/^[a-f\d]{24}$/i.test(dto.clinicId)) {
       throw new BadRequestError("Clinic id is invalid");
     }
-    if (typeof dto.status !== "string" || !Object.values(ClinicStatus).includes(dto.status as ClinicStatus)) {
+    if (
+      typeof dto.status !== "string" ||
+      !Object.values(ClinicStatus).includes(dto.status as ClinicStatus)
+    ) {
       throw new ValidationError("Invalid clinic status");
     }
     const status = dto.status as ClinicStatus;
@@ -35,13 +38,18 @@ export class UpdateClinicStatusUseCase implements IUpdateClinicStatusUseCase {
     const clinic = await this.clinicRepository.findById(dto.clinicId);
     if (!clinic) throw new NotFoundError("Clinic");
     if (!ALLOWED_TRANSITIONS[clinic.status].includes(status)) {
-      throw new ConflictError(`Clinic cannot transition from ${clinic.status} to ${status}`);
+      throw new ConflictError(
+        `Clinic cannot transition from ${clinic.status} to ${status}`,
+      );
     }
     const isApplicationReview =
       status === ClinicStatus.REJECTED ||
-      (status === ClinicStatus.APPROVED && clinic.status === ClinicStatus.PENDING);
+      (status === ClinicStatus.APPROVED &&
+        clinic.status === ClinicStatus.PENDING);
     if (isApplicationReview && clinic.setupStatus !== "PENDING_VERIFICATION") {
-      throw new ConflictError("Clinic setup must be submitted for verification before review");
+      throw new ConflictError(
+        "Clinic setup must be submitted for verification before review",
+      );
     }
 
     switch (status) {
@@ -49,14 +57,23 @@ export class UpdateClinicStatusUseCase implements IUpdateClinicStatusUseCase {
         clinic.approve(dto.reviewerId ?? null);
         break;
       case ClinicStatus.REJECTED:
-        if (typeof dto.reason !== "string" || !dto.reason.trim() || dto.reason.trim().length > 1000) throw new ValidationError("A rejection reason of 1 to 1000 characters is required");
+        if (
+          typeof dto.reason !== "string" ||
+          !dto.reason.trim() ||
+          dto.reason.trim().length > 1000
+        )
+          throw new ValidationError(
+            "A rejection reason of 1 to 1000 characters is required",
+          );
         clinic.reject(dto.reason, dto.reviewerId ?? null);
         break;
       case ClinicStatus.BLOCKED:
         clinic.block();
         break;
       case ClinicStatus.PENDING:
-        throw new ConflictError("Clinic applications return to review only after clinic resubmission");
+        throw new ConflictError(
+          "Clinic applications return to review only after clinic resubmission",
+        );
     }
 
     return toClinicSummaryDTO(await this.clinicRepository.save(clinic));

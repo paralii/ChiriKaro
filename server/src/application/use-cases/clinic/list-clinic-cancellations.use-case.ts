@@ -4,7 +4,12 @@ import type { ClinicCancellationDTO } from "@application/dto/patient/appointment
 import { validateClinicId } from "./clinic-cancellation.validation.ts";
 
 export class ListClinicCancellationsUseCase implements IListClinicCancellationsUseCase {
-  constructor(private readonly appointments: Pick<IAppointmentRepository, "listPendingCancellations">) {}
+  constructor(
+    private readonly appointments: Pick<
+      IAppointmentRepository,
+      "listPendingCancellations"
+    >,
+  ) {}
   execute(clinicId: string): Promise<ClinicCancellationDTO[]> {
     validateClinicId(clinicId);
     return this.appointments.listPendingCancellations(clinicId);

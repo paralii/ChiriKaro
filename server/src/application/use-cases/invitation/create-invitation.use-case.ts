@@ -9,8 +9,17 @@ import type { IEmailService } from "@application/interfaces/services/IEmailServi
 import type { IInvitationTokenService } from "@application/interfaces/services/IInvitationTokenService.ts";
 import type { IInvitationLinkGenerator } from "@application/interfaces/services/IInvitationLinkGenerator.ts";
 import type { ICreateInvitationUseCase } from "@application/interfaces/use-cases/invitation/ICreateInvitationUseCase.ts";
-import type { CreateInvitationDTO, InvitationSummaryDTO } from "@application/dto/invitation/invitation.dto.ts";
-import { BadRequestError, ConflictError, InternalServerError, NotFoundError, ValidationError } from "@shared/errors/index.ts";
+import type {
+  CreateInvitationDTO,
+  InvitationSummaryDTO,
+} from "@application/dto/invitation/invitation.dto.ts";
+import {
+  BadRequestError,
+  ConflictError,
+  InternalServerError,
+  NotFoundError,
+  ValidationError,
+} from "@shared/errors/index.ts";
 import { toInvitationSummaryDTO } from "@application/mappers/invitation-summary.mapper.ts";
 
 export class CreateInvitationUseCase implements ICreateInvitationUseCase {
@@ -37,19 +46,27 @@ export class CreateInvitationUseCase implements ICreateInvitationUseCase {
     const email = dto.email.trim().toLowerCase();
     const allowedRoles = INVITE_PERMISSIONS[Role.CLINIC_ADMIN];
     if (!allowedRoles.includes(dto.role)) {
-      throw new ValidationError("Only Doctor and Staff invitations are supported");
+      throw new ValidationError(
+        "Only Doctor and Staff invitations are supported",
+      );
     }
 
     const clinic = await this._clinicRepository.findById(dto.clinicId);
     if (!clinic) throw new NotFoundError("Clinic");
     if (clinic.status !== ClinicStatus.APPROVED) {
-      throw new BadRequestError("Clinic must be approved before invitations can be sent");
+      throw new BadRequestError(
+        "Clinic must be approved before invitations can be sent",
+      );
     }
     if (await this._userRepository.existsByEmail(email)) {
       throw new ConflictError("A user with this email already exists");
     }
-    if (await this._invitationRepository.findPendingByEmail(email, dto.clinicId)) {
-      throw new ConflictError("A pending invitation already exists for this email");
+    if (
+      await this._invitationRepository.findPendingByEmail(email, dto.clinicId)
+    ) {
+      throw new ConflictError(
+        "A pending invitation already exists for this email",
+      );
     }
 
     const { token, tokenHash } = this._tokenService.generate();
@@ -63,7 +80,8 @@ export class CreateInvitationUseCase implements ICreateInvitationUseCase {
         tokenHash,
       });
     } catch (error) {
-      if (error instanceof DomainError) throw new ValidationError(error.message);
+      if (error instanceof DomainError)
+        throw new ValidationError(error.message);
       throw error;
     }
 
@@ -78,7 +96,9 @@ export class CreateInvitationUseCase implements ICreateInvitationUseCase {
       );
     } catch {
       await this._invitationRepository.deleteById(savedInvitation.id);
-      throw new InternalServerError("Invitation was created, but the email could not be sent");
+      throw new InternalServerError(
+        "Invitation was created, but the email could not be sent",
+      );
     }
 
     return toInvitationSummaryDTO(savedInvitation);

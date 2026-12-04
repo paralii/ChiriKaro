@@ -9,7 +9,6 @@ import { redisClient } from "@infrastructure/redis/redis.client.ts";
 import { logger } from "@infrastructure/logger/logger.js";
 
 export class RedisService implements IOtpRepository {
-
   constructor(
     private readonly getRedis: () => RedisInstance = () =>
       redisClient.getClient(),

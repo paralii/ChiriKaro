@@ -113,7 +113,10 @@ export class TransitionQueueEntryUseCase implements ITransitionQueueEntryUseCase
       actorRole: input.actorRole,
       changedAt: new Date(),
     });
-    if (updated) { await this.queueNotifications?.statusChanged(updated); return toDTO(updated); }
+    if (updated) {
+      await this.queueNotifications?.statusChanged(updated);
+      return toDTO(updated);
+    }
 
     const latest = await this.queue.findByIdInClinic(
       input.queueEntryId,

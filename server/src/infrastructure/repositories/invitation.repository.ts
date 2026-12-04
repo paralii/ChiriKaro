@@ -14,7 +14,10 @@ export class InvitationRepository
     super(InvitationModel);
   }
 
-  async findPendingByEmail(email: string, clinicId: string): Promise<Invitation | null> {
+  async findPendingByEmail(
+    email: string,
+    clinicId: string,
+  ): Promise<Invitation | null> {
     const doc = await this.model
       .findOne({
         email: email.toLowerCase(),
@@ -27,7 +30,10 @@ export class InvitationRepository
     return doc ? this.toDomain(doc) : null;
   }
 
-  async findPendingById(id: string, clinicId: string): Promise<Invitation | null> {
+  async findPendingById(
+    id: string,
+    clinicId: string,
+  ): Promise<Invitation | null> {
     const doc = await this.model
       .findOne({
         _id: new Types.ObjectId(id),

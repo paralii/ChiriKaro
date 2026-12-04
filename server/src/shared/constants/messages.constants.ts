@@ -44,7 +44,8 @@ export const MESSAGES = {
     doctorLeaveRemoved: "Doctor leave removed",
     paymentVerificationCompleted: "Payment verification completed",
     bookingStatusRetrieved: "Booking status retrieved",
-    availableDoctorSuggestionsGenerated: "Available doctor suggestions generated",
+    availableDoctorSuggestionsGenerated:
+      "Available doctor suggestions generated",
     doctorProfileRetrieved: "Doctor profile retrieved",
     serverHealthy: "Server is running and health is good",
     routeNotFound: "Route not found",
@@ -53,10 +54,12 @@ export const MESSAGES = {
     loggedOut: "Logged out successfully",
     userDataFetched: "User data fetched",
     tokenRefreshed: "Token refreshed successfully",
-    passwordResetInstructionsSent: "If the account exists, password reset instructions will be sent.",
+    passwordResetInstructionsSent:
+      "If the account exists, password reset instructions will be sent.",
     passwordReset: "Password reset successfully",
     otpVerified: "Otp verified",
-    verificationCodeSentIfApplicable: "If applicable, a verification code will be sent.",
+    verificationCodeSentIfApplicable:
+      "If applicable, a verification code will be sent.",
     passwordChanged: "Password changed successfully",
     invitationValid: "Invitation is valid",
     invitationAccepted: "Invitation accepted successfully",
@@ -88,13 +91,16 @@ export const MESSAGES = {
     clinicDocumentUploaded: "Clinic document uploaded",
     clinicSetupSubmitted: "Clinic setup submitted for verification",
     doctorConsultationFeeUpdated: "Doctor consultation fee updated",
-    pendingFeeChangeRequestsRetrieved: "Pending consultation fee change requests retrieved",
+    pendingFeeChangeRequestsRetrieved:
+      "Pending consultation fee change requests retrieved",
     feeChangeRequestReviewed: "Consultation fee change request reviewed",
-    clinicDoctorSpecializationsRetrieved: "Clinic doctor specializations retrieved",
+    clinicDoctorSpecializationsRetrieved:
+      "Clinic doctor specializations retrieved",
     doctorSpecializationsUpdated: "Doctor specializations updated",
     clinicDoctorSchedulesRetrieved: "Clinic doctor schedules retrieved",
     doctorWorkingHoursUpdated: "Doctor working hours updated",
-    pendingDoctorVerificationsRetrieved: "Pending doctor verifications retrieved",
+    pendingDoctorVerificationsRetrieved:
+      "Pending doctor verifications retrieved",
     doctorVerificationDetailsRetrieved: "Doctor verification details retrieved",
     doctorProfileApproved: "Doctor profile approved",
     doctorProfileRejected: "Doctor profile rejected",
@@ -103,7 +109,8 @@ export const MESSAGES = {
     patientAppointmentsRetrieved: "Patient appointments retrieved",
     patientAppointmentRetrieved: "Patient appointment retrieved",
     appointmentCancelled: "Appointment cancelled",
-    paidAppointmentCancellationPendingReview: "Appointment cancelled. The paid cancellation is pending manual refund review.",
+    paidAppointmentCancellationPendingReview:
+      "Appointment cancelled. The paid cancellation is pending manual refund review.",
     appointmentRescheduled: "Appointment rescheduled",
     paymentOrderCreated: "Payment order created",
     paymentStatusVerified: "Payment status verified",
@@ -116,7 +123,8 @@ export const MESSAGES = {
     clinicsRetrieved: "Clinics retrieved successfully",
     clinicRetrieved: "Clinic retrieved successfully",
     clinicStatusUpdated: "Clinic status updated successfully",
-    superAdminStatisticsRetrieved: "Super Admin statistics retrieved successfully",
+    superAdminStatisticsRetrieved:
+      "Super Admin statistics retrieved successfully",
     patientsRetrieved: "Patients retrieved successfully",
     patientStatusUpdated: "Patient status updated successfully",
     patientRetrieved: "Patient retrieved successfully",
@@ -130,13 +138,15 @@ export const MESSAGES = {
     consultationIsRequired: "Consultation is required",
     aiFeatureIsInvalid: "AI feature is invalid",
     rangeMustBe7d30d90dOrAll: "Range must be 7d, 30d, 90d, or all",
-    analyticsAreNotAvailableForThisRole: "Analytics are not available for this role",
+    analyticsAreNotAvailableForThisRole:
+      "Analytics are not available for this role",
     googleAuthenticationFailed: "Google authentication failed",
     googleEmailMustBeVerified: "Google email must be verified",
     dateFilterIsInvalid: "Date filter is invalid",
     paginationValuesMustBeIntegers: "Pagination values must be integers",
     paymentStatusIsInvalid: "Payment status is invalid",
-    billingSummariesAreNotAvailableForDoctors: "Billing summaries are not available for doctors",
+    billingSummariesAreNotAvailableForDoctors:
+      "Billing summaries are not available for doctors",
     settlementStatusIsInvalid: "Settlement status is invalid",
     settlementIDIsRequired: "Settlement ID is required",
     settlementPayloadIsInvalid: "Settlement payload is invalid",
@@ -144,11 +154,15 @@ export const MESSAGES = {
     statusMustBeCOMPLETEDOrFAILED: "Status must be COMPLETED or FAILED",
     settlementUpdateIsInvalid: "Settlement update is invalid",
     aFailureReasonIsRequired: "A failure reason is required",
-    failureReasonIsOnlyValidForAFailedSettlement: "Failure reason is only valid for a failed settlement",
-    settlementReferenceOrFailureReasonIsTooLong: "Settlement reference or failure reason is too long",
+    failureReasonIsOnlyValidForAFailedSettlement:
+      "Failure reason is only valid for a failed settlement",
+    settlementReferenceOrFailureReasonIsTooLong:
+      "Settlement reference or failure reason is too long",
     accountIsNotLinkedToAClinic: "Account is not linked to a clinic",
-    billingAccessIsNotAvailableForThisRole: "Billing access is not available for this role",
-    uploadTheDocumentAsARawPDFJPEGOrPNGBody: "Upload the document as a raw PDF, JPEG, or PNG body",
+    billingAccessIsNotAvailableForThisRole:
+      "Billing access is not available for this role",
+    uploadTheDocumentAsARawPDFJPEGOrPNGBody:
+      "Upload the document as a raw PDF, JPEG, or PNG body",
     patientIdentityIsRequired: "Patient identity is required",
     healthRecordUploadIsInvalid: "Health record upload is invalid",
     healthRecordIsInvalid: "Health record is invalid",
@@ -157,7 +171,8 @@ export const MESSAGES = {
     patientIsRequired: "Patient is required",
     consultationAttachmentIsInvalid: "Consultation attachment is invalid",
     attachmentIsInvalid: "Attachment is invalid",
-    onboardingStepMustBeBasicProfessionalOrPractice: "Onboarding step must be basic, professional, or practice",
+    onboardingStepMustBeBasicProfessionalOrPractice:
+      "Onboarding step must be basic, professional, or practice",
     startdateIsRequired: "startDate is required",
     rawWebhookBodyIsUnavailable: "Raw webhook body is unavailable",
     bookingRequestIsRequired: "Booking request is required",

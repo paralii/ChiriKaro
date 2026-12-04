@@ -83,7 +83,11 @@ export class PublicDirectoryController {
       if (typeof listingId !== "string")
         throw new ValidationError(MESSAGES.request.directoryListingIsRequired);
       const result = await this._clinicProfileUseCase.execute(listingId);
-      ApiResponse.success(res, MESSAGES.response.clinicProfileRetrieved, result);
+      ApiResponse.success(
+        res,
+        MESSAGES.response.clinicProfileRetrieved,
+        result,
+      );
     } catch (error) {
       next(error);
     }
@@ -99,7 +103,11 @@ export class PublicDirectoryController {
       if (typeof listingId !== "string")
         throw new ValidationError(MESSAGES.request.directoryListingIsRequired);
       const result = await this._doctorProfileUseCase.execute(listingId);
-      ApiResponse.success(res, MESSAGES.response.doctorProfileRetrieved, result);
+      ApiResponse.success(
+        res,
+        MESSAGES.response.doctorProfileRetrieved,
+        result,
+      );
     } catch (error) {
       next(error);
     }

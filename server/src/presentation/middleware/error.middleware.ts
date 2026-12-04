@@ -1,8 +1,16 @@
 import type { Request, Response, NextFunction } from "express";
 import { logger } from "../../infrastructure/logger/logger.js";
 import { AppError } from "../../shared/errors/index.js";
-import { InvalidClinicDataError, InvalidDoctorDataError, InvalidInvitationDataError, InvalidUserDataError } from "../../domain/error/DomainError.js";
-import { RetryableAIProviderError, TooManyRequestsError } from "../../shared/errors/index.js";
+import {
+  InvalidClinicDataError,
+  InvalidDoctorDataError,
+  InvalidInvitationDataError,
+  InvalidUserDataError,
+} from "../../domain/error/DomainError.js";
+import {
+  RetryableAIProviderError,
+  TooManyRequestsError,
+} from "../../shared/errors/index.js";
 
 interface MongoServerErrorLike extends Error {
   code?: number;
@@ -57,12 +65,22 @@ const resolveErrorDetails = (
     if (err.errors) {
       result.errors = err.errors;
     }
-    if ((err instanceof TooManyRequestsError || err instanceof RetryableAIProviderError) && err.retryAfterSeconds !== undefined) result.retryAfterSeconds = err.retryAfterSeconds;
+    if (
+      (err instanceof TooManyRequestsError ||
+        err instanceof RetryableAIProviderError) &&
+      err.retryAfterSeconds !== undefined
+    )
+      result.retryAfterSeconds = err.retryAfterSeconds;
 
     return result;
   }
 
-  if (err instanceof InvalidClinicDataError || err instanceof InvalidDoctorDataError || err instanceof InvalidInvitationDataError || err instanceof InvalidUserDataError) {
+  if (
+    err instanceof InvalidClinicDataError ||
+    err instanceof InvalidDoctorDataError ||
+    err instanceof InvalidInvitationDataError ||
+    err instanceof InvalidUserDataError
+  ) {
     return { statusCode: 422, message: err.message };
   }
 
@@ -114,13 +132,22 @@ export const errorMiddleware = (
   _next: NextFunction,
 ): void => {
   void _next;
-  const { statusCode, message, errors, retryAfterSeconds } = resolveErrorDetails(err);
+  const { statusCode, message, errors, retryAfterSeconds } =
+    resolveErrorDetails(err);
 
   // AI failures are deliberately logged without exception details, which may contain provider or prompt data.
   const isAIAssistanceRequest = req.originalUrl.includes("/ai/");
-  const safeAIFailure = isAIAssistanceRequest || err instanceof TooManyRequestsError || err instanceof RetryableAIProviderError;
-  const safePath = isAIAssistanceRequest ? "AI assistance route" : req.originalUrl;
-  logger.error(`[${req.requestId}] ${req.method} ${safePath} - ${statusCode} - ${safeAIFailure ? "AI assistance request failed" : err.message}`, safeAIFailure ? undefined : { stack: err.stack });
+  const safeAIFailure =
+    isAIAssistanceRequest ||
+    err instanceof TooManyRequestsError ||
+    err instanceof RetryableAIProviderError;
+  const safePath = isAIAssistanceRequest
+    ? "AI assistance route"
+    : req.originalUrl;
+  logger.error(
+    `[${req.requestId}] ${req.method} ${safePath} - ${statusCode} - ${safeAIFailure ? "AI assistance request failed" : err.message}`,
+    safeAIFailure ? undefined : { stack: err.stack },
+  );
 
   res.status(statusCode).json({
     success: false,
@@ -128,6 +155,8 @@ export const errorMiddleware = (
     ...(errors ? { errors } : {}),
     ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
     requestId: req.requestId,
-    ...(process.env.NODE_ENV === "production" || isAIAssistanceRequest ? {} : { stack: err.stack }),
+    ...(process.env.NODE_ENV === "production" || isAIAssistanceRequest
+      ? {}
+      : { stack: err.stack }),
   });
 };

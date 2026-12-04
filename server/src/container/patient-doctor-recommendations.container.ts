@@ -15,7 +15,29 @@ import { PatientDoctorRecommendationsController } from "@presentation/controller
 import { AuthMiddleware } from "@presentation/middleware/auth.middleware.ts";
 const clinics = new ClinicRepository();
 const listingIds = new PublicListingIdService();
-const availability = new GetPublicListingAvailabilityUseCase(listingIds, clinics, new DoctorRepository(), new AppointmentRepository());
-const useCase = new RecommendDoctorsUseCase(new PublicDirectoryRepository(), listingIds, availability, createAIProvider(env.AI_PROVIDER, { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL }));
-const auth = new AuthMiddleware({ tokenService: new TokenService(), userRepository: new MongoUserRepository(), clinicRepository: clinics });
-export const patientDoctorRecommendationsRouter = Router().post("/recommendations", auth.authenticate, auth.authorize(Role.PATIENT), new PatientDoctorRecommendationsController(useCase).execute);
+const availability = new GetPublicListingAvailabilityUseCase(
+  listingIds,
+  clinics,
+  new DoctorRepository(),
+  new AppointmentRepository(),
+);
+const useCase = new RecommendDoctorsUseCase(
+  new PublicDirectoryRepository(),
+  listingIds,
+  availability,
+  createAIProvider(env.AI_PROVIDER, {
+    apiKey: env.GEMINI_API_KEY,
+    model: env.GEMINI_MODEL,
+  }),
+);
+const auth = new AuthMiddleware({
+  tokenService: new TokenService(),
+  userRepository: new MongoUserRepository(),
+  clinicRepository: clinics,
+});
+export const patientDoctorRecommendationsRouter = Router().post(
+  "/recommendations",
+  auth.authenticate,
+  auth.authorize(Role.PATIENT),
+  new PatientDoctorRecommendationsController(useCase).execute,
+);

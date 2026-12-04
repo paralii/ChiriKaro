@@ -8,7 +8,7 @@ import {
   BadRequestError,
   ConflictError,
   NotFoundError,
-} from "@shared/errors/index.ts"; 
+} from "@shared/errors/index.ts";
 
 import type { IConfirmTestPatientBookingPaymentUseCase } from "@application/interfaces/use-cases/patient/IConfirmTestPatientBookingPaymentUseCase.ts";
 import type { ICapturePatientBookingPaymentUseCase } from "@application/interfaces/use-cases/patient/ICapturePatientBookingPaymentUseCase.ts";

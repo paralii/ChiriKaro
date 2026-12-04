@@ -10,7 +10,7 @@ import type { ResetPasswordDto } from "@application/dto/auth/reset-password.dto.
 import type { IResetPasswordUseCase } from "@application/interfaces/use-cases/auth/IResetPasswordUseCase.ts";
 import { assertValidNewPassword } from "@shared/utils/password.policy.ts";
 
-export class ResetPasswordUseCase implements IResetPasswordUseCase{
+export class ResetPasswordUseCase implements IResetPasswordUseCase {
   constructor(
     private readonly _userRepository: IUserRepository,
     private readonly _passwordResetTokenRepository: IPasswordResetTokenRepository,
@@ -41,8 +41,7 @@ export class ResetPasswordUseCase implements IResetPasswordUseCase{
     user.changePasswordHash(passwordHash);
 
     await this._passwordResetTokenRepository.deleteByUserId(user.id);
-    
-    await this._userRepository.update(user);
 
+    await this._userRepository.update(user);
   }
 }

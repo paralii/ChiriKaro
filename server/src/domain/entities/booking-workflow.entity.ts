@@ -28,7 +28,15 @@ export interface AppointmentRecord {
   holdExpiresAt: Date;
   rescheduleCount: number;
   changeHistory: AppointmentChangeRecord[];
-  cancellationRequest?: { status: "PENDING_REVIEW" | "APPROVED" | "REJECTED" | "AUTO_APPROVED"; reason: string; requestedAt: Date; reviewedBy: string | null; reviewedAt: Date | null; reviewReason: string | null; refundAmountMinor: number } | null;
+  cancellationRequest?: {
+    status: "PENDING_REVIEW" | "APPROVED" | "REJECTED" | "AUTO_APPROVED";
+    reason: string;
+    requestedAt: Date;
+    reviewedBy: string | null;
+    reviewedAt: Date | null;
+    reviewReason: string | null;
+    refundAmountMinor: number;
+  } | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -72,7 +80,13 @@ export interface QueueEntryRecord {
   status: QueueEntryStatus;
   createdByUserId: string;
   createdByRole: string;
-  statusHistory: Array<{ fromStatus: QueueEntryStatus | null; toStatus: QueueEntryStatus; actorUserId: string; actorRole: string; changedAt: Date }>;
+  statusHistory: Array<{
+    fromStatus: QueueEntryStatus | null;
+    toStatus: QueueEntryStatus;
+    actorUserId: string;
+    actorRole: string;
+    changedAt: Date;
+  }>;
   idempotencyKey: string;
   requestFingerprint: string;
   createdAt: Date;

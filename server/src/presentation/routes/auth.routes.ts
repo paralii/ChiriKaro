@@ -52,8 +52,20 @@ export function createAuthRouter(
   router.post(API_ROUTES.AUTH.LOGOUT, authenticate, authController.logout);
 
   router.get(API_ROUTES.AUTH.PROFILE, authenticate, authController.getProfile);
-  router.post(API_ROUTES.AUTH.PROFILE_AVATAR, authenticate, express.raw({ type: ["image/jpeg", "image/png", "image/webp"], limit: "3mb" }), profileAvatarController.upload);
-  router.delete(API_ROUTES.AUTH.PROFILE_AVATAR, authenticate, profileAvatarController.remove);
+  router.post(
+    API_ROUTES.AUTH.PROFILE_AVATAR,
+    authenticate,
+    express.raw({
+      type: ["image/jpeg", "image/png", "image/webp"],
+      limit: "3mb",
+    }),
+    profileAvatarController.upload,
+  );
+  router.delete(
+    API_ROUTES.AUTH.PROFILE_AVATAR,
+    authenticate,
+    profileAvatarController.remove,
+  );
 
   router.post(
     API_ROUTES.AUTH.VERIFY_OTP,
@@ -81,8 +93,18 @@ export function createAuthRouter(
     authenticate,
     authController.changePassword,
   );
-  router.post(API_ROUTES.AUTH.REQUEST_EMAIL_CHANGE, authenticate, ...(emailChangeRequestRateLimiter ? [emailChangeRequestRateLimiter] : []), authController.requestEmailChange);
-  router.post(API_ROUTES.AUTH.VERIFY_EMAIL_CHANGE, authenticate, ...(emailChangeVerifyRateLimiter ? [emailChangeVerifyRateLimiter] : []), authController.verifyEmailChange);
+  router.post(
+    API_ROUTES.AUTH.REQUEST_EMAIL_CHANGE,
+    authenticate,
+    ...(emailChangeRequestRateLimiter ? [emailChangeRequestRateLimiter] : []),
+    authController.requestEmailChange,
+  );
+  router.post(
+    API_ROUTES.AUTH.VERIFY_EMAIL_CHANGE,
+    authenticate,
+    ...(emailChangeVerifyRateLimiter ? [emailChangeVerifyRateLimiter] : []),
+    authController.verifyEmailChange,
+  );
 
   if (googleRedirect) {
     router.get(API_ROUTES.AUTH.GOOGLE, googleRedirect);

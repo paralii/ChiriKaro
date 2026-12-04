@@ -16,12 +16,34 @@ function minutes(value: string): number {
 }
 
 function hasScheduleOverlap(
-  doctor: { workingHours: Array<{ day: string; isOpen: boolean; startTime: string; endTime: string }> },
-  clinic: { workingHours: Array<{ day: string; isOpen: boolean; startTime: string; endTime: string }> },
+  doctor: {
+    workingHours: Array<{
+      day: string;
+      isOpen: boolean;
+      startTime: string;
+      endTime: string;
+    }>;
+  },
+  clinic: {
+    workingHours: Array<{
+      day: string;
+      isOpen: boolean;
+      startTime: string;
+      endTime: string;
+    }>;
+  },
 ): boolean {
-  return doctor.workingHours.some((hours) => hours.isOpen && clinic.workingHours.some((clinicHours) =>
-    clinicHours.isOpen && clinicHours.day.toUpperCase() === hours.day.toUpperCase() &&
-    Math.max(minutes(clinicHours.startTime), minutes(hours.startTime)) < Math.min(minutes(clinicHours.endTime), minutes(hours.endTime))));
+  return doctor.workingHours.some(
+    (hours) =>
+      hours.isOpen &&
+      clinic.workingHours.some(
+        (clinicHours) =>
+          clinicHours.isOpen &&
+          clinicHours.day.toUpperCase() === hours.day.toUpperCase() &&
+          Math.max(minutes(clinicHours.startTime), minutes(hours.startTime)) <
+            Math.min(minutes(clinicHours.endTime), minutes(hours.endTime)),
+      ),
+  );
 }
 
 export class GetPublicClinicProfileUseCase implements IGetPublicClinicProfileUseCase {
@@ -35,7 +57,11 @@ export class GetPublicClinicProfileUseCase implements IGetPublicClinicProfileUse
   async execute(listingId: string): Promise<PublicClinicProfileDTO> {
     const claims = this._listingIdService.read(listingId);
     const clinic = await this._clinicRepository.findById(claims.clinicId);
-    if (!clinic || clinic.status !== ClinicStatus.APPROVED || clinic.setupStatus !== ClinicSetupStatus.VERIFIED) {
+    if (
+      !clinic ||
+      clinic.status !== ClinicStatus.APPROVED ||
+      clinic.setupStatus !== ClinicSetupStatus.VERIFIED
+    ) {
       throw new NotFoundError("Clinic was not found");
     }
 
@@ -43,14 +69,37 @@ export class GetPublicClinicProfileUseCase implements IGetPublicClinicProfileUse
       this._doctorRepository.findByUserId(claims.doctorUserId),
       this._userRepository.findByClinic(clinic.id!),
     ]);
-    const activeDoctorIds = new Set(clinicUsers.filter((user) => user.role === Role.DOCTOR && user.status === UserStatus.ACTIVE).map((user) => user.id));
-    if (!requestingDoctor || requestingDoctor.clinicId !== clinic.id || requestingDoctor.verificationStatus !== "VERIFIED" ||
-      !activeDoctorIds.has(requestingDoctor.userId) || requestingDoctor.consultationFee === null || requestingDoctor.consultationFee <= 0 || !hasScheduleOverlap(requestingDoctor, clinic)) {
+    const activeDoctorIds = new Set(
+      clinicUsers
+        .filter(
+          (user) =>
+            user.role === Role.DOCTOR && user.status === UserStatus.ACTIVE,
+        )
+        .map((user) => user.id),
+    );
+    if (
+      !requestingDoctor ||
+      requestingDoctor.clinicId !== clinic.id ||
+      requestingDoctor.verificationStatus !== "VERIFIED" ||
+      !activeDoctorIds.has(requestingDoctor.userId) ||
+      requestingDoctor.consultationFee === null ||
+      requestingDoctor.consultationFee <= 0 ||
+      !hasScheduleOverlap(requestingDoctor, clinic)
+    ) {
       throw new NotFoundError("Clinic was not found");
     }
 
-    const doctors = await this._doctorRepository.findByClinicAndStatus(clinic.id!, "VERIFIED");
-    const publicDoctors = doctors.filter((doctor) => activeDoctorIds.has(doctor.userId) && doctor.consultationFee !== null && doctor.consultationFee > 0 && hasScheduleOverlap(doctor, clinic));
+    const doctors = await this._doctorRepository.findByClinicAndStatus(
+      clinic.id!,
+      "VERIFIED",
+    );
+    const publicDoctors = doctors.filter(
+      (doctor) =>
+        activeDoctorIds.has(doctor.userId) &&
+        doctor.consultationFee !== null &&
+        doctor.consultationFee > 0 &&
+        hasScheduleOverlap(doctor, clinic),
+    );
 
     return {
       name: clinic.name,
@@ -62,7 +111,10 @@ export class GetPublicClinicProfileUseCase implements IGetPublicClinicProfileUse
       phone: clinic.phone ?? null,
       specializations: clinic.specializations,
       doctors: publicDoctors.map((doctor) => ({
-        listingId: this._listingIdService.create({ clinicId: clinic.id!, doctorUserId: doctor.userId }),
+        listingId: this._listingIdService.create({
+          clinicId: clinic.id!,
+          doctorUserId: doctor.userId,
+        }),
         doctorName: `${doctor.firstName} ${doctor.lastName}`,
         professionalTitle: doctor.professionalTitle,
         specializations: doctor.specializations,

@@ -15,13 +15,43 @@ export type ConsultationData = {
   painLevel: number | null;
   examinationFindings: string;
   clinicalNotes: string;
-  dentalChart: Array<{ toothNumber: string; condition: string; affectedSurface: string; observations: string }>;
-  diagnoses: Array<{ diagnosis: string; affectedTeeth: string[]; severity: string; remarks: string }>;
-  treatmentPlan: Array<{ procedure: string; affectedTeeth: string[]; estimatedCost: number | null; numberOfSessions: number | null; instructions: string }>;
-  prescriptions: Array<{ medicine: string; dosage: string; frequency: string; duration: string; instructions: string }>;
+  dentalChart: Array<{
+    toothNumber: string;
+    condition: string;
+    affectedSurface: string;
+    observations: string;
+  }>;
+  diagnoses: Array<{
+    diagnosis: string;
+    affectedTeeth: string[];
+    severity: string;
+    remarks: string;
+  }>;
+  treatmentPlan: Array<{
+    procedure: string;
+    affectedTeeth: string[];
+    estimatedCost: number | null;
+    numberOfSessions: number | null;
+    instructions: string;
+  }>;
+  prescriptions: Array<{
+    medicine: string;
+    dosage: string;
+    frequency: string;
+    duration: string;
+    instructions: string;
+  }>;
 };
 
-export type ConsultationAttachment = { id: string; category: string; fileName: string; contentType: string; documentKey: string; uploadedBy: string; uploadedAt: Date };
+export type ConsultationAttachment = {
+  id: string;
+  category: string;
+  fileName: string;
+  contentType: string;
+  documentKey: string;
+  uploadedBy: string;
+  uploadedAt: Date;
+};
 
 export interface ConsultationRecord {
   id: string;
@@ -31,7 +61,13 @@ export interface ConsultationRecord {
   patientUserId: string | null;
   patientNameSnapshot: string;
   appointmentId: string | null;
-  visitDetails: { localDate: string; localStartTime: string | null; localEndTime: string | null; tokenNumber: number; clinicName: string };
+  visitDetails: {
+    localDate: string;
+    localStartTime: string | null;
+    localEndTime: string | null;
+    tokenNumber: number;
+    clinicName: string;
+  };
   status: "IN_PROGRESS" | "COMPLETED";
   medicalHistorySnapshot: MedicalHistory;
   data: ConsultationData;

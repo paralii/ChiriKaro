@@ -21,14 +21,16 @@ export interface UserProps {
   updatedAt: Date;
 }
 
-type NewUserProps = Pick<
-  UserProps,
-  "name" | "email" | "role" | "clinicId"
-> &
+type NewUserProps = Pick<UserProps, "name" | "email" | "role" | "clinicId"> &
   Partial<
     Pick<
       UserProps,
-      "_id" |"passwordHash" | "googleId" | "avatar" | "status" | "isEmailVerified"
+      | "_id"
+      | "passwordHash"
+      | "googleId"
+      | "avatar"
+      | "status"
+      | "isEmailVerified"
     >
   >;
 
@@ -36,8 +38,15 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function requireNonBlank(value: string, field: string): string {
   const trimmed = value?.trim();
-  if (!trimmed || (field === "name" && (trimmed.length < 2 || trimmed.length > 100))) {
-    throw new InvalidUserDataError(field === "name" ? "Name must be between 2 and 100 characters" : `User ${field} must not be blank`);
+  if (
+    !trimmed ||
+    (field === "name" && (trimmed.length < 2 || trimmed.length > 100))
+  ) {
+    throw new InvalidUserDataError(
+      field === "name"
+        ? "Name must be between 2 and 100 characters"
+        : `User ${field} must not be blank`,
+    );
   }
   return trimmed;
 }
@@ -80,7 +89,7 @@ export class User {
 
     const now = new Date();
     return new User({
-      _id: props._id ?? "" ,
+      _id: props._id ?? "",
       name,
       email,
       role: props.role,

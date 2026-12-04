@@ -64,12 +64,15 @@ const clinicDocumentSchema = new Schema<IClinicDocumentData>(
   { _id: false },
 );
 
-const clinicReviewDecisionSchema = new Schema<IClinicReviewDecision>({
-  decision: { type: String, enum: ["APPROVED", "REJECTED"], required: true },
-  reason: { type: String, default: null, trim: true, maxlength: 1000 },
-  reviewerId: { type: Schema.Types.ObjectId, ref: "User", default: null },
-  reviewedAt: { type: Date, required: true },
-}, { _id: false });
+const clinicReviewDecisionSchema = new Schema<IClinicReviewDecision>(
+  {
+    decision: { type: String, enum: ["APPROVED", "REJECTED"], required: true },
+    reason: { type: String, default: null, trim: true, maxlength: 1000 },
+    reviewerId: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    reviewedAt: { type: Date, required: true },
+  },
+  { _id: false },
+);
 
 const clinicSchema = new Schema<IClinicDocument>(
   {

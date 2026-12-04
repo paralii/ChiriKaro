@@ -34,16 +34,53 @@ export class MongoDatabase {
       mongoose.set("strictQuery", true);
 
       await mongoose.connect(databaseConfig.uri);
-      await Promise.all([AppointmentModel.init(), AppointmentDayAllocationModel.init(), AppointmentPaymentModel.init(), QueueEntryModel.init(), QueueSequenceModel.init(), SettlementModel.init(), RefundModel.init(), WalletModel.init(), WalletLedgerEntryModel.init(), WalletTopupModel.init(), NotificationModel.init(), NotificationPreferenceModel.init()]);
-      await AppointmentPaymentModel.updateMany({ refundReservedAmountMinor: { $exists: false } }, { $set: { refundReservedAmountMinor: 0 } }).exec();
-      await RefundModel.updateMany({ destination: { $exists: false } }, { $set: { destination: "ORIGINAL_PAYMENT_METHOD" } }).exec();
-      const legacyRefunds = await RefundModel.aggregate<{ _id: Types.ObjectId; clinicId: Types.ObjectId }>([
+      await Promise.all([
+        AppointmentModel.init(),
+        AppointmentDayAllocationModel.init(),
+        AppointmentPaymentModel.init(),
+        QueueEntryModel.init(),
+        QueueSequenceModel.init(),
+        SettlementModel.init(),
+        RefundModel.init(),
+        WalletModel.init(),
+        WalletLedgerEntryModel.init(),
+        WalletTopupModel.init(),
+        NotificationModel.init(),
+        NotificationPreferenceModel.init(),
+      ]);
+      await AppointmentPaymentModel.updateMany(
+        { refundReservedAmountMinor: { $exists: false } },
+        { $set: { refundReservedAmountMinor: 0 } },
+      ).exec();
+      await RefundModel.updateMany(
+        { destination: { $exists: false } },
+        { $set: { destination: "ORIGINAL_PAYMENT_METHOD" } },
+      ).exec();
+      const legacyRefunds = await RefundModel.aggregate<{
+        _id: Types.ObjectId;
+        clinicId: Types.ObjectId;
+      }>([
         { $match: { clinicId: { $exists: false } } },
-        { $lookup: { from: "appointments", localField: "appointmentId", foreignField: "_id", as: "appointment" } },
+        {
+          $lookup: {
+            from: "appointments",
+            localField: "appointmentId",
+            foreignField: "_id",
+            as: "appointment",
+          },
+        },
         { $unwind: "$appointment" },
         { $project: { _id: 1, clinicId: "$appointment.clinicId" } },
       ]).exec();
-      if (legacyRefunds.length) await RefundModel.bulkWrite(legacyRefunds.map((refund) => ({ updateOne: { filter: { _id: refund._id, clinicId: { $exists: false } }, update: { $set: { clinicId: refund.clinicId } } } })));
+      if (legacyRefunds.length)
+        await RefundModel.bulkWrite(
+          legacyRefunds.map((refund) => ({
+            updateOne: {
+              filter: { _id: refund._id, clinicId: { $exists: false } },
+              update: { $set: { clinicId: refund.clinicId } },
+            },
+          })),
+        );
       logger.info("MongoDB connected successfully");
     } catch (error) {
       const err = error instanceof Error ? error : new Error(String(error));

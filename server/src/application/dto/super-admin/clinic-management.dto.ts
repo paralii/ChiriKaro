@@ -26,11 +26,29 @@ export interface ClinicDetailsDTO extends ClinicSummaryDTO {
   pincode: string | null;
   registrationNumber: string | null;
   specializations: string[];
-  workingHours: Array<{ day: string; isOpen: boolean; startTime: string; endTime: string }>;
+  workingHours: Array<{
+    day: string;
+    isOpen: boolean;
+    startTime: string;
+    endTime: string;
+  }>;
   documents: Array<{ documentType: string; uploadedAt: Date }>;
-  reviewHistory: Array<{ decision: "APPROVED" | "REJECTED"; reason: string | null; reviewedAt: Date }>;
-  doctors: Array<{ name: string; professionalTitle: string | null; verificationStatus: string; specializations: string[] }>;
-  staff: Array<{ name: string; role: "CLINIC_ADMIN" | "STAFF"; status: string }>;
+  reviewHistory: Array<{
+    decision: "APPROVED" | "REJECTED";
+    reason: string | null;
+    reviewedAt: Date;
+  }>;
+  doctors: Array<{
+    name: string;
+    professionalTitle: string | null;
+    verificationStatus: string;
+    specializations: string[];
+  }>;
+  staff: Array<{
+    name: string;
+    role: "CLINIC_ADMIN" | "STAFF";
+    status: string;
+  }>;
 }
 
 export interface ClinicListResultDTO {
@@ -41,30 +59,81 @@ export interface ClinicListResultDTO {
   totalPages: number;
 }
 
-export interface PatientListQueryDTO { page?: unknown; limit?: unknown; search?: unknown; status?: unknown; }
+export interface PatientListQueryDTO {
+  page?: unknown;
+  limit?: unknown;
+  search?: unknown;
+  status?: unknown;
+}
 export interface PatientListResultDTO {
-  patients: Array<{ id: string; name: string; email: string; status: string; createdAt: Date }>;
+  patients: Array<{
+    id: string;
+    name: string;
+    email: string;
+    status: string;
+    createdAt: Date;
+  }>;
   page: number;
   limit: number;
   totalItems: number;
   totalPages: number;
 }
 
-export interface DoctorListQueryDTO { page?: unknown; limit?: unknown; search?: unknown; status?: unknown; }
+export interface DoctorListQueryDTO {
+  page?: unknown;
+  limit?: unknown;
+  search?: unknown;
+  status?: unknown;
+}
 export interface DoctorListResultDTO {
-  doctors: Array<{ id: string; name: string; email: string | null; clinicName: string | null; professionalTitle: string | null; verificationStatus: string; specializations: string[]; consultationFee: number | null }>;
-  page: number; limit: number; totalItems: number; totalPages: number;
+  doctors: Array<{
+    id: string;
+    name: string;
+    email: string | null;
+    clinicName: string | null;
+    professionalTitle: string | null;
+    verificationStatus: string;
+    specializations: string[];
+    consultationFee: number | null;
+  }>;
+  page: number;
+  limit: number;
+  totalItems: number;
+  totalPages: number;
 }
 export interface DoctorDetailDTO {
-  name: string; email: string | null; clinicName: string | null; professionalTitle: string | null;
-  qualifications: string[]; yearsOfExperience: number | null; registrationNumber: string | null;
-  registrationAuthority: string | null; verificationStatus: string; rejectionReason: string | null;
-  specializations: string[]; procedures: string[]; consultationFee: number | null;
-  workingHours: Array<{ day: string; isOpen: boolean; startTime: string; endTime: string }>;
-  documents: Array<{ documentType: string; status: string; uploadedAt: Date; rejectionReason: string | null }>;
-  createdAt: Date; updatedAt: Date;
+  name: string;
+  email: string | null;
+  clinicName: string | null;
+  professionalTitle: string | null;
+  qualifications: string[];
+  yearsOfExperience: number | null;
+  registrationNumber: string | null;
+  registrationAuthority: string | null;
+  verificationStatus: string;
+  rejectionReason: string | null;
+  specializations: string[];
+  procedures: string[];
+  consultationFee: number | null;
+  workingHours: Array<{
+    day: string;
+    isOpen: boolean;
+    startTime: string;
+    endTime: string;
+  }>;
+  documents: Array<{
+    documentType: string;
+    status: string;
+    uploadedAt: Date;
+    rejectionReason: string | null;
+  }>;
+  createdAt: Date;
+  updatedAt: Date;
 }
-export type PatientDetailDTO = PatientListResultDTO["patients"][number] & { updatedAt: Date; avatar: string | null };
+export type PatientDetailDTO = PatientListResultDTO["patients"][number] & {
+  updatedAt: Date;
+  avatar: string | null;
+};
 
 export interface UpdateClinicStatusDTO {
   clinicId: string;

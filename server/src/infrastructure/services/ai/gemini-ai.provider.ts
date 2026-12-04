@@ -68,7 +68,9 @@ export class GeminiAIProvider implements IAIProvider {
           retryAfter,
         );
       }
-      throw new InternalServerError("AI provider request could not be completed");
+      throw new InternalServerError(
+        "AI provider request could not be completed",
+      );
     }
     let payload: unknown;
     try {

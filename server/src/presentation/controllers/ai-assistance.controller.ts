@@ -95,7 +95,11 @@ export class AIAssistanceController {
         req.body?.inputFingerprint,
         input,
       );
-      ApiResponse.success(res, MESSAGES.response.aiResultFreshnessChecked, result);
+      ApiResponse.success(
+        res,
+        MESSAGES.response.aiResultFreshnessChecked,
+        result,
+      );
     } catch (error) {
       next(error);
     }

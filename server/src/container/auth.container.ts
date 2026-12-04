@@ -140,8 +140,18 @@ const changePasswordUseCase: IChangePasswordUseCase = new ChangePasswordUseCase(
   userRepository,
   passwordService,
 );
-const requestEmailChangeUseCase = new RequestEmailChangeUseCase(userRepository, otpRepository, otpService, passwordService, emailService);
-const verifyEmailChangeUseCase = new VerifyEmailChangeUseCase(userRepository, otpRepository, otpService);
+const requestEmailChangeUseCase = new RequestEmailChangeUseCase(
+  userRepository,
+  otpRepository,
+  otpService,
+  passwordService,
+  emailService,
+);
+const verifyEmailChangeUseCase = new VerifyEmailChangeUseCase(
+  userRepository,
+  otpRepository,
+  otpService,
+);
 
 export const authController = new AuthController(
   registerUseCase,
@@ -166,17 +176,24 @@ const authMiddleware = new AuthMiddleware({
 });
 
 const googleOAuthMiddleware = new GoogleOAuthMiddleware(googleOAuthService);
-const profileAvatarController = new ProfileAvatarController(userRepository, new CloudinaryProfileAvatarStorage());
+const profileAvatarController = new ProfileAvatarController(
+  userRepository,
+  new CloudinaryProfileAvatarStorage(),
+);
 
-export const authRouter = createAuthRouter(authController, profileAvatarController, {
-  authenticate: authMiddleware.authenticate,
-  googleRedirect: googleOAuthMiddleware.redirect,
-  googleAuthenticate: googleOAuthMiddleware.authenticate,
-  registerRateLimiter,
-  loginRateLimiter,
-  otpVerifyRateLimiter,
-  otpResendRateLimiter,
-  emailChangeRequestRateLimiter,
-  emailChangeVerifyRateLimiter,
-  passwordResetRateLimiter,
-});
+export const authRouter = createAuthRouter(
+  authController,
+  profileAvatarController,
+  {
+    authenticate: authMiddleware.authenticate,
+    googleRedirect: googleOAuthMiddleware.redirect,
+    googleAuthenticate: googleOAuthMiddleware.authenticate,
+    registerRateLimiter,
+    loginRateLimiter,
+    otpVerifyRateLimiter,
+    otpResendRateLimiter,
+    emailChangeRequestRateLimiter,
+    emailChangeVerifyRateLimiter,
+    passwordResetRateLimiter,
+  },
+);

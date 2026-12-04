@@ -157,7 +157,8 @@ export class RegisterWalkInUseCase implements IRegisterWalkInUseCase {
     };
     try {
       const created = await this.queue.create(entry);
-      if (created.patientUserId && created.statusHistory.length === 1) await this.queueNotifications?.created(created);
+      if (created.patientUserId && created.statusHistory.length === 1)
+        await this.queueNotifications?.created(created);
       return toDTO(created);
     } catch (error) {
       let retry: QueueEntryRecord | null;

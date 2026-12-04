@@ -1,9 +1,7 @@
 import { Types } from "mongoose";
 import type { IDocumentStorage } from "@application/interfaces/services/IDocumentStorage.ts";
 import type { IPatientHealthRecordRepository } from "@application/interfaces/repositories/IPatientHealthRecordRepository.ts";
-import {
-  NotFoundError,
-} from "@shared/errors/index.ts";
+import { NotFoundError } from "@shared/errors/index.ts";
 
 import type { IRemovePatientHealthRecordUseCase } from "@application/interfaces/use-cases/patient/IRemovePatientHealthRecordUseCase.ts";
 

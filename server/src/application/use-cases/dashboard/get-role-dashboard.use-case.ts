@@ -17,7 +17,9 @@ export class GetRoleDashboardUseCase implements IGetRoleDashboardUseCase {
     const user = await this._userRepository.findById(userId);
     if (!user) throw new NotFoundError("User");
     if (!DASHBOARD_ROLES.includes(user.role)) {
-      throw new ForbiddenError("This role does not have a role-specific dashboard");
+      throw new ForbiddenError(
+        "This role does not have a role-specific dashboard",
+      );
     }
 
     let clinic: RoleDashboardDTO["clinic"] = null;

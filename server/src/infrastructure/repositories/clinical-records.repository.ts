@@ -58,10 +58,10 @@ export class ClinicalRecordsRepository implements IClinicalRecordsRepository {
     },
     order: "asc" | "desc",
   ) {
-    return await FollowUpModel.find(filter)
+    return (await FollowUpModel.find(filter)
       .sort({ scheduledAt: order === "asc" ? 1 : -1 })
       .lean()
-      .exec() as unknown as FollowUpRecord[];
+      .exec()) as unknown as FollowUpRecord[];
   }
   async followUpForPatient(id: string, patientUserId: string) {
     if (![id, patientUserId].every(Types.ObjectId.isValid)) return null;
@@ -99,10 +99,10 @@ export class ClinicalRecordsRepository implements IClinicalRecordsRepository {
     clinicId?: string;
     doctorUserId?: string;
   }) {
-    return await TreatmentPlanModel.find(filter)
+    return (await TreatmentPlanModel.find(filter)
       .sort({ createdAt: -1 })
       .lean()
-      .exec() as unknown as TreatmentPlanRecord[];
+      .exec()) as unknown as TreatmentPlanRecord[];
   }
   async planForPatient(id: string, patientUserId: string) {
     if (![id, patientUserId].every(Types.ObjectId.isValid)) return null;

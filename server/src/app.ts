@@ -1,4 +1,4 @@
-import express,{ type Application } from "express";
+import express, { type Application } from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 
@@ -19,8 +19,15 @@ import { patientQueueRouter } from "@container/patient-queue.container.ts";
 import { analyticsRouter } from "@container/analytics.container.ts";
 import { billingRouter } from "@container/billing.container.ts";
 import { notificationRouter } from "@container/notification.container.ts";
-import { consultationRouter, patientPrescriptionRouter } from "@container/consultation.container.ts";
-import { clinicClinicalRecordsRouter, doctorClinicalRecordsRouter, patientClinicalRecordsRouter } from "@container/clinical-records.container.ts";
+import {
+  consultationRouter,
+  patientPrescriptionRouter,
+} from "@container/consultation.container.ts";
+import {
+  clinicClinicalRecordsRouter,
+  doctorClinicalRecordsRouter,
+  patientClinicalRecordsRouter,
+} from "@container/clinical-records.container.ts";
 
 import { MESSAGES } from "@shared/constants/messages.constants.ts";
 
@@ -83,9 +90,15 @@ export class App {
     this.instance.use(API_ROUTES.AUTH.BASE, authRouter);
     this.instance.use(API_ROUTES.SEARCH.BASE, publicDirectoryRouter);
     this.instance.use(API_ROUTES.PATIENT.BASE, patientAppointmentsRouter);
-    this.instance.use(API_ROUTES.PATIENT.BASE, patientAppointmentPaymentsRouter);
+    this.instance.use(
+      API_ROUTES.PATIENT.BASE,
+      patientAppointmentPaymentsRouter,
+    );
     this.instance.use(API_ROUTES.PATIENT.BASE, patientBookingCheckoutRouter);
-    this.instance.use(API_ROUTES.PATIENT.BASE, patientDoctorRecommendationsRouter);
+    this.instance.use(
+      API_ROUTES.PATIENT.BASE,
+      patientDoctorRecommendationsRouter,
+    );
     this.instance.use(API_ROUTES.PATIENT.BASE, patientClinicalRecordsRouter);
     this.instance.use(API_ROUTES.DOCTOR.BASE, doctorClinicalRecordsRouter);
     this.instance.use(API_ROUTES.CLINIC.BASE, clinicClinicalRecordsRouter);

@@ -1,8 +1,6 @@
 import type { IClinicalRecordsRepository } from "@application/interfaces/repositories/IClinicalRecordsRepository.ts";
 import type { IClinicRepository } from "@application/interfaces/repositories/IClinicRepository.ts";
-import type {
-  FollowUpStatus,
-} from "@domain/entities/clinical-record.entity.ts";
+import type { FollowUpStatus } from "@domain/entities/clinical-record.entity.ts";
 import {
   ForbiddenError,
   NotFoundError,
@@ -62,10 +60,17 @@ function localDateTime(date: string, time: string, zone: string): Date {
     );
   return result;
 }
-type FollowUpRepository = Pick<IClinicalRecordsRepository, "consultation" | "followUps" | "followUpForPatient" | "followUpForDoctor" | "createFollowUp" | "saveFollowUp">;
+type FollowUpRepository = Pick<
+  IClinicalRecordsRepository,
+  | "consultation"
+  | "followUps"
+  | "followUpForPatient"
+  | "followUpForDoctor"
+  | "createFollowUp"
+  | "saveFollowUp"
+>;
 
 export class ClinicalFollowUpsService {
-
   constructor(
     private readonly records: FollowUpRepository,
     private readonly clinics: Pick<IClinicRepository, "findById">,
@@ -88,12 +93,19 @@ export class ClinicalFollowUpsService {
     clinicId: string,
     doctorUserId: string,
   ) {
-    const consultation = await this.records.consultation(consultationId, clinicId);
+    const consultation = await this.records.consultation(
+      consultationId,
+      clinicId,
+    );
     if (!consultation) throw new NotFoundError("Consultation");
     if (consultation.doctorUserId !== doctorUserId)
-      throw new ForbiddenError("Doctors can only access their own consultations");
+      throw new ForbiddenError(
+        "Doctors can only access their own consultations",
+      );
     if (consultation.status !== "IN_PROGRESS")
-      throw new ForbiddenError("Patient health records are available during active consultations only");
+      throw new ForbiddenError(
+        "Patient health records are available during active consultations only",
+      );
     return consultation.patientUserId;
   }
   async getFollowUp(id: string, patientUserId: string) {
@@ -202,12 +214,20 @@ export class ClinicalFollowUpsService {
 }
 
 import { executeUseCase } from "./execute-use-case.ts";
-export const createClinicalFollowUpUseCases = (service: ClinicalFollowUpsService) => ({
+export const createClinicalFollowUpUseCases = (
+  service: ClinicalFollowUpsService,
+) => ({
   listFollowUps: executeUseCase(service.listFollowUps.bind(service)),
-  patientForDoctorConsultation: executeUseCase(service.patientForDoctorConsultation.bind(service)),
+  patientForDoctorConsultation: executeUseCase(
+    service.patientForDoctorConsultation.bind(service),
+  ),
   getFollowUp: executeUseCase(service.getFollowUp.bind(service)),
   createFollowUp: executeUseCase(service.createFollowUp.bind(service)),
   updateFollowUp: executeUseCase(service.updateFollowUp.bind(service)),
-  listDoctorFollowUps: executeUseCase(service.listDoctorFollowUps.bind(service)),
-  listClinicFollowUps: executeUseCase(service.listClinicFollowUps.bind(service)),
+  listDoctorFollowUps: executeUseCase(
+    service.listDoctorFollowUps.bind(service),
+  ),
+  listClinicFollowUps: executeUseCase(
+    service.listClinicFollowUps.bind(service),
+  ),
 });

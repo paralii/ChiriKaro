@@ -16,7 +16,8 @@ export function createRoleDashboardRouter(
   middleware: RoleDashboardRouterMiddleware,
 ): Router {
   const router = Router();
-  const { authenticate, authorizePatient, authorizeDoctor, authorizeStaff } = middleware;
+  const { authenticate, authorizePatient, authorizeDoctor, authorizeStaff } =
+    middleware;
 
   router.get(
     "/patient/dashboard",

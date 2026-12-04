@@ -9,4 +9,10 @@ export interface NotificationDTO {
   readAt: string | null;
   createdAt: string;
 }
-export interface NotificationPageDTO { items: NotificationDTO[]; page: number; limit: number; totalItems: number; totalPages: number }
+export interface NotificationPageDTO {
+  items: NotificationDTO[];
+  page: number;
+  limit: number;
+  totalItems: number;
+  totalPages: number;
+}

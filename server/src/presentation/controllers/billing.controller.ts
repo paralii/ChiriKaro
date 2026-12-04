@@ -17,7 +17,8 @@ import type { IRefundUseCase } from "@application/interfaces/use-cases/refund/IR
 import type { IWalletUseCase } from "@application/interfaces/use-cases/wallet/IWalletUseCase.ts";
 import { RefundStatus } from "@domain/enum/refund-status.enum.ts";
 import { RefundDestination } from "@domain/enum/refund-destination.enum.ts";
-import type { IClinicCancellationUseCase } from "@application/interfaces/use-cases/IClinicCancellationUseCase.ts";
+import type { IListClinicCancellationsUseCase } from "@application/interfaces/use-cases/clinic/IListClinicCancellationsUseCase.ts";
+import type { IReviewClinicCancellationUseCase } from "@application/interfaces/use-cases/clinic/IReviewClinicCancellationUseCase.ts";
 import type { IWalletTopupUseCase } from "@application/interfaces/use-cases/wallet-topup/IWalletTopupUseCase.ts";
 import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { BadRequestError, ForbiddenError } from "@shared/errors/index.ts";
@@ -42,7 +43,7 @@ const pageQuery = (value: unknown, fallback: number): number => {
   return parsed;
 };
 export class BillingController {
-  constructor(private readonly listBillingTransactions: IListBillingTransactionsUseCase, private readonly getBillingSummary: IGetBillingSummaryUseCase, private readonly createSettlementUseCase: ICreateSettlementUseCase, private readonly listSettlementsUseCase: IListSettlementsUseCase, private readonly getSettlementUseCase: IGetSettlementUseCase, private readonly transitionSettlementUseCase: ITransitionSettlementUseCase, private readonly refundUseCase?: IRefundUseCase, private readonly walletUseCase?: IWalletUseCase, private readonly cancellationUseCase?: IClinicCancellationUseCase, private readonly topupUseCase?: IWalletTopupUseCase) {}
+  constructor(private readonly listBillingTransactions: IListBillingTransactionsUseCase, private readonly getBillingSummary: IGetBillingSummaryUseCase, private readonly createSettlementUseCase: ICreateSettlementUseCase, private readonly listSettlementsUseCase: IListSettlementsUseCase, private readonly getSettlementUseCase: IGetSettlementUseCase, private readonly transitionSettlementUseCase: ITransitionSettlementUseCase, private readonly refundUseCase?: IRefundUseCase, private readonly walletUseCase?: IWalletUseCase, private readonly listClinicCancellations?: IListClinicCancellationsUseCase, private readonly reviewClinicCancellationUseCase?: IReviewClinicCancellationUseCase, private readonly topupUseCase?: IWalletTopupUseCase) {}
 
   createWalletTopup = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -69,20 +70,20 @@ export class BillingController {
 
   clinicCancellations = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (!this.cancellationUseCase) throw new Error("Cancellation review service is unavailable");
+      if (!this.listClinicCancellations) throw new Error("Cancellation listing service is unavailable");
       if (!req.user!.clinicId) throw new ForbiddenError(MESSAGES.request.accountIsNotLinkedToAClinic);
-      ApiResponse.success(res, "Pending cancellations retrieved", await this.cancellationUseCase.list(req.user!.clinicId));
+      ApiResponse.success(res, "Pending cancellations retrieved", await this.listClinicCancellations.execute(req.user!.clinicId));
     } catch (error) { next(error); }
   };
 
   reviewClinicCancellation = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (!this.cancellationUseCase) throw new Error("Cancellation review service is unavailable");
+      if (!this.reviewClinicCancellationUseCase) throw new Error("Cancellation review service is unavailable");
       if (!req.user!.clinicId) throw new ForbiddenError(MESSAGES.request.accountIsNotLinkedToAClinic);
       const body = req.body as { status?: unknown; reason?: unknown };
       if (body.status !== "APPROVED" && body.status !== "REJECTED") throw new BadRequestError("Cancellation status must be APPROVED or REJECTED");
       if (body.reason !== undefined && typeof body.reason !== "string") throw new BadRequestError("Review reason must be text");
-      ApiResponse.success(res, "Cancellation review recorded", await this.cancellationUseCase.review({ appointmentId: String(req.params.appointmentId), clinicId: req.user!.clinicId, actorId: req.user!.sub, status: body.status, ...(typeof body.reason === "string" ? { reason: body.reason } : {}) }));
+      ApiResponse.success(res, "Cancellation review recorded", await this.reviewClinicCancellationUseCase.execute({ appointmentId: String(req.params.appointmentId), clinicId: req.user!.clinicId, actorId: req.user!.sub, status: body.status, ...(typeof body.reason === "string" ? { reason: body.reason } : {}) }));
     } catch (error) { next(error); }
   };
 

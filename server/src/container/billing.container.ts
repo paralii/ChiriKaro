@@ -19,12 +19,44 @@ import { WalletUseCase } from "@application/use-cases/wallet/wallet.use-case.ts"
 import { NotificationUseCase } from "@application/use-cases/notifications/notification.use-case.ts";
 import { NotificationRepository } from "@infrastructure/repositories/notification.repository.ts";
 import { AppointmentRepository } from "@infrastructure/repositories/appointment.repository.ts";
-import { ClinicCancellationUseCase } from "@application/use-cases/clinic/clinic-cancellation.use-case.ts";
+import { ListClinicCancellationsUseCase } from "@application/use-cases/clinic/list-clinic-cancellations.use-case.ts";
+import { ReviewClinicCancellationUseCase } from "@application/use-cases/clinic/review-clinic-cancellation.use-case.ts";
 import { WalletTopupUseCase } from "@application/use-cases/wallet-topup/wallet-topup.use-case.ts";
-const auth = new AuthMiddleware({ tokenService: new TokenService(), userRepository: new MongoUserRepository(), clinicRepository: new ClinicRepository() });
+const auth = new AuthMiddleware({
+  tokenService: new TokenService(),
+  userRepository: new MongoUserRepository(),
+  clinicRepository: new ClinicRepository(),
+});
 const walletRepository = new WalletRepository();
 const walletUseCase = new WalletUseCase(walletRepository);
-const notificationUseCase = new NotificationUseCase(new NotificationRepository());
+const notificationUseCase = new NotificationUseCase(
+  new NotificationRepository(),
+);
 const gateway = new RazorpayService();
 const billingRepository = new BillingRepository();
-export const billingRouter = BillingRouter(new BillingController(new ListBillingTransactionsUseCase(billingRepository), new GetBillingSummaryUseCase(billingRepository), new CreateSettlementUseCase(billingRepository), new ListSettlementsUseCase(billingRepository), new GetSettlementUseCase(billingRepository), new TransitionSettlementUseCase(billingRepository), new RefundUseCase(new RefundRepository(), gateway, notificationUseCase, walletUseCase), walletUseCase, new ClinicCancellationUseCase(new AppointmentRepository(), walletUseCase, notificationUseCase), new WalletTopupUseCase(gateway, walletUseCase)), { authenticate: auth.authenticate, authorize: auth.authorize });
+const appointmentRepository = new AppointmentRepository();
+export const billingRouter = BillingRouter(
+  new BillingController(
+    new ListBillingTransactionsUseCase(billingRepository),
+    new GetBillingSummaryUseCase(billingRepository),
+    new CreateSettlementUseCase(billingRepository),
+    new ListSettlementsUseCase(billingRepository),
+    new GetSettlementUseCase(billingRepository),
+    new TransitionSettlementUseCase(billingRepository),
+    new RefundUseCase(
+      new RefundRepository(),
+      gateway,
+      notificationUseCase,
+      walletUseCase,
+    ),
+    walletUseCase,
+    new ListClinicCancellationsUseCase(appointmentRepository),
+    new ReviewClinicCancellationUseCase(
+      appointmentRepository,
+      walletUseCase,
+      notificationUseCase,
+    ),
+    new WalletTopupUseCase(gateway, walletUseCase),
+  ),
+  { authenticate: auth.authenticate, authorize: auth.authorize },
+);

@@ -13,7 +13,10 @@ const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
 
-const positiveIntegerOrDefault = (value: number | undefined, fallback: number) =>
+const positiveIntegerOrDefault = (
+  value: number | undefined,
+  fallback: number,
+) =>
   value !== undefined && Number.isFinite(value) && value > 0
     ? Math.floor(value) || fallback
     : fallback;

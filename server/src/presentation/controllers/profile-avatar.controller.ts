@@ -10,25 +10,57 @@ export class ProfileAvatarController {
     private readonly _storage: IProfileAvatarStorage,
   ) {}
 
-  upload = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  upload = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
-      if (!Buffer.isBuffer(req.body)) throw new ValidationError("Upload a JPEG, PNG, or WebP profile picture");
+      if (!Buffer.isBuffer(req.body))
+        throw new ValidationError(
+          "Upload a JPEG, PNG, or WebP profile picture",
+        );
       const user = await this._users.findById(req.user!.sub);
       if (!user) throw new NotFoundError("User");
-      const avatar = await this._storage.save(req.body, req.headers["content-type"] ?? "");
+      const avatar = await this._storage.save(
+        req.body,
+        req.headers["content-type"] ?? "",
+      );
       user.updateAvatar(avatar);
       const saved = await this._users.update(user);
-      ApiResponse.success(res, "Profile picture updated.", { id: saved.id, name: saved.name, email: saved.email, role: saved.role, clinicId: saved.clinicId, avatar: saved.avatar ?? null });
-    } catch (error) { next(error); }
+      ApiResponse.success(res, "Profile picture updated.", {
+        id: saved.id,
+        name: saved.name,
+        email: saved.email,
+        role: saved.role,
+        clinicId: saved.clinicId,
+        avatar: saved.avatar ?? null,
+      });
+    } catch (error) {
+      next(error);
+    }
   };
 
-  remove = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  remove = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
       const user = await this._users.findById(req.user!.sub);
       if (!user) throw new NotFoundError("User");
       user.updateAvatar(null);
       const saved = await this._users.update(user);
-      ApiResponse.success(res, "Profile picture removed.", { id: saved.id, name: saved.name, email: saved.email, role: saved.role, clinicId: saved.clinicId, avatar: saved.avatar ?? null });
-    } catch (error) { next(error); }
+      ApiResponse.success(res, "Profile picture removed.", {
+        id: saved.id,
+        name: saved.name,
+        email: saved.email,
+        role: saved.role,
+        clinicId: saved.clinicId,
+        avatar: saved.avatar ?? null,
+      });
+    } catch (error) {
+      next(error);
+    }
   };
 }

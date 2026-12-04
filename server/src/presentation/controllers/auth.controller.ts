@@ -191,7 +191,9 @@ export class AuthController {
     void _reqNext;
     try {
       if (!req.googleProfile) {
-        throw new UnauthorizedError(MESSAGES.request.googleAuthenticationFailed);
+        throw new UnauthorizedError(
+          MESSAGES.request.googleAuthenticationFailed,
+        );
       }
       if (
         req.googleAuthIntent === "signup" &&
@@ -215,7 +217,9 @@ export class AuthController {
       );
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : MESSAGES.request.googleSignInFailed;
+        error instanceof Error
+          ? error.message
+          : MESSAGES.request.googleSignInFailed;
       if (message === MESSAGES.request.googleAuthenticationFailed) {
         AuthCookieHelper.clearAuthCookies(res);
       }
@@ -242,17 +246,38 @@ export class AuthController {
     }
   };
 
-  public requestEmailChange = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public requestEmailChange = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
-      await this._requestEmailChangeUseCase.execute({ ...req.body, userId: req.user!.sub });
-      ApiResponse.success(res, "Verification code sent to your new email address.");
-    } catch (error) { next(error); }
+      await this._requestEmailChangeUseCase.execute({
+        ...req.body,
+        userId: req.user!.sub,
+      });
+      ApiResponse.success(
+        res,
+        "Verification code sent to your new email address.",
+      );
+    } catch (error) {
+      next(error);
+    }
   };
 
-  public verifyEmailChange = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public verifyEmailChange = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     try {
-      const result = await this._verifyEmailChangeUseCase.execute({ ...req.body, userId: req.user!.sub });
+      const result = await this._verifyEmailChangeUseCase.execute({
+        ...req.body,
+        userId: req.user!.sub,
+      });
       ApiResponse.success(res, "Email address updated.", result);
-    } catch (error) { next(error); }
+    } catch (error) {
+      next(error);
+    }
   };
 }

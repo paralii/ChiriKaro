@@ -6,7 +6,7 @@ import type { ChangePasswordDto } from "@application/dto/auth/change-password.dt
 import type { IChangePasswordUseCase } from "@application/interfaces/use-cases/auth/IChangePasswordUseCase.ts";
 import { assertValidNewPassword } from "@shared/utils/password.policy.ts";
 
-export class ChangePasswordUseCase implements IChangePasswordUseCase{
+export class ChangePasswordUseCase implements IChangePasswordUseCase {
   constructor(
     private readonly _userRepository: IUserRepository,
     private readonly _passwordService: IPasswordService,

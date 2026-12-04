@@ -61,13 +61,24 @@ const userSchema = new Schema<IUserDocument>(
       default: null,
     },
     medicalHistory: {
-      type: new Schema({
-        existingConditions: { type: [String], default: [] }, allergies: { type: [String], default: [] }, medications: { type: [String], default: [] },
-        previousSurgeries: { type: [String], default: [] }, dentalHistory: { type: String, default: "" }, remarks: { type: String, default: "" },
-      }, { _id: false }),
+      type: new Schema(
+        {
+          existingConditions: { type: [String], default: [] },
+          allergies: { type: [String], default: [] },
+          medications: { type: [String], default: [] },
+          previousSurgeries: { type: [String], default: [] },
+          dentalHistory: { type: String, default: "" },
+          remarks: { type: String, default: "" },
+        },
+        { _id: false },
+      ),
       default: () => ({}),
     },
-    medicalHistoryUpdatedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    medicalHistoryUpdatedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
     medicalHistoryUpdatedAt: { type: Date, default: null },
     isEmailVerified: {
       type: Boolean,

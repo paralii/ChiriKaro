@@ -1,5 +1,7 @@
 export type AITextList = string[];
-export interface AIResultFingerprint { inputFingerprint?: string }
+export interface AIResultFingerprint {
+  inputFingerprint?: string;
+}
 export interface SymptomAnalysisDTO extends AIResultFingerprint {
   summary: string;
   considerations: Array<{ consideration: string; rationale: string }>;

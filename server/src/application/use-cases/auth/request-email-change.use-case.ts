@@ -1,4 +1,9 @@
-import { BadRequestError, ConflictError, NotFoundError, ValidationError } from "@shared/errors/index.ts";
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+  ValidationError,
+} from "@shared/errors/index.ts";
 import { normalizeValidatedEmail } from "@shared/utils/email-validation.ts";
 import { OTP_CONSTANTS } from "@shared/constants/otp.constants.ts";
 import type { RequestEmailChangeDto } from "@application/dto/auth/request-email-change.dto.ts";
@@ -23,21 +28,41 @@ export class RequestEmailChangeUseCase implements IRequestEmailChangeUseCase {
     if (!newEmail) throw new ValidationError("Enter a valid email address");
     const user = await this.users.findById(dto.userId);
     if (!user) throw new NotFoundError("User");
-    if (newEmail === user.email) throw new BadRequestError("This is already your account email");
-    if (await this.users.existsByEmail(newEmail)) throw new ConflictError("Email is already registered");
+    if (newEmail === user.email)
+      throw new BadRequestError("This is already your account email");
+    if (await this.users.existsByEmail(newEmail))
+      throw new ConflictError("Email is already registered");
     if (user.passwordHash) {
-      if (typeof dto.currentPassword !== "string" || !dto.currentPassword) throw new BadRequestError("Enter your current password to continue");
-      if (!(await this.passwordService.compare(dto.currentPassword, user.passwordHash))) throw new BadRequestError("Current password is incorrect");
+      if (typeof dto.currentPassword !== "string" || !dto.currentPassword)
+        throw new BadRequestError("Enter your current password to continue");
+      if (
+        !(await this.passwordService.compare(
+          dto.currentPassword,
+          user.passwordHash,
+        ))
+      )
+        throw new BadRequestError("Current password is incorrect");
     }
 
     const { code, codeHash, expiresAt } = this.otpService.generate();
     const key = `email-change:${user.id}`;
-    await this.otpRepository.save(key, { codeHash, expiresAt, newEmail }, OTP_CONSTANTS.OTP_TTL_MINUTES * 60);
+    await this.otpRepository.save(
+      key,
+      { codeHash, expiresAt, newEmail },
+      OTP_CONSTANTS.OTP_TTL_MINUTES * 60,
+    );
     try {
-      await this.emailService.sendOtpEmail(newEmail, user.name, code, "email-change");
+      await this.emailService.sendOtpEmail(
+        newEmail,
+        user.name,
+        code,
+        "email-change",
+      );
     } catch {
       await this.otpRepository.delete(key);
-      throw new BadRequestError("Could not send the verification code. Please try again.");
+      throw new BadRequestError(
+        "Could not send the verification code. Please try again.",
+      );
     }
   }
 }

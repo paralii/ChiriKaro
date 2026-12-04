@@ -34,7 +34,9 @@ export class AnalyticsController {
           doctorUserId: req.user!.sub,
         };
       else
-        throw new ForbiddenError(MESSAGES.request.analyticsAreNotAvailableForThisRole);
+        throw new ForbiddenError(
+          MESSAGES.request.analyticsAreNotAvailableForThisRole,
+        );
       ApiResponse.success(
         res,
         MESSAGES.response.analyticsRetrieved,

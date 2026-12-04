@@ -24,8 +24,12 @@ const getRoleDashboardUseCase: IGetRoleDashboardUseCase =
 const updatePatientProfileUseCase: IUpdatePatientProfileUseCase =
   new UpdatePatientProfileUseCase(userRepository);
 
-const dashboardController = new RoleDashboardController(getRoleDashboardUseCase);
-const patientProfileController = new PatientProfileController(updatePatientProfileUseCase);
+const dashboardController = new RoleDashboardController(
+  getRoleDashboardUseCase,
+);
+const patientProfileController = new PatientProfileController(
+  updatePatientProfileUseCase,
+);
 
 export const roleDashboardRouter = createRoleDashboardRouter(
   dashboardController,

@@ -46,7 +46,12 @@ export interface WalletBalanceDTO {
   asOf: string;
 }
 
-export interface WalletFilters { page: number; limit: number; ownerId: string; ownerType: "PATIENT" | "CLINIC" }
+export interface WalletFilters {
+  page: number;
+  limit: number;
+  ownerId: string;
+  ownerType: "PATIENT" | "CLINIC";
+}
 
 export interface WalletLedgerEntryDTO {
   entryId: string;

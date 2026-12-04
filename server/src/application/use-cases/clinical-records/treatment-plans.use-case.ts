@@ -1,7 +1,5 @@
 import type { IClinicalRecordsRepository } from "@application/interfaces/repositories/IClinicalRecordsRepository.ts";
-import type {
-  TreatmentPlanRecord,
-} from "@domain/entities/clinical-record.entity.ts";
+import type { TreatmentPlanRecord } from "@domain/entities/clinical-record.entity.ts";
 import {
   ForbiddenError,
   NotFoundError,
@@ -93,13 +91,19 @@ function validatePlanInput(input: unknown): PlanInput {
   return result;
 }
 
-type TreatmentPlanRepository = Pick<IClinicalRecordsRepository, "consultation" | "plans" | "planForPatient" | "planForClinic" | "createPlan" | "savePlan" | "deleteDraftPlan">;
+type TreatmentPlanRepository = Pick<
+  IClinicalRecordsRepository,
+  | "consultation"
+  | "plans"
+  | "planForPatient"
+  | "planForClinic"
+  | "createPlan"
+  | "savePlan"
+  | "deleteDraftPlan"
+>;
 
 export class TreatmentPlansService {
-
-  constructor(
-    private readonly records: TreatmentPlanRepository,
-  ) {}
+  constructor(private readonly records: TreatmentPlanRepository) {}
   async listPlans(filter: {
     patientUserId?: string;
     clinicId?: string;
@@ -279,10 +283,14 @@ export class TreatmentPlansService {
 }
 
 import { executeUseCase } from "./execute-use-case.ts";
-export const createTreatmentPlanUseCases = (service: TreatmentPlansService) => ({
+export const createTreatmentPlanUseCases = (
+  service: TreatmentPlansService,
+) => ({
   listPlans: executeUseCase(service.listPlans.bind(service)),
   getPatientPlan: executeUseCase(service.getPatientPlan.bind(service)),
-  patientPlanDecision: executeUseCase(service.patientPlanDecision.bind(service)),
+  patientPlanDecision: executeUseCase(
+    service.patientPlanDecision.bind(service),
+  ),
   createPlan: executeUseCase(service.createPlan.bind(service)),
   listDoctorPlans: executeUseCase(service.listDoctorPlans.bind(service)),
   listClinicPlans: executeUseCase(service.listClinicPlans.bind(service)),

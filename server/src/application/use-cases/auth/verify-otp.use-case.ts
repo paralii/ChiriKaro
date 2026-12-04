@@ -1,4 +1,8 @@
-import { BadRequestError, NotFoundError, ValidationError } from "@shared/errors/index.ts";
+import {
+  BadRequestError,
+  NotFoundError,
+  ValidationError,
+} from "@shared/errors/index.ts";
 import { normalizeValidatedEmail } from "@shared/utils/email-validation.ts";
 
 import type { IVerifyOtpUseCase } from "@application/interfaces/use-cases/auth/IVerifyOtpUseCase.ts";
@@ -16,7 +20,10 @@ export class VerifyOtpUseCase implements IVerifyOtpUseCase {
 
   public async execute(dto: VerifyOtpDto): Promise<void> {
     const email = normalizeValidatedEmail(dto.email);
-    if (!email || typeof dto.code !== "string" || !/^\d{6}$/.test(dto.code)) throw new ValidationError("Enter a valid email address and 6-digit verification code");
+    if (!email || typeof dto.code !== "string" || !/^\d{6}$/.test(dto.code))
+      throw new ValidationError(
+        "Enter a valid email address and 6-digit verification code",
+      );
     const user = await this._userRepository.findByEmail(email);
     if (!user) {
       throw new NotFoundError("User");

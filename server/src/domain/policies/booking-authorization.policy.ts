@@ -39,10 +39,17 @@ export function canPerformBookingOperation(
       return actor.role === Role.PATIENT;
     case "READ_ASSIGNED_QUEUE":
     case "UPDATE_ASSIGNED_VISIT_STATUS":
-      return actor.role === Role.DOCTOR && actor.userId === resource.doctorUserId && actor.clinicId === resource.clinicId;
+      return (
+        actor.role === Role.DOCTOR &&
+        actor.userId === resource.doctorUserId &&
+        actor.clinicId === resource.clinicId
+      );
     case "REGISTER_WALK_IN":
     case "MANAGE_CLINIC_QUEUE":
     case "READ_CLINIC_APPOINTMENTS":
-      return (actor.role === Role.CLINIC_ADMIN || actor.role === Role.STAFF) && actor.clinicId === resource.clinicId;
+      return (
+        (actor.role === Role.CLINIC_ADMIN || actor.role === Role.STAFF) &&
+        actor.clinicId === resource.clinicId
+      );
   }
 }

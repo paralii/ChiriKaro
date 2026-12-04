@@ -8,16 +8,27 @@ import type { DoctorVerificationStatus } from "@domain/entities/doctor.entity.ts
 
 export class DoctorRepository implements IDoctorRepository {
   async findByUserId(userId: string): Promise<Doctor | null> {
-    const document = await DentistModel.findOne({ userId: new Types.ObjectId(userId) }).exec();
+    const document = await DentistModel.findOne({
+      userId: new Types.ObjectId(userId),
+    }).exec();
     return document ? this.toDomain(document) : null;
   }
 
-  async findByUserIdAndClinic(userId: string, clinicId: string): Promise<Doctor | null> {
-    const document = await DentistModel.findOne({ userId: new Types.ObjectId(userId), clinicId: new Types.ObjectId(clinicId) }).exec();
+  async findByUserIdAndClinic(
+    userId: string,
+    clinicId: string,
+  ): Promise<Doctor | null> {
+    const document = await DentistModel.findOne({
+      userId: new Types.ObjectId(userId),
+      clinicId: new Types.ObjectId(clinicId),
+    }).exec();
     return document ? this.toDomain(document) : null;
   }
 
-  async findByIdAndClinic(doctorId: string, clinicId: string): Promise<Doctor | null> {
+  async findByIdAndClinic(
+    doctorId: string,
+    clinicId: string,
+  ): Promise<Doctor | null> {
     const document = await DentistModel.findOne({
       _id: new Types.ObjectId(doctorId),
       clinicId: new Types.ObjectId(clinicId),
@@ -25,16 +36,25 @@ export class DoctorRepository implements IDoctorRepository {
     return document ? this.toDomain(document) : null;
   }
 
-  async findByClinicAndStatus(clinicId: string, status: DoctorVerificationStatus): Promise<Doctor[]> {
+  async findByClinicAndStatus(
+    clinicId: string,
+    status: DoctorVerificationStatus,
+  ): Promise<Doctor[]> {
     const documents = await DentistModel.find({
       clinicId: new Types.ObjectId(clinicId),
       verificationStatus: status,
-    }).sort({ updatedAt: 1, _id: 1 }).exec();
+    })
+      .sort({ updatedAt: 1, _id: 1 })
+      .exec();
     return documents.map((document) => this.toDomain(document));
   }
 
   async findByClinic(clinicId: string): Promise<Doctor[]> {
-    const documents = await DentistModel.find({ clinicId: new Types.ObjectId(clinicId) }).sort({ createdAt: -1 }).exec();
+    const documents = await DentistModel.find({
+      clinicId: new Types.ObjectId(clinicId),
+    })
+      .sort({ createdAt: -1 })
+      .exec();
     return documents.map((document) => this.toDomain(document));
   }
 
@@ -42,9 +62,15 @@ export class DoctorRepository implements IDoctorRepository {
     const document = await DentistModel.findOneAndUpdate(
       { userId: new Types.ObjectId(doctor.userId) },
       { $set: this.toPersistence(doctor) },
-      { returnDocument: "after", upsert: true, runValidators: true, setDefaultsOnInsert: true },
+      {
+        returnDocument: "after",
+        upsert: true,
+        runValidators: true,
+        setDefaultsOnInsert: true,
+      },
     ).exec();
-    if (!document) throw new InternalServerError("Doctor onboarding could not be saved");
+    if (!document)
+      throw new InternalServerError("Doctor onboarding could not be saved");
     return this.toDomain(document);
   }
 
@@ -138,7 +164,9 @@ export class DoctorRepository implements IDoctorRepository {
         requestedFee: request.requestedFee,
         reason: request.reason,
         status: request.status,
-        reviewerId: request.reviewerId ? new Types.ObjectId(request.reviewerId) : null,
+        reviewerId: request.reviewerId
+          ? new Types.ObjectId(request.reviewerId)
+          : null,
         reviewReason: request.reviewReason,
         requestedAt: request.requestedAt,
         reviewedAt: request.reviewedAt,

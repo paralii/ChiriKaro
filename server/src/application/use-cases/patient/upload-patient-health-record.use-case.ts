@@ -2,10 +2,7 @@ import { Types } from "mongoose";
 import type { IDocumentStorage } from "@application/interfaces/services/IDocumentStorage.ts";
 import type { IPatientHealthRecordRepository } from "@application/interfaces/repositories/IPatientHealthRecordRepository.ts";
 import type { PatientHealthRecordCategory } from "@infrastructure/database/mongodb/models/PatientHealthRecordModel.ts";
-import {
-  BadRequestError,
-  ValidationError,
-} from "@shared/errors/index.ts";
+import { BadRequestError, ValidationError } from "@shared/errors/index.ts";
 
 import type { PatientHealthRecordView } from "@application/dto/patient/patient-health-record.dto.ts";
 import type { IUploadPatientHealthRecordUseCase } from "@application/interfaces/use-cases/patient/IUploadPatientHealthRecordUseCase.ts";

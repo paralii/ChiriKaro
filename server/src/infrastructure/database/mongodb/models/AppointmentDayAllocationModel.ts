@@ -16,18 +16,31 @@ export interface IAppointmentDayAllocation {
   updatedAt: Date;
 }
 
-const reservationSchema = new Schema<IAppointmentAllocation>({
-  appointmentId: { type: Schema.Types.ObjectId, required: true },
-  patientUserId: { type: Schema.Types.ObjectId, required: true },
-  startsAt: { type: Date, required: true },
-  endsAt: { type: Date, required: true },
-  holdExpiresAt: { type: Date, required: true },
-  status: { type: String, required: true, enum: ["PENDING_PAYMENT", "CONFIRMED", "RELEASED"] },
-}, { _id: false });
+const reservationSchema = new Schema<IAppointmentAllocation>(
+  {
+    appointmentId: { type: Schema.Types.ObjectId, required: true },
+    patientUserId: { type: Schema.Types.ObjectId, required: true },
+    startsAt: { type: Date, required: true },
+    endsAt: { type: Date, required: true },
+    holdExpiresAt: { type: Date, required: true },
+    status: {
+      type: String,
+      required: true,
+      enum: ["PENDING_PAYMENT", "CONFIRMED", "RELEASED"],
+    },
+  },
+  { _id: false },
+);
 
-const allocationSchema = new Schema<IAppointmentDayAllocation>({
-  _id: { type: String, required: true },
-  reservations: { type: [reservationSchema], default: [] },
-}, { timestamps: true, versionKey: false });
+const allocationSchema = new Schema<IAppointmentDayAllocation>(
+  {
+    _id: { type: String, required: true },
+    reservations: { type: [reservationSchema], default: [] },
+  },
+  { timestamps: true, versionKey: false },
+);
 
-export const AppointmentDayAllocationModel = model<IAppointmentDayAllocation>("AppointmentDayAllocation", allocationSchema);
+export const AppointmentDayAllocationModel = model<IAppointmentDayAllocation>(
+  "AppointmentDayAllocation",
+  allocationSchema,
+);

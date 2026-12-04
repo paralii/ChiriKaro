@@ -1,9 +1,7 @@
 import type { MedicalHistory } from "@domain/entities/consultation.entity.ts";
 
 export interface IPatientHistoryRepository {
-  getMedicalHistory(
-    patientUserId: string,
-  ): Promise<{
+  getMedicalHistory(patientUserId: string): Promise<{
     history: MedicalHistory;
     updatedBy: string | null;
     updatedAt: Date | null;

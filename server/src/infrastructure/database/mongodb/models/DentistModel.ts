@@ -167,31 +167,62 @@ const dentistDocumentSchema = new Schema<IDentistDocumentMeta>(
 
 const dentistBreakSchema = new Schema<IDentistBreak>(
   {
-    day: { type: String, enum: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"], required: true },
-    startTime: { type: String, required: true, match: /^([01]\d|2[0-3]):[0-5]\d$/ },
-    endTime: { type: String, required: true, match: /^([01]\d|2[0-3]):[0-5]\d$/ },
+    day: {
+      type: String,
+      enum: [
+        "MONDAY",
+        "TUESDAY",
+        "WEDNESDAY",
+        "THURSDAY",
+        "FRIDAY",
+        "SATURDAY",
+        "SUNDAY",
+      ],
+      required: true,
+    },
+    startTime: {
+      type: String,
+      required: true,
+      match: /^([01]\d|2[0-3]):[0-5]\d$/,
+    },
+    endTime: {
+      type: String,
+      required: true,
+      match: /^([01]\d|2[0-3]):[0-5]\d$/,
+    },
   },
   { _id: false },
 );
 
-const dentistLeaveSchema = new Schema<IDentistLeave>({
-  startDate: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ },
-  endDate: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ },
-  reason: { type: String, default: null, trim: true, maxlength: 500 },
-  createdAt: { type: Date, required: true, default: Date.now },
-}, { _id: false });
+const dentistLeaveSchema = new Schema<IDentistLeave>(
+  {
+    startDate: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ },
+    endDate: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ },
+    reason: { type: String, default: null, trim: true, maxlength: 500 },
+    createdAt: { type: Date, required: true, default: Date.now },
+  },
+  { _id: false },
+);
 
-const doctorFeeChangeRequestSchema = new Schema<IDoctorFeeChangeRequest>({
-  requestId: { type: String, required: true, trim: true },
-  currentFeeAtRequest: { type: Number, default: null, min: 0 },
-  requestedFee: { type: Number, required: true, min: 0 },
-  reason: { type: String, default: null, trim: true, maxlength: 1000 },
-  status: { type: String, enum: ["PENDING", "APPROVED", "REJECTED"], default: "PENDING", required: true },
-  reviewerId: { type: Schema.Types.ObjectId, ref: "User", default: null },
-  reviewReason: { type: String, default: null, trim: true, maxlength: 1000 },
-  requestedAt: { type: Date, default: Date.now, required: true },
-  reviewedAt: { type: Date, default: null },
-}, { _id: false });
+const doctorFeeChangeRequestSchema = new Schema<IDoctorFeeChangeRequest>(
+  {
+    requestId: { type: String, required: true, trim: true },
+    currentFeeAtRequest: { type: Number, default: null, min: 0 },
+    requestedFee: { type: Number, required: true, min: 0 },
+    reason: { type: String, default: null, trim: true, maxlength: 1000 },
+    status: {
+      type: String,
+      enum: ["PENDING", "APPROVED", "REJECTED"],
+      default: "PENDING",
+      required: true,
+    },
+    reviewerId: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    reviewReason: { type: String, default: null, trim: true, maxlength: 1000 },
+    requestedAt: { type: Date, default: Date.now, required: true },
+    reviewedAt: { type: Date, default: null },
+  },
+  { _id: false },
+);
 
 const dentistProfileSchema = new Schema<IDentistProfile>(
   {
@@ -289,8 +320,20 @@ const dentistProfileSchema = new Schema<IDentistProfile>(
     },
     breaks: { type: [dentistBreakSchema], default: [] },
     leaves: { type: [dentistLeaveSchema], default: [] },
-    slotDurationMinutes: { type: Number, default: 30, min: 5, max: 240, validate: Number.isInteger },
-    bufferTimeMinutes: { type: Number, default: 0, min: 0, max: 120, validate: Number.isInteger },
+    slotDurationMinutes: {
+      type: Number,
+      default: 30,
+      min: 5,
+      max: 240,
+      validate: Number.isInteger,
+    },
+    bufferTimeMinutes: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 120,
+      validate: Number.isInteger,
+    },
 
     verificationStatus: {
       type: String,
@@ -315,7 +358,8 @@ const dentistProfileSchema = new Schema<IDentistProfile>(
       min: 0,
       validate: {
         validator: (value: number | null) =>
-          value === null || Math.abs(value * 100 - Math.round(value * 100)) <= 1e-8,
+          value === null ||
+          Math.abs(value * 100 - Math.round(value * 100)) <= 1e-8,
         message: "Consultation fee must have at most two decimal places",
       },
     },

@@ -10,7 +10,7 @@ import type { IPasswordResetLinkGenerator } from "@application/interfaces/servic
 import type { IForgotPasswordUseCase } from "@application/interfaces/use-cases/auth/IForgotPasswordUseCase.ts";
 import { normalizeValidatedEmail } from "@shared/utils/email-validation.ts";
 
-export class ForgotPasswordUseCase implements IForgotPasswordUseCase{
+export class ForgotPasswordUseCase implements IForgotPasswordUseCase {
   constructor(
     private readonly _userRepository: IUserRepository,
     private readonly _passwordResetTokenRepository: IPasswordResetTokenRepository,

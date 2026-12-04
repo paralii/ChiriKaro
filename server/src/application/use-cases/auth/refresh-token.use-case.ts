@@ -9,7 +9,7 @@ import type { IClinicRepository } from "@application/interfaces/repositories/ICl
 import type { ITokenService } from "@application/interfaces/services/ITokenService.ts";
 import type { IRefreshTokenUseCase } from "@application/interfaces/use-cases/auth/IRefreshTokenUseCase.ts";
 
-export class RefreshTokenUseCase implements IRefreshTokenUseCase{
+export class RefreshTokenUseCase implements IRefreshTokenUseCase {
   constructor(
     private readonly _userRepository: IUserRepository,
     private readonly _clinicRepository: IClinicRepository,

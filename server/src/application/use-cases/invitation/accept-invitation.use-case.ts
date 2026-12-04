@@ -36,13 +36,20 @@ export class AcceptInvitationUseCase implements IAcceptInvitationUseCase {
     if (typeof dto.token !== "string" || !/^[a-f\d]{64}$/i.test(dto.token)) {
       throw new BadRequestError("Invitation token is invalid");
     }
-    if (typeof dto.name !== "string" || dto.name.trim().length < 2 || dto.name.trim().length > 100) {
-      throw new ValidationError("Name must be between 2 and 100 characters long");
+    if (
+      typeof dto.name !== "string" ||
+      dto.name.trim().length < 2 ||
+      dto.name.trim().length > 100
+    ) {
+      throw new ValidationError(
+        "Name must be between 2 and 100 characters long",
+      );
     }
     assertValidNewPassword(dto.password);
 
     const tokenHash = this._tokenService.hash(dto.token);
-    const invitation = await this._invitationRepository.findByTokenHash(tokenHash);
+    const invitation =
+      await this._invitationRepository.findByTokenHash(tokenHash);
     if (!invitation) throw new NotFoundError("Invitation");
     try {
       invitation.assertUsable();
@@ -53,7 +60,9 @@ export class AcceptInvitationUseCase implements IAcceptInvitationUseCase {
       throw error;
     }
     if (invitation.role !== Role.DOCTOR && invitation.role !== Role.STAFF) {
-      throw new BadRequestError("This invitation role cannot be registered here");
+      throw new BadRequestError(
+        "This invitation role cannot be registered here",
+      );
     }
 
     const clinic = await this._clinicRepository.findById(invitation.clinicId);
@@ -61,7 +70,9 @@ export class AcceptInvitationUseCase implements IAcceptInvitationUseCase {
       throw new BadRequestError("The clinic is not accepting registrations");
     }
     if (await this._userRepository.existsByEmail(invitation.email)) {
-      throw new ConflictError("A user already exists for this invitation email");
+      throw new ConflictError(
+        "A user already exists for this invitation email",
+      );
     }
 
     const passwordHash = await this._passwordService.hash(dto.password);
@@ -77,7 +88,8 @@ export class AcceptInvitationUseCase implements IAcceptInvitationUseCase {
         isEmailVerified: true,
       });
     } catch (error) {
-      if (error instanceof DomainError) throw new ValidationError(error.message);
+      if (error instanceof DomainError)
+        throw new ValidationError(error.message);
       throw error;
     }
 
@@ -88,7 +100,8 @@ export class AcceptInvitationUseCase implements IAcceptInvitationUseCase {
         invitation.id,
         invitation.tokenHash,
       );
-      if (!accepted) throw new ConflictError("Invitation has already been used");
+      if (!accepted)
+        throw new ConflictError("Invitation has already been used");
     } catch (error) {
       await this._userRepository.deleteById(savedUser.id);
       throw error;

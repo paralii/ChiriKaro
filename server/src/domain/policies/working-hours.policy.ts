@@ -9,15 +9,24 @@ export function findWorkingHoursOutsideClinic(
 ): DoctorWorkingHour | undefined {
   return doctorHours.find((doctorHour) => {
     if (!doctorHour.isOpen) return false;
-    if (!TIME.test(doctorHour.startTime) || !TIME.test(doctorHour.endTime) || doctorHour.startTime >= doctorHour.endTime) return true;
-    const clinicHour = clinicHours.find((hour) =>
-      typeof hour?.day === "string" && hour.day.trim().toUpperCase() === doctorHour.day
+    if (
+      !TIME.test(doctorHour.startTime) ||
+      !TIME.test(doctorHour.endTime) ||
+      doctorHour.startTime >= doctorHour.endTime
+    )
+      return true;
+    const clinicHour = clinicHours.find(
+      (hour) =>
+        typeof hour?.day === "string" &&
+        hour.day.trim().toUpperCase() === doctorHour.day,
     );
-    return !clinicHour?.isOpen ||
+    return (
+      !clinicHour?.isOpen ||
       !TIME.test(clinicHour.startTime) ||
       !TIME.test(clinicHour.endTime) ||
       clinicHour.startTime >= clinicHour.endTime ||
       doctorHour.startTime < clinicHour.startTime ||
-      doctorHour.endTime > clinicHour.endTime;
+      doctorHour.endTime > clinicHour.endTime
+    );
   });
 }

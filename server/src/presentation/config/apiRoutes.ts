@@ -62,23 +62,33 @@ export const API_ROUTES = {
     CONSULTATIONS: "/consultations",
     CONSULTATION_OPEN: "/consultations/queue/:queueEntryId",
     CONSULTATION_BY_ID: "/consultations/:consultationId",
-    CONSULTATION_PATIENT_HISTORY: "/consultations/patients/:patientUserId/history",
-    CONSULTATION_PATIENT_RECORDS: "/consultations/patients/:patientUserId/records",
-    CONSULTATION_HEALTH_RECORDS: "/consultations/:consultationId/health-records",
-    CONSULTATION_HEALTH_RECORD: "/consultations/:consultationId/health-records/:recordId",
+    CONSULTATION_PATIENT_HISTORY:
+      "/consultations/patients/:patientUserId/history",
+    CONSULTATION_PATIENT_RECORDS:
+      "/consultations/patients/:patientUserId/records",
+    CONSULTATION_HEALTH_RECORDS:
+      "/consultations/:consultationId/health-records",
+    CONSULTATION_HEALTH_RECORD:
+      "/consultations/:consultationId/health-records/:recordId",
     CONSULTATION_FINALIZE: "/consultations/:consultationId/finalize",
-    CONSULTATION_PRESCRIPTION_PDF: "/consultations/:consultationId/prescription.pdf",
+    CONSULTATION_PRESCRIPTION_PDF:
+      "/consultations/:consultationId/prescription.pdf",
     CONSULTATION_ATTACHMENTS: "/consultations/:consultationId/attachments",
-    CONSULTATION_ATTACHMENT: "/consultations/:consultationId/attachments/:attachmentId",
-    CONSULTATION_AI_SYMPTOM_ANALYSIS: "/consultations/:consultationId/ai/symptom-analysis",
-    CONSULTATION_AI_PATIENT_BRIEF: "/consultations/:consultationId/ai/patient-brief",
+    CONSULTATION_ATTACHMENT:
+      "/consultations/:consultationId/attachments/:attachmentId",
+    CONSULTATION_AI_SYMPTOM_ANALYSIS:
+      "/consultations/:consultationId/ai/symptom-analysis",
+    CONSULTATION_AI_PATIENT_BRIEF:
+      "/consultations/:consultationId/ai/patient-brief",
     CONSULTATION_AI_INSIGHTS: "/consultations/:consultationId/ai/insights",
-    CONSULTATION_AI_FRESHNESS: "/consultations/:consultationId/ai/:feature/freshness",
+    CONSULTATION_AI_FRESHNESS:
+      "/consultations/:consultationId/ai/:feature/freshness",
     FOLLOW_UPS: "/follow-ups",
     FOLLOW_UPS_FOR_CONSULTATION: "/consultations/:consultationId/follow-ups",
     FOLLOW_UP_BY_ID: "/follow-ups/:followUpId",
     TREATMENT_PLANS: "/treatment-plans",
-    TREATMENT_PLANS_FOR_CONSULTATION: "/consultations/:consultationId/treatment-plans",
+    TREATMENT_PLANS_FOR_CONSULTATION:
+      "/consultations/:consultationId/treatment-plans",
     TREATMENT_PLAN_BY_ID: "/treatment-plans/:planId",
     TREATMENT_PLAN_SUBMIT: "/treatment-plans/:planId/submit",
     TREATMENT_PLAN_REVISE: "/treatment-plans/:planId/revise",
@@ -111,11 +121,13 @@ export const API_ROUTES = {
     APPOINTMENT_RESCHEDULE: "/appointments/:appointmentId/reschedule",
     APPOINTMENT_PAYMENT_ORDER: "/appointments/:appointmentId/payment/order",
     APPOINTMENT_PAYMENT_VERIFY: "/appointments/:appointmentId/payment/verify",
-    APPOINTMENT_PAYMENT_TEST_CONFIRM: "/appointments/:appointmentId/payment/test-confirm",
+    APPOINTMENT_PAYMENT_TEST_CONFIRM:
+      "/appointments/:appointmentId/payment/test-confirm",
     APPOINTMENT_PAYMENT_STATUS: "/appointments/:appointmentId/payment/status",
     BOOKING_PAYMENT_ORDER: "/booking/payment/order",
     BOOKING_PAYMENT_VERIFY: "/booking/payment/:bookingIntentId/verify",
-    BOOKING_PAYMENT_TEST_CONFIRM: "/booking/payment/:bookingIntentId/test-confirm",
+    BOOKING_PAYMENT_TEST_CONFIRM:
+      "/booking/payment/:bookingIntentId/test-confirm",
     BOOKING_PAYMENT_STATUS: "/booking/payment/:bookingIntentId/status",
     DOCTOR_RECOMMENDATIONS: "/recommendations",
     PAYMENT_WEBHOOK: "/payments/razorpay/webhook",

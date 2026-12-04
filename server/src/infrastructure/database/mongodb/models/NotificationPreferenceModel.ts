@@ -10,11 +10,23 @@ export interface INotificationPreferenceDocument extends Document {
   updatedAt: Date;
 }
 
-const schema = new Schema<INotificationPreferenceDocument>({
-  userId: { type: Schema.Types.ObjectId, ref: "User", required: true, immutable: true },
-  queueUpdates: { type: Boolean, default: true },
-  refundUpdates: { type: Boolean, default: true },
-  accountUpdates: { type: Boolean, default: true },
-}, { timestamps: true, versionKey: false });
-schema.index({ userId: 1 }, { unique: true, name: "uniq_notification_preferences_user" });
-export const NotificationPreferenceModel = model<INotificationPreferenceDocument>("NotificationPreference", schema);
+const schema = new Schema<INotificationPreferenceDocument>(
+  {
+    userId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      immutable: true,
+    },
+    queueUpdates: { type: Boolean, default: true },
+    refundUpdates: { type: Boolean, default: true },
+    accountUpdates: { type: Boolean, default: true },
+  },
+  { timestamps: true, versionKey: false },
+);
+schema.index(
+  { userId: 1 },
+  { unique: true, name: "uniq_notification_preferences_user" },
+);
+export const NotificationPreferenceModel =
+  model<INotificationPreferenceDocument>("NotificationPreference", schema);

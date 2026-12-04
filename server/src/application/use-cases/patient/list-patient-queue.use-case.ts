@@ -8,7 +8,8 @@ export class ListPatientQueueUseCase implements IListPatientQueueUseCase {
   constructor(private readonly queue: IQueueRepository) {}
 
   async execute(patientUserId: string): Promise<PatientQueueEntryDTO[]> {
-    if (!Types.ObjectId.isValid(patientUserId)) throw new BadRequestError("Authenticated patient identity is invalid");
+    if (!Types.ObjectId.isValid(patientUserId))
+      throw new BadRequestError("Authenticated patient identity is invalid");
     const entries = await this.queue.findForPatient(patientUserId);
     return entries.map((entry) => ({
       tokenNumber: entry.tokenNumber,

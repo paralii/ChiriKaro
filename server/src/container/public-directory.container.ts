@@ -13,12 +13,37 @@ import { GetPublicDoctorProfileUseCase } from "@application/use-cases/search/get
 
 const repository = new PublicDirectoryRepository();
 const listingIdService = new PublicListingIdService();
-const searchUseCase = new SearchPublicDirectoryUseCase(repository, listingIdService);
+const searchUseCase = new SearchPublicDirectoryUseCase(
+  repository,
+  listingIdService,
+);
 const appointmentRepository = new AppointmentRepository();
 const clinicRepository = new ClinicRepository();
 const doctorRepository = new DoctorRepository();
-const availabilityUseCase = new GetPublicListingAvailabilityUseCase(listingIdService, clinicRepository, doctorRepository, appointmentRepository);
+const availabilityUseCase = new GetPublicListingAvailabilityUseCase(
+  listingIdService,
+  clinicRepository,
+  doctorRepository,
+  appointmentRepository,
+);
 const userRepository = new MongoUserRepository();
-const clinicProfileUseCase = new GetPublicClinicProfileUseCase(listingIdService, clinicRepository, doctorRepository, userRepository);
-const doctorProfileUseCase = new GetPublicDoctorProfileUseCase(listingIdService, clinicRepository, doctorRepository, userRepository);
-export const publicDirectoryRouter = PublicDirectoryRouter(new PublicDirectoryController(searchUseCase, availabilityUseCase, clinicProfileUseCase, doctorProfileUseCase));
+const clinicProfileUseCase = new GetPublicClinicProfileUseCase(
+  listingIdService,
+  clinicRepository,
+  doctorRepository,
+  userRepository,
+);
+const doctorProfileUseCase = new GetPublicDoctorProfileUseCase(
+  listingIdService,
+  clinicRepository,
+  doctorRepository,
+  userRepository,
+);
+export const publicDirectoryRouter = PublicDirectoryRouter(
+  new PublicDirectoryController(
+    searchUseCase,
+    availabilityUseCase,
+    clinicProfileUseCase,
+    doctorProfileUseCase,
+  ),
+);

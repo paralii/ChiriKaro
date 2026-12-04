@@ -17,7 +17,9 @@ export class GetClinicDetailsUseCase implements IGetClinicDetailsUseCase {
     if (!clinic) throw new NotFoundError("Clinic");
 
     const [ownerName, doctors, staff] = await Promise.all([
-      clinic.ownerAdminId ? this.clinicRepository.findOwnerName(clinic.ownerAdminId) : Promise.resolve(null),
+      clinic.ownerAdminId
+        ? this.clinicRepository.findOwnerName(clinic.ownerAdminId)
+        : Promise.resolve(null),
       this.clinicRepository.findDoctors(clinicId),
       this.clinicRepository.findTeamMembers(clinicId),
     ]);
@@ -41,7 +43,13 @@ export class GetClinicDetailsUseCase implements IGetClinicDetailsUseCase {
         documentType: doc.documentType,
         uploadedAt: doc.uploadedAt,
       })),
-      reviewHistory: clinic.reviewHistory.map(({ decision, reason, reviewedAt }) => ({ decision, reason, reviewedAt })),
+      reviewHistory: clinic.reviewHistory.map(
+        ({ decision, reason, reviewedAt }) => ({
+          decision,
+          reason,
+          reviewedAt,
+        }),
+      ),
       doctors: doctors.map((doctor) => ({ ...doctor })),
       staff: staff.map((member) => ({ ...member })),
     };

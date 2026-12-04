@@ -11,7 +11,8 @@ export class ListPendingInvitationsUseCase implements IListPendingInvitationsUse
     if (!/^[a-f\d]{24}$/i.test(clinicId)) {
       throw new BadRequestError("Clinic id is invalid");
     }
-    const invitations = await this._invitationRepository.findPendingByClinic(clinicId);
+    const invitations =
+      await this._invitationRepository.findPendingByClinic(clinicId);
     return invitations.map(toInvitationSummaryDTO);
   }
 }

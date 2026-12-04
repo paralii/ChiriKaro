@@ -13,21 +13,6 @@ import type { ICreateSettlementUseCase } from "@application/interfaces/use-cases
 import type { IListSettlementsUseCase } from "@application/interfaces/use-cases/billing/IListSettlementsUseCase.ts";
 import type { IGetSettlementUseCase } from "@application/interfaces/use-cases/billing/IGetSettlementUseCase.ts";
 import type { ITransitionSettlementUseCase } from "@application/interfaces/use-cases/billing/ITransitionSettlementUseCase.ts";
-import type { IRequestRefundUseCase } from "@application/interfaces/use-cases/refund/IRequestRefundUseCase.ts";
-import type { IListRefundsUseCase } from "@application/interfaces/use-cases/refund/IListRefundsUseCase.ts";
-import type { IGetRefundUseCase } from "@application/interfaces/use-cases/refund/IGetRefundUseCase.ts";
-import type { IReviewRefundUseCase } from "@application/interfaces/use-cases/refund/IReviewRefundUseCase.ts";
-import type { IIssueRefundUseCase } from "@application/interfaces/use-cases/refund/IIssueRefundUseCase.ts";
-import type { IRetryRefundUseCase } from "@application/interfaces/use-cases/refund/IRetryRefundUseCase.ts";
-import type { IGetWalletBalanceUseCase } from "@application/interfaces/use-cases/wallet/IGetWalletBalanceUseCase.ts";
-import type { IGetWalletLedgerUseCase } from "@application/interfaces/use-cases/wallet/IGetWalletLedgerUseCase.ts";
-import { RefundStatus } from "@domain/enum/refund-status.enum.ts";
-import { RefundDestination } from "@domain/enum/refund-destination.enum.ts";
-import type { IListClinicCancellationsUseCase } from "@application/interfaces/use-cases/clinic/IListClinicCancellationsUseCase.ts";
-import type { IReviewClinicCancellationUseCase } from "@application/interfaces/use-cases/clinic/IReviewClinicCancellationUseCase.ts";
-import type { ICreateWalletTopupOrderUseCase } from "@application/interfaces/use-cases/wallet-topup/ICreateWalletTopupOrderUseCase.ts";
-import type { IVerifyWalletTopupUseCase } from "@application/interfaces/use-cases/wallet-topup/IVerifyWalletTopupUseCase.ts";
-import type { IConfirmTestWalletTopupUseCase } from "@application/interfaces/use-cases/wallet-topup/IConfirmTestWalletTopupUseCase.ts";
 import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { BadRequestError, ForbiddenError } from "@shared/errors/index.ts";
 const stringQuery = (value: unknown): string | null =>
@@ -50,6 +35,7 @@ const pageQuery = (value: unknown, fallback: number): number => {
     throw new BadRequestError(MESSAGES.request.paginationValuesMustBeIntegers);
   return parsed;
 };
+
 export class BillingController {
   constructor(
     private readonly listBillingTransactions: IListBillingTransactionsUseCase,
@@ -58,397 +44,8 @@ export class BillingController {
     private readonly listSettlementsUseCase: IListSettlementsUseCase,
     private readonly getSettlementUseCase: IGetSettlementUseCase,
     private readonly transitionSettlementUseCase: ITransitionSettlementUseCase,
-    private readonly requestRefundUseCase?: IRequestRefundUseCase,
-    private readonly listRefundsUseCase?: IListRefundsUseCase,
-    private readonly getRefundUseCase?: IGetRefundUseCase,
-    private readonly reviewRefundUseCase?: IReviewRefundUseCase,
-    private readonly issueRefundUseCase?: IIssueRefundUseCase,
-    private readonly retryRefundUseCase?: IRetryRefundUseCase,
-    private readonly getWalletBalanceUseCase?: IGetWalletBalanceUseCase,
-    private readonly getWalletLedgerUseCase?: IGetWalletLedgerUseCase,
-    private readonly listClinicCancellations?: IListClinicCancellationsUseCase,
-    private readonly reviewClinicCancellationUseCase?: IReviewClinicCancellationUseCase,
-    private readonly createWalletTopupOrder?: ICreateWalletTopupOrderUseCase,
-    private readonly verifyWalletTopupUseCase?: IVerifyWalletTopupUseCase,
-    private readonly confirmTestWalletTopupUseCase?: IConfirmTestWalletTopupUseCase,
   ) {}
 
-  createWalletTopup = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      if (!this.createWalletTopupOrder)
-        throw new Error("Wallet top-up service is unavailable");
-      const amountMinor = (req.body as { amountMinor?: unknown }).amountMinor;
-      if (typeof amountMinor !== "number")
-        throw new BadRequestError("Top-up amount is required");
-      ApiResponse.created(
-        res,
-        "Wallet top-up order created",
-        await this.createWalletTopupOrder.execute({
-          patientId: req.user!.sub,
-          amountMinor,
-          idempotencyKey: req.get("Idempotency-Key") ?? "",
-        }),
-      );
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  verifyWalletTopup = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      if (!this.verifyWalletTopupUseCase)
-        throw new Error("Wallet top-up service is unavailable");
-      ApiResponse.success(
-        res,
-        "Wallet top-up verified",
-        await this.verifyWalletTopupUseCase.execute({
-          topupId: String(req.params.topupId),
-          patientId: req.user!.sub,
-          orderId: req.body?.razorpay_order_id,
-          paymentId: req.body?.razorpay_payment_id,
-          signature: req.body?.razorpay_signature,
-        }),
-      );
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  confirmTestWalletTopup = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      if (!this.confirmTestWalletTopupUseCase)
-        throw new Error("Wallet top-up service is unavailable");
-      ApiResponse.success(
-        res,
-        "Test wallet top-up completed",
-        await this.confirmTestWalletTopupUseCase.execute({
-          topupId: String(req.params.topupId),
-          patientId: req.user!.sub,
-        }),
-      );
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  clinicCancellations = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      if (!this.listClinicCancellations)
-        throw new Error("Cancellation listing service is unavailable");
-      if (!req.user!.clinicId)
-        throw new ForbiddenError(MESSAGES.request.accountIsNotLinkedToAClinic);
-      ApiResponse.success(
-        res,
-        "Pending cancellations retrieved",
-        await this.listClinicCancellations.execute(req.user!.clinicId),
-      );
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  reviewClinicCancellation = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      if (!this.reviewClinicCancellationUseCase)
-        throw new Error("Cancellation review service is unavailable");
-      if (!req.user!.clinicId)
-        throw new ForbiddenError(MESSAGES.request.accountIsNotLinkedToAClinic);
-      const body = req.body as { status?: unknown; reason?: unknown };
-      if (body.status !== "APPROVED" && body.status !== "REJECTED")
-        throw new BadRequestError(
-          "Cancellation status must be APPROVED or REJECTED",
-        );
-      if (body.reason !== undefined && typeof body.reason !== "string")
-        throw new BadRequestError("Review reason must be text");
-      ApiResponse.success(
-        res,
-        "Cancellation review recorded",
-        await this.reviewClinicCancellationUseCase.execute({
-          appointmentId: String(req.params.appointmentId),
-          clinicId: req.user!.clinicId,
-          actorId: req.user!.sub,
-          status: body.status,
-          ...(typeof body.reason === "string" ? { reason: body.reason } : {}),
-        }),
-      );
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  walletBalance = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      if (!this.getWalletBalanceUseCase)
-        throw new Error("Wallet service is unavailable");
-      const ownerId =
-        req.user!.role === Role.PATIENT
-          ? req.user!.sub
-          : req.user!.role === Role.CLINIC_ADMIN
-            ? req.user!.clinicId
-            : stringQuery(req.query.ownerId);
-      const ownerType =
-        req.user!.role === Role.CLINIC_ADMIN
-          ? "CLINIC"
-          : req.user!.role === Role.SUPER_ADMIN
-            ? stringQuery(req.query.ownerType)
-            : "PATIENT";
-      if (!ownerId || (ownerType !== "PATIENT" && ownerType !== "CLINIC"))
-        throw new BadRequestError("Wallet owner and owner type are required");
-      ApiResponse.success(
-        res,
-        "Wallet balance retrieved",
-        await this.getWalletBalanceUseCase.execute(ownerId, ownerType),
-      );
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  walletLedger = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      if (!this.getWalletLedgerUseCase)
-        throw new Error("Wallet service is unavailable");
-      const ownerId =
-        req.user!.role === Role.PATIENT
-          ? req.user!.sub
-          : req.user!.role === Role.CLINIC_ADMIN
-            ? req.user!.clinicId
-            : stringQuery(req.query.ownerId);
-      const ownerType =
-        req.user!.role === Role.CLINIC_ADMIN
-          ? "CLINIC"
-          : req.user!.role === Role.SUPER_ADMIN
-            ? stringQuery(req.query.ownerType)
-            : "PATIENT";
-      if (!ownerId || (ownerType !== "PATIENT" && ownerType !== "CLINIC"))
-        throw new BadRequestError("Wallet owner and owner type are required");
-      const result = await this.getWalletLedgerUseCase.execute({
-        ownerId,
-        ownerType,
-        page: pageQuery(req.query.page, 1),
-        limit: pageQuery(req.query.limit, 20),
-      });
-      ApiResponse.paginated(res, "Wallet ledger retrieved", result.items, {
-        page: result.page,
-        limit: result.limit,
-        totalItems: result.totalItems,
-        totalPages: result.totalPages,
-      });
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  requestRefund = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      if (!this.requestRefundUseCase)
-        throw new Error("Refund service is unavailable");
-      const body = req.body as {
-        reason?: unknown;
-        idempotencyKey?: unknown;
-        destination?: unknown;
-      };
-      if (
-        typeof body.reason !== "string" ||
-        typeof body.idempotencyKey !== "string"
-      )
-        throw new BadRequestError(
-          "Refund reason and idempotency key are required",
-        );
-      const destination =
-        body.destination ?? RefundDestination.ORIGINAL_PAYMENT_METHOD;
-      if (
-        !Object.values(RefundDestination).includes(
-          destination as RefundDestination,
-        )
-      )
-        throw new BadRequestError("Refund destination is invalid");
-      ApiResponse.created(
-        res,
-        "Refund request submitted for review",
-        await this.requestRefundUseCase.execute({
-          appointmentId: String(req.params.appointmentId),
-          patientId: req.user!.sub,
-          reason: body.reason,
-          idempotencyKey: body.idempotencyKey,
-          destination: destination as RefundDestination,
-        }),
-      );
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  refunds = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      if (!this.listRefundsUseCase)
-        throw new Error("Refund service is unavailable");
-      const status = stringQuery(req.query.status);
-      if (
-        status &&
-        !Object.values(RefundStatus).includes(status as RefundStatus)
-      )
-        throw new BadRequestError("Refund status is invalid");
-      const page = pageQuery(req.query.page, 1),
-        limit = pageQuery(req.query.limit, 20);
-      const result = await this.listRefundsUseCase.execute({
-        page,
-        limit,
-        status: status as RefundStatus | null,
-        patientId: req.user!.role === Role.PATIENT ? req.user!.sub : null,
-        clinicId:
-          req.user!.role === Role.CLINIC_ADMIN
-            ? (req.user!.clinicId ?? null)
-            : null,
-      });
-      ApiResponse.paginated(res, "Refunds retrieved", result.items, {
-        page: result.page,
-        limit: result.limit,
-        totalItems: result.totalItems,
-        totalPages: result.totalPages,
-      });
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  refund = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      if (!this.getRefundUseCase)
-        throw new Error("Refund service is unavailable");
-      const id = req.params.refundId;
-      if (typeof id !== "string")
-        throw new BadRequestError("Refund ID is required");
-      ApiResponse.success(
-        res,
-        "Refund retrieved",
-        await this.getRefundUseCase.execute(id, {
-          ...(req.user!.role === Role.PATIENT
-            ? { patientId: req.user!.sub }
-            : {}),
-          ...(req.user!.role === Role.CLINIC_ADMIN && req.user!.clinicId
-            ? { clinicId: req.user!.clinicId }
-            : {}),
-        }),
-      );
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  reviewRefund = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      if (!this.reviewRefundUseCase)
-        throw new Error("Refund service is unavailable");
-      const status = (req.body as { status?: unknown }).status;
-      if (status !== RefundStatus.APPROVED && status !== RefundStatus.REJECTED)
-        throw new BadRequestError("Refund status must be APPROVED or REJECTED");
-      if (!req.user!.clinicId)
-        throw new ForbiddenError(MESSAGES.request.accountIsNotLinkedToAClinic);
-      ApiResponse.success(
-        res,
-        "Refund review recorded",
-        await this.reviewRefundUseCase.execute({
-          id: String(req.params.refundId),
-          actorId: req.user!.sub,
-          clinicId: req.user!.clinicId,
-          status,
-        }),
-      );
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  issueRefund = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      if (!this.issueRefundUseCase)
-        throw new Error("Refund service is unavailable");
-      if (!req.user!.clinicId)
-        throw new ForbiddenError(MESSAGES.request.accountIsNotLinkedToAClinic);
-      ApiResponse.success(
-        res,
-        "Refund processing status retrieved",
-        await this.issueRefundUseCase.execute(
-          String(req.params.refundId),
-          req.user!.clinicId,
-        ),
-      );
-    } catch (error) {
-      next(error);
-    }
-  };
-
-  retryRefund = async (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> => {
-    try {
-      if (!this.retryRefundUseCase)
-        throw new Error("Refund service is unavailable");
-      if (!req.user!.clinicId)
-        throw new ForbiddenError(MESSAGES.request.accountIsNotLinkedToAClinic);
-      ApiResponse.success(
-        res,
-        "Refund retry submitted",
-        await this.retryRefundUseCase.execute(
-          String(req.params.refundId),
-          req.user!.clinicId,
-        ),
-      );
-    } catch (error) {
-      next(error);
-    }
-  };
   transactions = async (
     req: Request,
     res: Response,
@@ -492,6 +89,7 @@ export class BillingController {
       next(error);
     }
   };
+
   summary = async (
     req: Request,
     res: Response,
@@ -520,6 +118,7 @@ export class BillingController {
       next(error);
     }
   };
+
   settlements = async (
     req: Request,
     res: Response,
@@ -559,6 +158,7 @@ export class BillingController {
       next(error);
     }
   };
+
   settlement = async (
     req: Request,
     res: Response,
@@ -579,6 +179,7 @@ export class BillingController {
       next(error);
     }
   };
+
   createSettlement = async (
     req: Request,
     res: Response,
@@ -618,6 +219,7 @@ export class BillingController {
       next(error);
     }
   };
+
   updateSettlement = async (
     req: Request,
     res: Response,
@@ -678,6 +280,7 @@ export class BillingController {
       next(error);
     }
   };
+
   private scope(
     role: Role,
     clinicId: string | null,

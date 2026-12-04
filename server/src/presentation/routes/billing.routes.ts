@@ -1,39 +1,206 @@
 import { Router } from "express";
 import type { RequestHandler } from "express";
 import type { BillingController } from "@presentation/controllers/billing.controller.ts";
+import type { WalletController } from "@presentation/controllers/wallet.controller.ts";
+import type { RefundController } from "@presentation/controllers/refund.controller.ts";
+import type { ClinicCancellationController } from "@presentation/controllers/clinic-cancellation.controller.ts";
 import { Role } from "@domain/value-objects/Role.ts";
-export function BillingRouter(controller: BillingController, middleware: { authenticate: RequestHandler; authorize: (...roles: Role[]) => RequestHandler }): Router {
+export function BillingRouter(
+  controller: BillingController,
+  wallet: WalletController,
+  refunds: RefundController,
+  cancellations: ClinicCancellationController,
+  middleware: {
+    authenticate: RequestHandler;
+    authorize: (...roles: Role[]) => RequestHandler;
+  },
+): Router {
   const router = Router();
-  router.post("/patient/wallet/topups/order", middleware.authenticate, middleware.authorize(Role.PATIENT), controller.createWalletTopup);
-  router.post("/patient/wallet/topups/:topupId/verify", middleware.authenticate, middleware.authorize(Role.PATIENT), controller.verifyWalletTopup);
-  router.post("/patient/wallet/topups/:topupId/test-confirm", middleware.authenticate, middleware.authorize(Role.PATIENT), controller.confirmTestWalletTopup);
-  router.get("/patient/wallet", middleware.authenticate, middleware.authorize(Role.PATIENT), controller.walletBalance);
-  router.get("/patient/wallet/ledger", middleware.authenticate, middleware.authorize(Role.PATIENT), controller.walletLedger);
-  router.get("/patient/refunds", middleware.authenticate, middleware.authorize(Role.PATIENT), controller.refunds);
-  router.get("/patient/refunds/:refundId", middleware.authenticate, middleware.authorize(Role.PATIENT), controller.refund);
-  router.get("/clinic/refunds", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.refunds);
-  router.get("/clinic/cancellations", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.clinicCancellations);
-  router.patch("/clinic/cancellations/:appointmentId/review", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.reviewClinicCancellation);
-  router.get("/clinic/wallet", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.walletBalance);
-  router.get("/clinic/wallet/ledger", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.walletLedger);
-  router.get("/clinic/refunds/:refundId", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.refund);
-  router.patch("/clinic/refunds/:refundId/review", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.reviewRefund);
-  router.post("/clinic/refunds/:refundId/issue", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.issueRefund);
-  router.post("/clinic/refunds/:refundId/retry", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.retryRefund);
-  router.get("/super-admin/refunds", middleware.authenticate, middleware.authorize(Role.SUPER_ADMIN), controller.refunds);
-  router.get("/super-admin/wallet", middleware.authenticate, middleware.authorize(Role.SUPER_ADMIN), controller.walletBalance);
-  router.get("/super-admin/wallet/ledger", middleware.authenticate, middleware.authorize(Role.SUPER_ADMIN), controller.walletLedger);
-  router.get("/super-admin/refunds/:refundId", middleware.authenticate, middleware.authorize(Role.SUPER_ADMIN), controller.refund);
-  router.get("/super-admin/billing/transactions", middleware.authenticate, middleware.authorize(Role.SUPER_ADMIN), controller.transactions);
-  router.get("/clinic/billing/transactions", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.transactions);
-  router.get("/doctor/billing/transactions", middleware.authenticate, middleware.authorize(Role.DOCTOR), controller.transactions);
-  router.get("/super-admin/billing/summary", middleware.authenticate, middleware.authorize(Role.SUPER_ADMIN), controller.summary);
-  router.get("/clinic/billing/summary", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.summary);
-  router.get("/super-admin/settlements", middleware.authenticate, middleware.authorize(Role.SUPER_ADMIN), controller.settlements);
-  router.post("/super-admin/settlements", middleware.authenticate, middleware.authorize(Role.SUPER_ADMIN), controller.createSettlement);
-  router.get("/super-admin/settlements/:settlementId", middleware.authenticate, middleware.authorize(Role.SUPER_ADMIN), controller.settlement);
-  router.patch("/super-admin/settlements/:settlementId", middleware.authenticate, middleware.authorize(Role.SUPER_ADMIN), controller.updateSettlement);
-  router.get("/clinic/settlements", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.settlements);
-  router.get("/clinic/settlements/:settlementId", middleware.authenticate, middleware.authorize(Role.CLINIC_ADMIN), controller.settlement);
+  router.post(
+    "/patient/wallet/topups/order",
+    middleware.authenticate,
+    middleware.authorize(Role.PATIENT),
+    wallet.createWalletTopup,
+  );
+  router.post(
+    "/patient/wallet/topups/:topupId/verify",
+    middleware.authenticate,
+    middleware.authorize(Role.PATIENT),
+    wallet.verifyWalletTopup,
+  );
+  router.post(
+    "/patient/wallet/topups/:topupId/test-confirm",
+    middleware.authenticate,
+    middleware.authorize(Role.PATIENT),
+    wallet.confirmTestWalletTopup,
+  );
+  router.get(
+    "/patient/wallet",
+    middleware.authenticate,
+    middleware.authorize(Role.PATIENT),
+    wallet.walletBalance,
+  );
+  router.get(
+    "/patient/wallet/ledger",
+    middleware.authenticate,
+    middleware.authorize(Role.PATIENT),
+    wallet.walletLedger,
+  );
+  router.get(
+    "/patient/refunds",
+    middleware.authenticate,
+    middleware.authorize(Role.PATIENT),
+    refunds.refunds,
+  );
+  router.get(
+    "/patient/refunds/:refundId",
+    middleware.authenticate,
+    middleware.authorize(Role.PATIENT),
+    refunds.refund,
+  );
+  router.get(
+    "/clinic/refunds",
+    middleware.authenticate,
+    middleware.authorize(Role.CLINIC_ADMIN),
+    refunds.refunds,
+  );
+  router.get(
+    "/clinic/cancellations",
+    middleware.authenticate,
+    middleware.authorize(Role.CLINIC_ADMIN),
+    cancellations.clinicCancellations,
+  );
+  router.patch(
+    "/clinic/cancellations/:appointmentId/review",
+    middleware.authenticate,
+    middleware.authorize(Role.CLINIC_ADMIN),
+    cancellations.reviewClinicCancellation,
+  );
+  router.get(
+    "/clinic/wallet",
+    middleware.authenticate,
+    middleware.authorize(Role.CLINIC_ADMIN),
+    wallet.walletBalance,
+  );
+  router.get(
+    "/clinic/wallet/ledger",
+    middleware.authenticate,
+    middleware.authorize(Role.CLINIC_ADMIN),
+    wallet.walletLedger,
+  );
+  router.get(
+    "/clinic/refunds/:refundId",
+    middleware.authenticate,
+    middleware.authorize(Role.CLINIC_ADMIN),
+    refunds.refund,
+  );
+  router.patch(
+    "/clinic/refunds/:refundId/review",
+    middleware.authenticate,
+    middleware.authorize(Role.CLINIC_ADMIN),
+    refunds.reviewRefund,
+  );
+  router.post(
+    "/clinic/refunds/:refundId/issue",
+    middleware.authenticate,
+    middleware.authorize(Role.CLINIC_ADMIN),
+    refunds.issueRefund,
+  );
+  router.post(
+    "/clinic/refunds/:refundId/retry",
+    middleware.authenticate,
+    middleware.authorize(Role.CLINIC_ADMIN),
+    refunds.retryRefund,
+  );
+  router.get(
+    "/super-admin/refunds",
+    middleware.authenticate,
+    middleware.authorize(Role.SUPER_ADMIN),
+    refunds.refunds,
+  );
+  router.get(
+    "/super-admin/wallet",
+    middleware.authenticate,
+    middleware.authorize(Role.SUPER_ADMIN),
+    wallet.walletBalance,
+  );
+  router.get(
+    "/super-admin/wallet/ledger",
+    middleware.authenticate,
+    middleware.authorize(Role.SUPER_ADMIN),
+    wallet.walletLedger,
+  );
+  router.get(
+    "/super-admin/refunds/:refundId",
+    middleware.authenticate,
+    middleware.authorize(Role.SUPER_ADMIN),
+    refunds.refund,
+  );
+  router.get(
+    "/super-admin/billing/transactions",
+    middleware.authenticate,
+    middleware.authorize(Role.SUPER_ADMIN),
+    controller.transactions,
+  );
+  router.get(
+    "/clinic/billing/transactions",
+    middleware.authenticate,
+    middleware.authorize(Role.CLINIC_ADMIN),
+    controller.transactions,
+  );
+  router.get(
+    "/doctor/billing/transactions",
+    middleware.authenticate,
+    middleware.authorize(Role.DOCTOR),
+    controller.transactions,
+  );
+  router.get(
+    "/super-admin/billing/summary",
+    middleware.authenticate,
+    middleware.authorize(Role.SUPER_ADMIN),
+    controller.summary,
+  );
+  router.get(
+    "/clinic/billing/summary",
+    middleware.authenticate,
+    middleware.authorize(Role.CLINIC_ADMIN),
+    controller.summary,
+  );
+  router.get(
+    "/super-admin/settlements",
+    middleware.authenticate,
+    middleware.authorize(Role.SUPER_ADMIN),
+    controller.settlements,
+  );
+  router.post(
+    "/super-admin/settlements",
+    middleware.authenticate,
+    middleware.authorize(Role.SUPER_ADMIN),
+    controller.createSettlement,
+  );
+  router.get(
+    "/super-admin/settlements/:settlementId",
+    middleware.authenticate,
+    middleware.authorize(Role.SUPER_ADMIN),
+    controller.settlement,
+  );
+  router.patch(
+    "/super-admin/settlements/:settlementId",
+    middleware.authenticate,
+    middleware.authorize(Role.SUPER_ADMIN),
+    controller.updateSettlement,
+  );
+  router.get(
+    "/clinic/settlements",
+    middleware.authenticate,
+    middleware.authorize(Role.CLINIC_ADMIN),
+    controller.settlements,
+  );
+  router.get(
+    "/clinic/settlements/:settlementId",
+    middleware.authenticate,
+    middleware.authorize(Role.CLINIC_ADMIN),
+    controller.settlement,
+  );
   return router;
 }

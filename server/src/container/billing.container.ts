@@ -6,6 +6,9 @@ import { ListSettlementsUseCase } from "@application/use-cases/billing/list-sett
 import { GetSettlementUseCase } from "@application/use-cases/billing/get-settlement.use-case.ts";
 import { TransitionSettlementUseCase } from "@application/use-cases/billing/transition-settlement.use-case.ts";
 import { BillingController } from "@presentation/controllers/billing.controller.ts";
+import { WalletController } from "@presentation/controllers/wallet.controller.ts";
+import { RefundController } from "@presentation/controllers/refund.controller.ts";
+import { ClinicCancellationController } from "@presentation/controllers/clinic-cancellation.controller.ts";
 import { BillingRouter } from "@presentation/routes/billing.routes.ts";
 import { AuthMiddleware } from "@presentation/middleware/auth.middleware.ts";
 import { TokenService } from "@infrastructure/services/jwt/jwt.token.service.ts";
@@ -84,31 +87,45 @@ const confirmTestWalletTopup = new ConfirmTestWalletTopupUseCase(
   gateway,
   completeWalletTopup,
 );
+const listClinicCancellations = new ListClinicCancellationsUseCase(
+  appointmentRepository,
+);
+const reviewClinicCancellation = new ReviewClinicCancellationUseCase(
+  appointmentRepository,
+  creditWalletRefund,
+  notificationUseCase,
+);
+const billingController = new BillingController(
+  new ListBillingTransactionsUseCase(billingRepository),
+  new GetBillingSummaryUseCase(billingRepository),
+  new CreateSettlementUseCase(billingRepository),
+  new ListSettlementsUseCase(billingRepository),
+  new GetSettlementUseCase(billingRepository),
+  new TransitionSettlementUseCase(billingRepository),
+);
+const walletController = new WalletController(
+  createWalletTopupOrder,
+  verifyWalletTopup,
+  confirmTestWalletTopup,
+  getWalletBalance,
+  getWalletLedger,
+);
+const refundController = new RefundController(
+  requestRefund,
+  listRefunds,
+  getRefund,
+  reviewRefund,
+  issueRefund,
+  retryRefund,
+);
+const clinicCancellationController = new ClinicCancellationController(
+  listClinicCancellations,
+  reviewClinicCancellation,
+);
 export const billingRouter = BillingRouter(
-  new BillingController(
-    new ListBillingTransactionsUseCase(billingRepository),
-    new GetBillingSummaryUseCase(billingRepository),
-    new CreateSettlementUseCase(billingRepository),
-    new ListSettlementsUseCase(billingRepository),
-    new GetSettlementUseCase(billingRepository),
-    new TransitionSettlementUseCase(billingRepository),
-    requestRefund,
-    listRefunds,
-    getRefund,
-    reviewRefund,
-    issueRefund,
-    retryRefund,
-    getWalletBalance,
-    getWalletLedger,
-    new ListClinicCancellationsUseCase(appointmentRepository),
-    new ReviewClinicCancellationUseCase(
-      appointmentRepository,
-      creditWalletRefund,
-      notificationUseCase,
-    ),
-    createWalletTopupOrder,
-    verifyWalletTopup,
-    confirmTestWalletTopup,
-  ),
+  billingController,
+  walletController,
+  refundController,
+  clinicCancellationController,
   { authenticate: auth.authenticate, authorize: auth.authorize },
 );

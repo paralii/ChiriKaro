@@ -19,7 +19,8 @@ import type { IGetRefundUseCase } from "@application/interfaces/use-cases/refund
 import type { IReviewRefundUseCase } from "@application/interfaces/use-cases/refund/IReviewRefundUseCase.ts";
 import type { IIssueRefundUseCase } from "@application/interfaces/use-cases/refund/IIssueRefundUseCase.ts";
 import type { IRetryRefundUseCase } from "@application/interfaces/use-cases/refund/IRetryRefundUseCase.ts";
-import type { IWalletUseCase } from "@application/interfaces/use-cases/wallet/IWalletUseCase.ts";
+import type { IGetWalletBalanceUseCase } from "@application/interfaces/use-cases/wallet/IGetWalletBalanceUseCase.ts";
+import type { IGetWalletLedgerUseCase } from "@application/interfaces/use-cases/wallet/IGetWalletLedgerUseCase.ts";
 import { RefundStatus } from "@domain/enum/refund-status.enum.ts";
 import { RefundDestination } from "@domain/enum/refund-destination.enum.ts";
 import type { IListClinicCancellationsUseCase } from "@application/interfaces/use-cases/clinic/IListClinicCancellationsUseCase.ts";
@@ -63,7 +64,8 @@ export class BillingController {
     private readonly reviewRefundUseCase?: IReviewRefundUseCase,
     private readonly issueRefundUseCase?: IIssueRefundUseCase,
     private readonly retryRefundUseCase?: IRetryRefundUseCase,
-    private readonly walletUseCase?: IWalletUseCase,
+    private readonly getWalletBalanceUseCase?: IGetWalletBalanceUseCase,
+    private readonly getWalletLedgerUseCase?: IGetWalletLedgerUseCase,
     private readonly listClinicCancellations?: IListClinicCancellationsUseCase,
     private readonly reviewClinicCancellationUseCase?: IReviewClinicCancellationUseCase,
     private readonly createWalletTopupOrder?: ICreateWalletTopupOrderUseCase,
@@ -200,7 +202,8 @@ export class BillingController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      if (!this.walletUseCase) throw new Error("Wallet service is unavailable");
+      if (!this.getWalletBalanceUseCase)
+        throw new Error("Wallet service is unavailable");
       const ownerId =
         req.user!.role === Role.PATIENT
           ? req.user!.sub
@@ -218,7 +221,7 @@ export class BillingController {
       ApiResponse.success(
         res,
         "Wallet balance retrieved",
-        await this.walletUseCase.balance(ownerId, ownerType),
+        await this.getWalletBalanceUseCase.execute(ownerId, ownerType),
       );
     } catch (error) {
       next(error);
@@ -231,7 +234,8 @@ export class BillingController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      if (!this.walletUseCase) throw new Error("Wallet service is unavailable");
+      if (!this.getWalletLedgerUseCase)
+        throw new Error("Wallet service is unavailable");
       const ownerId =
         req.user!.role === Role.PATIENT
           ? req.user!.sub
@@ -246,7 +250,7 @@ export class BillingController {
             : "PATIENT";
       if (!ownerId || (ownerType !== "PATIENT" && ownerType !== "CLINIC"))
         throw new BadRequestError("Wallet owner and owner type are required");
-      const result = await this.walletUseCase.ledger({
+      const result = await this.getWalletLedgerUseCase.execute({
         ownerId,
         ownerType,
         page: pageQuery(req.query.page, 1),

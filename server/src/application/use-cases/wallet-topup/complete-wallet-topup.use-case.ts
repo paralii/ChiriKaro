@@ -7,11 +7,11 @@ import {
   toWalletTopupDTO,
   type WalletTopupDTO,
 } from "@application/dto/wallet/wallet-topup.dto.ts";
-import type { IWalletUseCase } from "@application/interfaces/use-cases/wallet/IWalletUseCase.ts";
+import type { ICreditWalletTopupUseCase } from "@application/interfaces/use-cases/wallet/ICreditWalletTopupUseCase.ts";
 import type { ICompleteWalletTopupUseCase } from "@application/interfaces/use-cases/wallet-topup/ICompleteWalletTopupUseCase.ts";
 
 export class CompleteWalletTopupUseCase implements ICompleteWalletTopupUseCase {
-  constructor(private readonly wallet: IWalletUseCase) {}
+  constructor(private readonly creditTopup: ICreditWalletTopupUseCase) {}
 
   async execute({
     topup,
@@ -22,7 +22,7 @@ export class CompleteWalletTopupUseCase implements ICompleteWalletTopupUseCase {
     providerPaymentId: string;
     eventId?: string;
   }): Promise<WalletTopupDTO> {
-    await this.wallet.creditTopup({
+    await this.creditTopup.execute({
       ownerId: topup.patientUserId.toString(),
       topupId: topup._id.toString(),
       amountMinor: topup.amountMinor,

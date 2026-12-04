@@ -1,6 +1,6 @@
 import type { IRefundRepository } from "@application/interfaces/repositories/IRefundRepository.ts";
 import type { IPaymentGateway } from "@application/interfaces/services/IPaymentGateway.ts";
-import type { IWalletUseCase } from "@application/interfaces/use-cases/wallet/IWalletUseCase.ts";
+import type { ICreditWalletRefundUseCase } from "@application/interfaces/use-cases/wallet/ICreditWalletRefundUseCase.ts";
 import type { IIssueRefundUseCase } from "@application/interfaces/use-cases/refund/IIssueRefundUseCase.ts";
 import type { IGetRefundUseCase } from "@application/interfaces/use-cases/refund/IGetRefundUseCase.ts";
 import type { RefundDTO } from "@application/dto/billing/financial-contracts.dto.ts";
@@ -20,7 +20,7 @@ export class IssueRefundUseCase implements IIssueRefundUseCase {
     private readonly repository: IRefundRepository,
     private readonly gateway: IPaymentGateway,
     private readonly notifications: RefundNotificationService,
-    private readonly wallet: IWalletUseCase,
+    private readonly creditWalletRefund: ICreditWalletRefundUseCase,
     private readonly getRefund: IGetRefundUseCase,
   ) {}
 
@@ -105,9 +105,7 @@ export class IssueRefundUseCase implements IIssueRefundUseCase {
   }
 
   private async completeWalletRefund(refund: RefundDTO): Promise<RefundDTO> {
-    if (!this.wallet)
-      throw new ConflictError("Wallet credit service is unavailable");
-    await this.wallet.creditRefund({
+    await this.creditWalletRefund.execute({
       ownerId: refund.patientId,
       refundId: refund.refundId,
       amountMinor: refund.amountMinor,

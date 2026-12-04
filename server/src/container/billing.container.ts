@@ -21,7 +21,10 @@ import { RetryRefundUseCase } from "@application/use-cases/refund/retry-refund.u
 import { RefundNotificationService } from "@application/services/refund-notification.service.ts";
 import { RazorpayService } from "@infrastructure/services/razorpay.service.ts";
 import { WalletRepository } from "@infrastructure/repositories/wallet.repository.ts";
-import { WalletUseCase } from "@application/use-cases/wallet/wallet.use-case.ts";
+import { CreditWalletRefundUseCase } from "@application/use-cases/wallet/credit-wallet-refund.use-case.ts";
+import { CreditWalletTopupUseCase } from "@application/use-cases/wallet/credit-wallet-topup.use-case.ts";
+import { GetWalletBalanceUseCase } from "@application/use-cases/wallet/get-wallet-balance.use-case.ts";
+import { GetWalletLedgerUseCase } from "@application/use-cases/wallet/get-wallet-ledger.use-case.ts";
 import { CreateNotificationUseCase } from "@application/use-cases/notifications/create-notification.use-case.ts";
 import { NotificationRepository } from "@infrastructure/repositories/notification.repository.ts";
 import { AppointmentRepository } from "@infrastructure/repositories/appointment.repository.ts";
@@ -37,7 +40,10 @@ const auth = new AuthMiddleware({
   clinicRepository: new ClinicRepository(),
 });
 const walletRepository = new WalletRepository();
-const walletUseCase = new WalletUseCase(walletRepository);
+const creditWalletRefund = new CreditWalletRefundUseCase(walletRepository);
+const creditWalletTopup = new CreditWalletTopupUseCase(walletRepository);
+const getWalletBalance = new GetWalletBalanceUseCase(walletRepository);
+const getWalletLedger = new GetWalletLedgerUseCase(walletRepository);
 const notificationUseCase = new CreateNotificationUseCase(
   new NotificationRepository(),
 );
@@ -60,7 +66,7 @@ const issueRefund = new IssueRefundUseCase(
   refundRepository,
   gateway,
   refundNotifications,
-  walletUseCase,
+  creditWalletRefund,
   getRefund,
 );
 const retryRefund = new RetryRefundUseCase(
@@ -68,7 +74,7 @@ const retryRefund = new RetryRefundUseCase(
   getRefund,
   issueRefund,
 );
-const completeWalletTopup = new CompleteWalletTopupUseCase(walletUseCase);
+const completeWalletTopup = new CompleteWalletTopupUseCase(creditWalletTopup);
 const createWalletTopupOrder = new CreateWalletTopupOrderUseCase(gateway);
 const verifyWalletTopup = new VerifyWalletTopupUseCase(
   gateway,
@@ -92,11 +98,12 @@ export const billingRouter = BillingRouter(
     reviewRefund,
     issueRefund,
     retryRefund,
-    walletUseCase,
+    getWalletBalance,
+    getWalletLedger,
     new ListClinicCancellationsUseCase(appointmentRepository),
     new ReviewClinicCancellationUseCase(
       appointmentRepository,
-      walletUseCase,
+      creditWalletRefund,
       notificationUseCase,
     ),
     createWalletTopupOrder,

@@ -10,7 +10,7 @@ import {
   type IAppointmentBookingIntentDocument,
 } from "@infrastructure/database/mongodb/models/AppointmentBookingIntentModel.ts";
 import type { IPaymentGateway } from "@application/interfaces/services/IPaymentGateway.ts";
-import type { IWalletUseCase } from "@application/interfaces/use-cases/wallet/IWalletUseCase.ts";
+import type { IDebitWalletBookingUseCase } from "@application/interfaces/use-cases/wallet/IDebitWalletBookingUseCase.ts";
 import {
   BadRequestError,
   ConflictError,
@@ -35,7 +35,7 @@ export class CreatePatientBookingCheckoutUseCase implements ICreatePatientBookin
     private readonly listingIds: IPublicListingIdService,
     private readonly availability: IGetPublicListingAvailabilityUseCase,
     private readonly walletPayment: IProcessPatientBookingWalletPaymentUseCase,
-    private readonly wallet?: IWalletUseCase,
+    private readonly debitWallet?: IDebitWalletBookingUseCase,
   ) {}
 
   async execute(input: BookingCheckoutInput) {
@@ -61,7 +61,7 @@ export class CreatePatientBookingCheckoutUseCase implements ICreatePatientBookin
       input.paymentMethod === undefined ? "RAZORPAY" : input.paymentMethod;
     if (paymentMethod !== "RAZORPAY" && paymentMethod !== "WALLET")
       throw new ValidationError("Choose Razorpay or wallet payment");
-    if (paymentMethod === "WALLET" && !this.wallet)
+    if (paymentMethod === "WALLET" && !this.debitWallet)
       throw new ConflictError("Wallet payment is unavailable");
     const claims = this.listingIds.read(input.listingId);
     const startsAt = new Date(input.startsAt);

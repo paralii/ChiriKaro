@@ -7,7 +7,7 @@ import type { IAppointmentRepository } from "@application/interfaces/repositorie
 import type { IPublicListingIdService } from "@application/interfaces/services/IPublicListingIdService.ts";
 import { APPOINTMENT_CHANGE_POLICY } from "@domain/policies/appointment-change.policy.ts";
 import type { IAppointmentPaymentRepository } from "@application/interfaces/repositories/IAppointmentPaymentRepository.ts";
-import type { IWalletUseCase } from "@application/interfaces/use-cases/wallet/IWalletUseCase.ts";
+import type { ICreditWalletRefundUseCase } from "@application/interfaces/use-cases/wallet/ICreditWalletRefundUseCase.ts";
 import type { ICreateNotificationUseCase } from "@application/interfaces/use-cases/notifications/ICreateNotificationUseCase.ts";
 import { NotificationType } from "@domain/enum/notification-type.enum.ts";
 import {
@@ -67,7 +67,7 @@ export class CancelPatientAppointmentUseCase implements ICancelPatientAppointmen
     private readonly _appointmentRepository: IAppointmentRepository,
     private readonly _listingIdService: IPublicListingIdService,
     private readonly _payments: IAppointmentPaymentRepository,
-    private readonly _wallet?: IWalletUseCase,
+    private readonly _creditWalletRefund?: ICreditWalletRefundUseCase,
     private readonly _notifications?: ICreateNotificationUseCase,
   ) {}
 
@@ -108,9 +108,9 @@ export class CancelPatientAppointmentUseCase implements ICancelPatientAppointmen
         current.cancellationRequest?.status === "AUTO_APPROVED" &&
         current.cancellationRequest.refundAmountMinor > 0
       ) {
-        if (!this._wallet)
+        if (!this._creditWalletRefund)
           throw new ConflictError("Wallet credit service is unavailable");
-        await this._wallet.creditRefund({
+        await this._creditWalletRefund.execute({
           ownerId: patientUserId,
           refundId: appointmentId,
           amountMinor: current.cancellationRequest.refundAmountMinor,
@@ -173,7 +173,11 @@ export class CancelPatientAppointmentUseCase implements ICancelPatientAppointmen
         "The appointment changed while cancellation was being processed. Refresh and try again.",
       );
 
-    if (outcome === "AUTO_APPROVED" && paidAmount !== null && !this._wallet)
+    if (
+      outcome === "AUTO_APPROVED" &&
+      paidAmount !== null &&
+      !this._creditWalletRefund
+    )
       throw new ConflictError("Wallet credit service is unavailable");
 
     if (outcome === "AUTO_APPROVED")
@@ -188,7 +192,7 @@ export class CancelPatientAppointmentUseCase implements ICancelPatientAppointmen
         holdExpiresAt: cancelled.holdExpiresAt,
       });
     if (outcome === "AUTO_APPROVED" && paidAmount !== null) {
-      await this._wallet!.creditRefund({
+      await this._creditWalletRefund!.execute({
         ownerId: patientUserId,
         refundId: appointmentId,
         amountMinor: paidAmount,

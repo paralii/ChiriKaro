@@ -1,7 +1,7 @@
 import type { IAppointmentRepository } from "@application/interfaces/repositories/IAppointmentRepository.ts";
 import type { IReviewClinicCancellationUseCase } from "@application/interfaces/use-cases/clinic/IReviewClinicCancellationUseCase.ts";
 import type { ClinicCancellationDTO } from "@application/dto/patient/appointment.dto.ts";
-import type { IWalletUseCase } from "@application/interfaces/use-cases/wallet/IWalletUseCase.ts";
+import type { ICreditWalletRefundUseCase } from "@application/interfaces/use-cases/wallet/ICreditWalletRefundUseCase.ts";
 import type { ICreateNotificationUseCase } from "@application/interfaces/use-cases/notifications/ICreateNotificationUseCase.ts";
 import { NotificationType } from "@domain/enum/notification-type.enum.ts";
 import { ConflictError } from "@shared/errors/index.ts";
@@ -10,7 +10,7 @@ import { validateCancellationReview } from "./clinic-cancellation.validation.ts"
 export class ReviewClinicCancellationUseCase implements IReviewClinicCancellationUseCase {
   constructor(
     private readonly appointments: IAppointmentRepository,
-    private readonly wallet: IWalletUseCase,
+    private readonly creditWalletRefund: ICreditWalletRefundUseCase,
     private readonly notifications?: ICreateNotificationUseCase,
   ) {}
 
@@ -57,7 +57,7 @@ export class ReviewClinicCancellationUseCase implements IReviewClinicCancellatio
         holdExpiresAt: appointment.holdExpiresAt,
       });
       if (appointment.cancellationRequest.refundAmountMinor > 0)
-        await this.wallet.creditRefund({
+        await this.creditWalletRefund.execute({
           ownerId: appointment.patientUserId,
           refundId: appointment.id,
           amountMinor: appointment.cancellationRequest.refundAmountMinor,

@@ -28,7 +28,9 @@ import { CancelPatientAppointmentUseCase } from "@application/use-cases/patient/
 import { ReschedulePatientAppointmentUseCase } from "@application/use-cases/patient/reschedule-patient-appointment.use-case.ts";
 import { AuthMiddleware } from "@presentation/middleware/auth.middleware.ts";
 import { WalletRepository } from "@infrastructure/repositories/wallet.repository.ts";
-import { WalletUseCase } from "@application/use-cases/wallet/wallet.use-case.ts";
+import { CreditWalletRefundUseCase } from "@application/use-cases/wallet/credit-wallet-refund.use-case.ts";
+import { DebitWalletBookingUseCase } from "@application/use-cases/wallet/debit-wallet-booking.use-case.ts";
+import { ReverseWalletBookingDebitUseCase } from "@application/use-cases/wallet/reverse-wallet-booking-debit.use-case.ts";
 import { NotificationRepository } from "@infrastructure/repositories/notification.repository.ts";
 import { CreateNotificationUseCase } from "@application/use-cases/notifications/create-notification.use-case.ts";
 
@@ -38,7 +40,12 @@ export const patientBookingDependencies = (() => {
   const appointments = new AppointmentRepository();
   const listingIds = new PublicListingIdService();
   const paymentGateway = new RazorpayService();
-  const wallet = new WalletUseCase(new WalletRepository());
+  const walletRepository = new WalletRepository();
+  const creditWalletRefund = new CreditWalletRefundUseCase(walletRepository);
+  const debitWalletBooking = new DebitWalletBookingUseCase(walletRepository);
+  const reverseWalletBookingDebit = new ReverseWalletBookingDebitUseCase(
+    walletRepository,
+  );
   const availability = new GetPublicListingAvailabilityUseCase(
     listingIds,
     clinics,
@@ -58,7 +65,8 @@ export const patientBookingDependencies = (() => {
   );
   const processBookingWalletPayment =
     new ProcessPatientBookingWalletPaymentUseCase(
-      wallet,
+      debitWalletBooking,
+      reverseWalletBookingDebit,
       captureBookingPayment,
     );
   const createBookingCheckout = new CreatePatientBookingCheckoutUseCase(
@@ -69,7 +77,7 @@ export const patientBookingDependencies = (() => {
     listingIds,
     availability,
     processBookingWalletPayment,
-    wallet,
+    debitWalletBooking,
   );
   const verifyBookingPayment = new VerifyPatientBookingPaymentUseCase(
     paymentGateway,
@@ -126,7 +134,7 @@ export const patientBookingDependencies = (() => {
     appointments,
     listingIds,
     new AppointmentPaymentRepository(),
-    wallet,
+    creditWalletRefund,
     new CreateNotificationUseCase(new NotificationRepository()),
   );
   const reschedulePatientAppointment = new ReschedulePatientAppointmentUseCase(

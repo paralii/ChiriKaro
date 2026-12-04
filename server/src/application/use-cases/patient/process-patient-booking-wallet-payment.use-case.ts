@@ -3,20 +3,21 @@ import {
   type IAppointmentBookingIntentDocument,
 } from "@infrastructure/database/mongodb/models/AppointmentBookingIntentModel.ts";
 import { WalletLedgerEntryModel } from "@infrastructure/database/mongodb/models/WalletLedgerEntryModel.ts";
-import type { IWalletUseCase } from "@application/interfaces/use-cases/wallet/IWalletUseCase.ts";
-import { ConflictError, NotFoundError } from "@shared/errors/index.ts";
+import type { IDebitWalletBookingUseCase } from "@application/interfaces/use-cases/wallet/IDebitWalletBookingUseCase.ts";
+import type { IReverseWalletBookingDebitUseCase } from "@application/interfaces/use-cases/wallet/IReverseWalletBookingDebitUseCase.ts";
+import { NotFoundError } from "@shared/errors/index.ts";
 
 import type { IProcessPatientBookingWalletPaymentUseCase } from "@application/interfaces/use-cases/patient/IProcessPatientBookingWalletPaymentUseCase.ts";
 import type { ICapturePatientBookingPaymentUseCase } from "@application/interfaces/use-cases/patient/ICapturePatientBookingPaymentUseCase.ts";
 
 export class ProcessPatientBookingWalletPaymentUseCase implements IProcessPatientBookingWalletPaymentUseCase {
   constructor(
-    private readonly wallet: IWalletUseCase,
+    private readonly debitWallet: IDebitWalletBookingUseCase,
+    private readonly reverseWalletDebit: IReverseWalletBookingDebitUseCase,
     private readonly capturePayment: ICapturePatientBookingPaymentUseCase,
   ) {}
 
   async execute(source: IAppointmentBookingIntentDocument) {
-    if (!this.wallet) throw new ConflictError("Wallet payment is unavailable");
     const previousDebit = await WalletLedgerEntryModel.findOne({
       ownerId: source.patientUserId,
       idempotencyKey: `booking:${source._id.toString()}:wallet-debit`,
@@ -63,7 +64,7 @@ export class ProcessPatientBookingWalletPaymentUseCase implements IProcessPatien
           intent: active,
           paymentId: active.providerPaymentId!,
         });
-      await this.wallet.debitBooking({
+      await this.debitWallet.execute({
         ownerId: active.patientUserId.toString(),
         bookingId: active._id.toString(),
         amountMinor: active.amountMinor,
@@ -73,7 +74,7 @@ export class ProcessPatientBookingWalletPaymentUseCase implements IProcessPatien
         paymentId: active.providerPaymentId!,
       });
       if (result.paymentStatus === "REVIEW")
-        await this.wallet.reverseBookingDebit({
+        await this.reverseWalletDebit.execute({
           ownerId: active.patientUserId.toString(),
           bookingId: active._id.toString(),
           amountMinor: active.amountMinor,
@@ -84,8 +85,8 @@ export class ProcessPatientBookingWalletPaymentUseCase implements IProcessPatien
         active._id,
       ).exec();
       if (latest?.status !== "SUCCEEDED" && latest?.status !== "REVIEW") {
-        await this.wallet
-          .reverseBookingDebit({
+        await this.reverseWalletDebit
+          .execute({
             ownerId: active.patientUserId.toString(),
             bookingId: active._id.toString(),
             amountMinor: active.amountMinor,

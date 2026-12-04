@@ -12,6 +12,9 @@ import { MedicalHistoryUseCase } from "@application/use-cases/consultation/medic
 import { ConsultationAttachmentUseCase } from "@application/use-cases/consultation/consultation-attachment.use-case.ts";
 import { PrescriptionUseCase } from "@application/use-cases/consultation/prescription.use-case.ts";
 import { ConsultationController } from "@presentation/controllers/consultation.controller.ts";
+import { PatientMedicalHistoryController } from "@presentation/controllers/patient-medical-history.controller.ts";
+import { ConsultationAttachmentController } from "@presentation/controllers/consultation-attachment.controller.ts";
+import { PrescriptionController } from "@presentation/controllers/prescription.controller.ts";
 import {
   ConsultationRouter,
   PatientPrescriptionRouter,
@@ -105,12 +108,15 @@ const aiUseCase = new AIAssistanceUseCase(
 );
 export const consultationRouter = ConsultationRouter(
   new ConsultationController(consultationUseCase),
+  new PatientMedicalHistoryController(consultationUseCase),
+  new ConsultationAttachmentController(consultationUseCase),
+  new PrescriptionController(consultationUseCase),
   auth.authenticate,
   auth.authorize(Role.DOCTOR),
   new AIAssistanceController(aiUseCase),
 );
 export const patientPrescriptionRouter = PatientPrescriptionRouter(
-  new ConsultationController(consultationUseCase),
+  new PrescriptionController(consultationUseCase),
   auth.authenticate,
   auth.authorize(Role.PATIENT),
 );

@@ -33,7 +33,7 @@ import { PatientBriefHandler } from "@application/use-cases/consultation/handler
 import { PatientInsightsHandler } from "@application/use-cases/consultation/handlers/PatientInsightsHandler.ts";
 import { PatientHistoryRepository } from "@infrastructure/repositories/patient-history.repository.ts";
 import { QueueNotificationService } from "@application/services/queue-notification.service.ts";
-import { NotificationUseCase } from "@application/use-cases/notifications/notification.use-case.ts";
+import { CreateNotificationUseCase } from "@application/use-cases/notifications/create-notification.use-case.ts";
 import { NotificationRepository } from "@infrastructure/repositories/notification.repository.ts";
 const clinics = new ClinicRepository();
 const doctors = new DoctorRepository();
@@ -46,7 +46,9 @@ const auth = new AuthMiddleware({
 });
 const clinicContext = new QueueClinicContextService(clinics, doctors);
 const consultationRepository = new ConsultationRepository();
-const queueNotifications = new QueueNotificationService(new NotificationUseCase(new NotificationRepository()));
+const queueNotifications = new QueueNotificationService(
+  new CreateNotificationUseCase(new NotificationRepository()),
+);
 const makeConsultationUseCase = () =>
   new ConsultationUseCase(
     consultationRepository,

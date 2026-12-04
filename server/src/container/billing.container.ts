@@ -16,7 +16,7 @@ import { RefundUseCase } from "@application/use-cases/refund/refund.use-case.ts"
 import { RazorpayService } from "@infrastructure/services/razorpay.service.ts";
 import { WalletRepository } from "@infrastructure/repositories/wallet.repository.ts";
 import { WalletUseCase } from "@application/use-cases/wallet/wallet.use-case.ts";
-import { NotificationUseCase } from "@application/use-cases/notifications/notification.use-case.ts";
+import { CreateNotificationUseCase } from "@application/use-cases/notifications/create-notification.use-case.ts";
 import { NotificationRepository } from "@infrastructure/repositories/notification.repository.ts";
 import { AppointmentRepository } from "@infrastructure/repositories/appointment.repository.ts";
 import { ListClinicCancellationsUseCase } from "@application/use-cases/clinic/list-clinic-cancellations.use-case.ts";
@@ -29,7 +29,7 @@ const auth = new AuthMiddleware({
 });
 const walletRepository = new WalletRepository();
 const walletUseCase = new WalletUseCase(walletRepository);
-const notificationUseCase = new NotificationUseCase(
+const notificationUseCase = new CreateNotificationUseCase(
   new NotificationRepository(),
 );
 const gateway = new RazorpayService();

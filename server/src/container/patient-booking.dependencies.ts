@@ -15,7 +15,7 @@ import { AuthMiddleware } from "@presentation/middleware/auth.middleware.ts";
 import { WalletRepository } from "@infrastructure/repositories/wallet.repository.ts";
 import { WalletUseCase } from "@application/use-cases/wallet/wallet.use-case.ts";
 import { NotificationRepository } from "@infrastructure/repositories/notification.repository.ts";
-import { NotificationUseCase } from "@application/use-cases/notifications/notification.use-case.ts";
+import { CreateNotificationUseCase } from "@application/use-cases/notifications/create-notification.use-case.ts";
 
 export const patientBookingDependencies = (() => {
   const clinics = new ClinicRepository();
@@ -55,7 +55,7 @@ export const patientBookingDependencies = (() => {
     availability,
     new AppointmentPaymentRepository(),
     wallet,
-    new NotificationUseCase(new NotificationRepository()),
+    new CreateNotificationUseCase(new NotificationRepository()),
   );
   const middleware = {
     authenticate: auth.authenticate,

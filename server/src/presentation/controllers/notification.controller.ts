@@ -1,5 +1,8 @@
 import type { NextFunction, Request, Response } from "express";
-import type { INotificationUseCase } from "@application/interfaces/use-cases/INotificationUseCase.ts";
+import type { IListNotificationsUseCase } from "@application/interfaces/use-cases/notifications/IListNotificationsUseCase.ts";
+import type { IGetUnreadNotificationCountUseCase } from "@application/interfaces/use-cases/notifications/IGetUnreadNotificationCountUseCase.ts";
+import type { IMarkNotificationReadUseCase } from "@application/interfaces/use-cases/notifications/IMarkNotificationReadUseCase.ts";
+import type { IMarkAllNotificationsReadUseCase } from "@application/interfaces/use-cases/notifications/IMarkAllNotificationsReadUseCase.ts";
 import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { BadRequestError } from "@shared/errors/index.ts";
 import type { IGetNotificationPreferencesUseCase } from "@application/interfaces/use-cases/IGetNotificationPreferencesUseCase.ts";
@@ -15,7 +18,10 @@ const integer = (value: unknown, fallback: number) => {
 
 export class NotificationController {
   constructor(
-    private readonly useCase: INotificationUseCase,
+    private readonly listNotifications: IListNotificationsUseCase,
+    private readonly getUnreadCount: IGetUnreadNotificationCountUseCase,
+    private readonly markNotificationRead: IMarkNotificationReadUseCase,
+    private readonly markAllNotificationsRead: IMarkAllNotificationsReadUseCase,
     private readonly getPreferencesUseCase?: IGetNotificationPreferencesUseCase,
     private readonly updatePreferencesUseCase?: IUpdateNotificationPreferencesUseCase,
   ) {}
@@ -54,7 +60,7 @@ export class NotificationController {
   };
   list = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const result = await this.useCase.list(
+      const result = await this.listNotifications.execute(
         req.user!.sub,
         integer(req.query.page, 1),
         integer(req.query.limit, 20),
@@ -72,7 +78,7 @@ export class NotificationController {
   unreadCount = async (req: Request, res: Response, next: NextFunction) => {
     try {
       ApiResponse.success(res, "Unread notification count retrieved", {
-        count: await this.useCase.unreadCount(req.user!.sub),
+        count: await this.getUnreadCount.execute(req.user!.sub),
       });
     } catch (error) {
       next(error);
@@ -85,7 +91,10 @@ export class NotificationController {
       ApiResponse.success(
         res,
         "Notification marked as read",
-        await this.useCase.markRead(req.user!.sub, req.params.notificationId),
+        await this.markNotificationRead.execute(
+          req.user!.sub,
+          req.params.notificationId,
+        ),
       );
     } catch (error) {
       next(error);
@@ -94,7 +103,7 @@ export class NotificationController {
   markAllRead = async (req: Request, res: Response, next: NextFunction) => {
     try {
       ApiResponse.success(res, "Notifications marked as read", {
-        updated: await this.useCase.markAllRead(req.user!.sub),
+        updated: await this.markAllNotificationsRead.execute(req.user!.sub),
       });
     } catch (error) {
       next(error);

@@ -5,7 +5,7 @@ import { RefundRepository } from "@infrastructure/repositories/refund.repository
 import { RefundUseCase } from "@application/use-cases/refund/refund.use-case.ts";
 import { RazorpayService } from "@infrastructure/services/razorpay.service.ts";
 import { NotificationRepository } from "@infrastructure/repositories/notification.repository.ts";
-import { NotificationUseCase } from "@application/use-cases/notifications/notification.use-case.ts";
+import { CreateNotificationUseCase } from "@application/use-cases/notifications/create-notification.use-case.ts";
 import { WalletRepository } from "@infrastructure/repositories/wallet.repository.ts";
 import { WalletUseCase } from "@application/use-cases/wallet/wallet.use-case.ts";
 import { WalletTopupUseCase } from "@application/use-cases/wallet-topup/wallet-topup.use-case.ts";
@@ -15,8 +15,16 @@ export const patientAppointmentPaymentsRouter =
     new PatientAppointmentPaymentsController(
       dependencies.appointmentPayments,
       dependencies.bookingCheckout,
-      new RefundUseCase(new RefundRepository(), new RazorpayService(), new NotificationUseCase(new NotificationRepository()), new WalletUseCase(new WalletRepository())),
-      new WalletTopupUseCase(new RazorpayService(), new WalletUseCase(new WalletRepository())),
+      new RefundUseCase(
+        new RefundRepository(),
+        new RazorpayService(),
+        new CreateNotificationUseCase(new NotificationRepository()),
+        new WalletUseCase(new WalletRepository()),
+      ),
+      new WalletTopupUseCase(
+        new RazorpayService(),
+        new WalletUseCase(new WalletRepository()),
+      ),
     ),
     dependencies.middleware,
   );

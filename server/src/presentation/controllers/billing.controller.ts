@@ -24,7 +24,9 @@ import { RefundStatus } from "@domain/enum/refund-status.enum.ts";
 import { RefundDestination } from "@domain/enum/refund-destination.enum.ts";
 import type { IListClinicCancellationsUseCase } from "@application/interfaces/use-cases/clinic/IListClinicCancellationsUseCase.ts";
 import type { IReviewClinicCancellationUseCase } from "@application/interfaces/use-cases/clinic/IReviewClinicCancellationUseCase.ts";
-import type { IWalletTopupUseCase } from "@application/interfaces/use-cases/wallet-topup/IWalletTopupUseCase.ts";
+import type { ICreateWalletTopupOrderUseCase } from "@application/interfaces/use-cases/wallet-topup/ICreateWalletTopupOrderUseCase.ts";
+import type { IVerifyWalletTopupUseCase } from "@application/interfaces/use-cases/wallet-topup/IVerifyWalletTopupUseCase.ts";
+import type { IConfirmTestWalletTopupUseCase } from "@application/interfaces/use-cases/wallet-topup/IConfirmTestWalletTopupUseCase.ts";
 import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { BadRequestError, ForbiddenError } from "@shared/errors/index.ts";
 const stringQuery = (value: unknown): string | null =>
@@ -64,7 +66,9 @@ export class BillingController {
     private readonly walletUseCase?: IWalletUseCase,
     private readonly listClinicCancellations?: IListClinicCancellationsUseCase,
     private readonly reviewClinicCancellationUseCase?: IReviewClinicCancellationUseCase,
-    private readonly topupUseCase?: IWalletTopupUseCase,
+    private readonly createWalletTopupOrder?: ICreateWalletTopupOrderUseCase,
+    private readonly verifyWalletTopupUseCase?: IVerifyWalletTopupUseCase,
+    private readonly confirmTestWalletTopupUseCase?: IConfirmTestWalletTopupUseCase,
   ) {}
 
   createWalletTopup = async (
@@ -73,7 +77,7 @@ export class BillingController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      if (!this.topupUseCase)
+      if (!this.createWalletTopupOrder)
         throw new Error("Wallet top-up service is unavailable");
       const amountMinor = (req.body as { amountMinor?: unknown }).amountMinor;
       if (typeof amountMinor !== "number")
@@ -81,7 +85,7 @@ export class BillingController {
       ApiResponse.created(
         res,
         "Wallet top-up order created",
-        await this.topupUseCase.createOrder({
+        await this.createWalletTopupOrder.execute({
           patientId: req.user!.sub,
           amountMinor,
           idempotencyKey: req.get("Idempotency-Key") ?? "",
@@ -98,12 +102,12 @@ export class BillingController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      if (!this.topupUseCase)
+      if (!this.verifyWalletTopupUseCase)
         throw new Error("Wallet top-up service is unavailable");
       ApiResponse.success(
         res,
         "Wallet top-up verified",
-        await this.topupUseCase.verify({
+        await this.verifyWalletTopupUseCase.execute({
           topupId: String(req.params.topupId),
           patientId: req.user!.sub,
           orderId: req.body?.razorpay_order_id,
@@ -122,12 +126,12 @@ export class BillingController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      if (!this.topupUseCase)
+      if (!this.confirmTestWalletTopupUseCase)
         throw new Error("Wallet top-up service is unavailable");
       ApiResponse.success(
         res,
         "Test wallet top-up completed",
-        await this.topupUseCase.confirmTest({
+        await this.confirmTestWalletTopupUseCase.execute({
           topupId: String(req.params.topupId),
           patientId: req.user!.sub,
         }),

@@ -9,7 +9,8 @@ import { NotificationRepository } from "@infrastructure/repositories/notificatio
 import { CreateNotificationUseCase } from "@application/use-cases/notifications/create-notification.use-case.ts";
 import { WalletRepository } from "@infrastructure/repositories/wallet.repository.ts";
 import { WalletUseCase } from "@application/use-cases/wallet/wallet.use-case.ts";
-import { WalletTopupUseCase } from "@application/use-cases/wallet-topup/wallet-topup.use-case.ts";
+import { HandleWalletTopupWebhookUseCase } from "@application/use-cases/wallet-topup/handle-wallet-topup-webhook.use-case.ts";
+import { CompleteWalletTopupUseCase } from "@application/use-cases/wallet-topup/complete-wallet-topup.use-case.ts";
 
 export const patientAppointmentPaymentsRouter =
   PatientAppointmentPaymentsRouter(
@@ -27,9 +28,11 @@ export const patientAppointmentPaymentsRouter =
           new CreateNotificationUseCase(new NotificationRepository()),
         ),
       ),
-      new WalletTopupUseCase(
+      new HandleWalletTopupWebhookUseCase(
         new RazorpayService(),
-        new WalletUseCase(new WalletRepository()),
+        new CompleteWalletTopupUseCase(
+          new WalletUseCase(new WalletRepository()),
+        ),
       ),
     ),
     dependencies.middleware,

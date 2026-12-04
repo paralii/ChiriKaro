@@ -27,7 +27,10 @@ import { NotificationRepository } from "@infrastructure/repositories/notificatio
 import { AppointmentRepository } from "@infrastructure/repositories/appointment.repository.ts";
 import { ListClinicCancellationsUseCase } from "@application/use-cases/clinic/list-clinic-cancellations.use-case.ts";
 import { ReviewClinicCancellationUseCase } from "@application/use-cases/clinic/review-clinic-cancellation.use-case.ts";
-import { WalletTopupUseCase } from "@application/use-cases/wallet-topup/wallet-topup.use-case.ts";
+import { CreateWalletTopupOrderUseCase } from "@application/use-cases/wallet-topup/create-wallet-topup-order.use-case.ts";
+import { CompleteWalletTopupUseCase } from "@application/use-cases/wallet-topup/complete-wallet-topup.use-case.ts";
+import { VerifyWalletTopupUseCase } from "@application/use-cases/wallet-topup/verify-wallet-topup.use-case.ts";
+import { ConfirmTestWalletTopupUseCase } from "@application/use-cases/wallet-topup/confirm-test-wallet-topup.use-case.ts";
 const auth = new AuthMiddleware({
   tokenService: new TokenService(),
   userRepository: new MongoUserRepository(),
@@ -65,6 +68,16 @@ const retryRefund = new RetryRefundUseCase(
   getRefund,
   issueRefund,
 );
+const completeWalletTopup = new CompleteWalletTopupUseCase(walletUseCase);
+const createWalletTopupOrder = new CreateWalletTopupOrderUseCase(gateway);
+const verifyWalletTopup = new VerifyWalletTopupUseCase(
+  gateway,
+  completeWalletTopup,
+);
+const confirmTestWalletTopup = new ConfirmTestWalletTopupUseCase(
+  gateway,
+  completeWalletTopup,
+);
 export const billingRouter = BillingRouter(
   new BillingController(
     new ListBillingTransactionsUseCase(billingRepository),
@@ -86,7 +99,9 @@ export const billingRouter = BillingRouter(
       walletUseCase,
       notificationUseCase,
     ),
-    new WalletTopupUseCase(gateway, walletUseCase),
+    createWalletTopupOrder,
+    verifyWalletTopup,
+    confirmTestWalletTopup,
   ),
   { authenticate: auth.authenticate, authorize: auth.authorize },
 );

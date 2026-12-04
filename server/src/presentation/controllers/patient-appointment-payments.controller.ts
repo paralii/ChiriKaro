@@ -9,7 +9,7 @@ import { ValidationError } from "@shared/errors/index.ts";
 import { MESSAGES } from "@shared/constants/messages.constants.ts";
 import type { IHandlePatientBookingPaymentWebhookUseCase } from "@application/interfaces/use-cases/patient/IHandlePatientBookingPaymentWebhookUseCase.ts";
 import type { IHandleRefundWebhookUseCase } from "@application/interfaces/use-cases/refund/IHandleRefundWebhookUseCase.ts";
-import type { IWalletTopupUseCase } from "@application/interfaces/use-cases/wallet-topup/IWalletTopupUseCase.ts";
+import type { IHandleWalletTopupWebhookUseCase } from "@application/interfaces/use-cases/wallet-topup/IHandleWalletTopupWebhookUseCase.ts";
 
 type RawBodyRequest = Request & { rawBody?: Buffer };
 
@@ -22,7 +22,7 @@ export class PatientAppointmentPaymentsController {
     private readonly getPaymentStatus: IGetAppointmentPaymentStatusUseCase,
     private readonly bookingCheckoutWebhook?: IHandlePatientBookingPaymentWebhookUseCase,
     private readonly handleRefundWebhook?: IHandleRefundWebhookUseCase,
-    private readonly topups?: IWalletTopupUseCase,
+    private readonly handleWalletTopupWebhook?: IHandleWalletTopupWebhookUseCase,
   ) {}
 
   createOrder = async (
@@ -131,7 +131,8 @@ export class PatientAppointmentPaymentsController {
       );
       if (this.handleRefundWebhook)
         await this.handleRefundWebhook.execute(req.rawBody, signature);
-      if (this.topups) await this.topups.handleWebhook(req.rawBody, signature);
+      if (this.handleWalletTopupWebhook)
+        await this.handleWalletTopupWebhook.execute(req.rawBody, signature);
       if (this.bookingCheckoutWebhook) {
         const event = JSON.parse(req.rawBody.toString("utf8")) as {
           event?: string;

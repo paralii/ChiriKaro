@@ -1,5 +1,9 @@
 import type { NextFunction, Request, Response } from "express";
-import type { IPatientAppointmentPaymentsUseCase } from "@application/interfaces/use-cases/patient/IPatientAppointmentPaymentsUseCase.ts";
+import type { ICreateAppointmentPaymentOrderUseCase } from "@application/interfaces/use-cases/patient/ICreateAppointmentPaymentOrderUseCase.ts";
+import type { IVerifyAppointmentPaymentUseCase } from "@application/interfaces/use-cases/patient/IVerifyAppointmentPaymentUseCase.ts";
+import type { IConfirmTestAppointmentPaymentUseCase } from "@application/interfaces/use-cases/patient/IConfirmTestAppointmentPaymentUseCase.ts";
+import type { IHandleAppointmentPaymentWebhookUseCase } from "@application/interfaces/use-cases/patient/IHandleAppointmentPaymentWebhookUseCase.ts";
+import type { IGetAppointmentPaymentStatusUseCase } from "@application/interfaces/use-cases/patient/IGetAppointmentPaymentStatusUseCase.ts";
 import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { ValidationError } from "@shared/errors/index.ts";
 import { MESSAGES } from "@shared/constants/messages.constants.ts";
@@ -11,7 +15,11 @@ type RawBodyRequest = Request & { rawBody?: Buffer };
 
 export class PatientAppointmentPaymentsController {
   constructor(
-    private readonly payments: IPatientAppointmentPaymentsUseCase,
+    private readonly createPaymentOrder: ICreateAppointmentPaymentOrderUseCase,
+    private readonly verifyPayment: IVerifyAppointmentPaymentUseCase,
+    private readonly confirmTestPaymentUseCase: IConfirmTestAppointmentPaymentUseCase,
+    private readonly handlePaymentWebhook: IHandleAppointmentPaymentWebhookUseCase,
+    private readonly getPaymentStatus: IGetAppointmentPaymentStatusUseCase,
     private readonly bookingCheckout?: PatientBookingCheckoutUseCase,
     private readonly refunds?: IRefundUseCase,
     private readonly topups?: IWalletTopupUseCase,
@@ -29,7 +37,7 @@ export class PatientAppointmentPaymentsController {
       ApiResponse.created(
         res,
         MESSAGES.response.paymentOrderCreated,
-        await this.payments.createOrder({
+        await this.createPaymentOrder.execute({
           appointmentId,
           patientUserId: req.user!.sub,
         }),
@@ -51,7 +59,7 @@ export class PatientAppointmentPaymentsController {
       ApiResponse.success(
         res,
         MESSAGES.response.paymentStatusVerified,
-        await this.payments.verify({
+        await this.verifyPayment.execute({
           appointmentId,
           patientUserId: req.user!.sub,
           orderId: req.body?.razorpay_order_id,
@@ -76,7 +84,7 @@ export class PatientAppointmentPaymentsController {
       ApiResponse.success(
         res,
         MESSAGES.response.testPaymentCompleted,
-        await this.payments.confirmTestPayment({
+        await this.confirmTestPaymentUseCase.execute({
           appointmentId,
           patientUserId: req.user!.sub,
         }),
@@ -98,7 +106,7 @@ export class PatientAppointmentPaymentsController {
       ApiResponse.success(
         res,
         MESSAGES.response.paymentStatusRetrieved,
-        await this.payments.getStatus(appointmentId, req.user!.sub),
+        await this.getPaymentStatus.execute(appointmentId, req.user!.sub),
       );
     } catch (error) {
       next(error);
@@ -116,12 +124,13 @@ export class PatientAppointmentPaymentsController {
       const signature = req.get("x-razorpay-signature");
       if (!signature)
         throw new ValidationError(MESSAGES.request.webhookSignatureRequired);
-      await this.payments.handleWebhook(
+      await this.handlePaymentWebhook.execute(
         req.rawBody,
         signature,
         req.get("x-razorpay-event-id") ?? undefined,
       );
-      if (this.refunds) await this.refunds.handleWebhook(req.rawBody, signature);
+      if (this.refunds)
+        await this.refunds.handleWebhook(req.rawBody, signature);
       if (this.topups) await this.topups.handleWebhook(req.rawBody, signature);
       if (this.bookingCheckout) {
         const event = JSON.parse(req.rawBody.toString("utf8")) as {

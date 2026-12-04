@@ -8,7 +8,12 @@ import { RazorpayService } from "@infrastructure/services/razorpay.service.ts";
 import { TokenService } from "@infrastructure/services/jwt/jwt.token.service.ts";
 import { GetPublicListingAvailabilityUseCase } from "@application/use-cases/search/get-public-listing-availability.use-case.ts";
 import { PatientBookingCheckoutUseCase } from "@application/use-cases/patient/patient-booking-checkout.use-case.ts";
-import { PatientAppointmentPaymentsUseCase } from "@application/use-cases/patient/patient-appointment-payments.use-case.ts";
+import { AppointmentPaymentSupportService } from "@application/services/appointment-payment-support.service.ts";
+import { CreateAppointmentPaymentOrderUseCase } from "@application/use-cases/patient/create-appointment-payment-order.use-case.ts";
+import { VerifyAppointmentPaymentUseCase } from "@application/use-cases/patient/verify-appointment-payment.use-case.ts";
+import { ConfirmTestAppointmentPaymentUseCase } from "@application/use-cases/patient/confirm-test-appointment-payment.use-case.ts";
+import { HandleAppointmentPaymentWebhookUseCase } from "@application/use-cases/patient/handle-appointment-payment-webhook.use-case.ts";
+import { GetAppointmentPaymentStatusUseCase } from "@application/use-cases/patient/get-appointment-payment-status.use-case.ts";
 import { AppointmentPaymentRepository } from "@infrastructure/repositories/appointment-payment.repository.ts";
 import { PatientAppointmentsUseCase } from "@application/use-cases/patient/patient-appointments.use-case.ts";
 import { AuthMiddleware } from "@presentation/middleware/auth.middleware.ts";
@@ -44,8 +49,30 @@ export const patientBookingDependencies = (() => {
     availability,
     wallet,
   );
-  const appointmentPayments = new PatientAppointmentPaymentsUseCase(
+  const appointmentPaymentSupport = new AppointmentPaymentSupportService(
     paymentGateway,
+  );
+  const createAppointmentPaymentOrder =
+    new CreateAppointmentPaymentOrderUseCase(
+      paymentGateway,
+      appointmentPaymentSupport,
+    );
+  const verifyAppointmentPayment = new VerifyAppointmentPaymentUseCase(
+    paymentGateway,
+    appointmentPaymentSupport,
+  );
+  const confirmTestAppointmentPayment =
+    new ConfirmTestAppointmentPaymentUseCase(
+      paymentGateway,
+      appointmentPaymentSupport,
+    );
+  const handleAppointmentPaymentWebhook =
+    new HandleAppointmentPaymentWebhookUseCase(
+      paymentGateway,
+      appointmentPaymentSupport,
+    );
+  const getAppointmentPaymentStatus = new GetAppointmentPaymentStatusUseCase(
+    appointmentPaymentSupport,
   );
   const patientAppointments = new PatientAppointmentsUseCase(
     appointments,
@@ -69,7 +96,11 @@ export const patientBookingDependencies = (() => {
     paymentGateway,
     availability,
     bookingCheckout,
-    appointmentPayments,
+    createAppointmentPaymentOrder,
+    verifyAppointmentPayment,
+    confirmTestAppointmentPayment,
+    handleAppointmentPaymentWebhook,
+    getAppointmentPaymentStatus,
     patientAppointments,
     middleware,
   };

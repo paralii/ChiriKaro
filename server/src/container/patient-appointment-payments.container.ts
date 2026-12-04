@@ -13,7 +13,11 @@ import { WalletTopupUseCase } from "@application/use-cases/wallet-topup/wallet-t
 export const patientAppointmentPaymentsRouter =
   PatientAppointmentPaymentsRouter(
     new PatientAppointmentPaymentsController(
-      dependencies.appointmentPayments,
+      dependencies.createAppointmentPaymentOrder,
+      dependencies.verifyAppointmentPayment,
+      dependencies.confirmTestAppointmentPayment,
+      dependencies.handleAppointmentPaymentWebhook,
+      dependencies.getAppointmentPaymentStatus,
       dependencies.bookingCheckout,
       new RefundUseCase(
         new RefundRepository(),

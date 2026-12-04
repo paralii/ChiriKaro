@@ -7,7 +7,13 @@ import { PublicListingIdService } from "@infrastructure/services/public-listing-
 import { RazorpayService } from "@infrastructure/services/razorpay.service.ts";
 import { TokenService } from "@infrastructure/services/jwt/jwt.token.service.ts";
 import { GetPublicListingAvailabilityUseCase } from "@application/use-cases/search/get-public-listing-availability.use-case.ts";
-import { PatientBookingCheckoutUseCase } from "@application/use-cases/patient/patient-booking-checkout.use-case.ts";
+import { CreatePatientBookingCheckoutUseCase } from "@application/use-cases/patient/create-patient-booking-checkout.use-case.ts";
+import { ProcessPatientBookingWalletPaymentUseCase } from "@application/use-cases/patient/process-patient-booking-wallet-payment.use-case.ts";
+import { CapturePatientBookingPaymentUseCase } from "@application/use-cases/patient/capture-patient-booking-payment.use-case.ts";
+import { VerifyPatientBookingPaymentUseCase } from "@application/use-cases/patient/verify-patient-booking-payment.use-case.ts";
+import { ConfirmTestPatientBookingPaymentUseCase } from "@application/use-cases/patient/confirm-test-patient-booking-payment.use-case.ts";
+import { GetPatientBookingPaymentStatusUseCase } from "@application/use-cases/patient/get-patient-booking-payment-status.use-case.ts";
+import { HandlePatientBookingPaymentWebhookUseCase } from "@application/use-cases/patient/handle-patient-booking-payment-webhook.use-case.ts";
 import { AppointmentPaymentSupportService } from "@application/services/appointment-payment-support.service.ts";
 import { CreateAppointmentPaymentOrderUseCase } from "@application/use-cases/patient/create-appointment-payment-order.use-case.ts";
 import { VerifyAppointmentPaymentUseCase } from "@application/use-cases/patient/verify-appointment-payment.use-case.ts";
@@ -44,15 +50,38 @@ export const patientBookingDependencies = (() => {
     userRepository: new MongoUserRepository(),
     clinicRepository: clinics,
   });
-  const bookingCheckout = new PatientBookingCheckoutUseCase(
+  const captureBookingPayment = new CapturePatientBookingPaymentUseCase(
+    appointments,
+    clinics,
+    doctors,
+    availability,
+  );
+  const processBookingWalletPayment =
+    new ProcessPatientBookingWalletPaymentUseCase(
+      wallet,
+      captureBookingPayment,
+    );
+  const createBookingCheckout = new CreatePatientBookingCheckoutUseCase(
     paymentGateway,
     appointments,
     clinics,
     doctors,
     listingIds,
     availability,
+    processBookingWalletPayment,
     wallet,
   );
+  const verifyBookingPayment = new VerifyPatientBookingPaymentUseCase(
+    paymentGateway,
+    captureBookingPayment,
+  );
+  const confirmTestBookingPayment = new ConfirmTestPatientBookingPaymentUseCase(
+    paymentGateway,
+    captureBookingPayment,
+  );
+  const getBookingPaymentStatus = new GetPatientBookingPaymentStatusUseCase();
+  const handleBookingPaymentWebhook =
+    new HandlePatientBookingPaymentWebhookUseCase(captureBookingPayment);
   const appointmentPaymentSupport = new AppointmentPaymentSupportService(
     paymentGateway,
   );
@@ -117,7 +146,11 @@ export const patientBookingDependencies = (() => {
     listingIds,
     paymentGateway,
     availability,
-    bookingCheckout,
+    createBookingCheckout,
+    verifyBookingPayment,
+    confirmTestBookingPayment,
+    getBookingPaymentStatus,
+    handleBookingPaymentWebhook,
     createAppointmentPaymentOrder,
     verifyAppointmentPayment,
     confirmTestAppointmentPayment,

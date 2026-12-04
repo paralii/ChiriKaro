@@ -18,7 +18,7 @@ export const patientAppointmentPaymentsRouter =
       dependencies.confirmTestAppointmentPayment,
       dependencies.handleAppointmentPaymentWebhook,
       dependencies.getAppointmentPaymentStatus,
-      dependencies.bookingCheckout,
+      dependencies.handleBookingPaymentWebhook,
       new RefundUseCase(
         new RefundRepository(),
         new RazorpayService(),

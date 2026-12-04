@@ -7,7 +7,7 @@ import type { IGetAppointmentPaymentStatusUseCase } from "@application/interface
 import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { ValidationError } from "@shared/errors/index.ts";
 import { MESSAGES } from "@shared/constants/messages.constants.ts";
-import type { PatientBookingCheckoutUseCase } from "@application/use-cases/patient/patient-booking-checkout.use-case.ts";
+import type { IHandlePatientBookingPaymentWebhookUseCase } from "@application/interfaces/use-cases/patient/IHandlePatientBookingPaymentWebhookUseCase.ts";
 import type { IRefundUseCase } from "@application/interfaces/use-cases/refund/IRefundUseCase.ts";
 import type { IWalletTopupUseCase } from "@application/interfaces/use-cases/wallet-topup/IWalletTopupUseCase.ts";
 
@@ -20,7 +20,7 @@ export class PatientAppointmentPaymentsController {
     private readonly confirmTestPaymentUseCase: IConfirmTestAppointmentPaymentUseCase,
     private readonly handlePaymentWebhook: IHandleAppointmentPaymentWebhookUseCase,
     private readonly getPaymentStatus: IGetAppointmentPaymentStatusUseCase,
-    private readonly bookingCheckout?: PatientBookingCheckoutUseCase,
+    private readonly bookingCheckoutWebhook?: IHandlePatientBookingPaymentWebhookUseCase,
     private readonly refunds?: IRefundUseCase,
     private readonly topups?: IWalletTopupUseCase,
   ) {}
@@ -132,7 +132,7 @@ export class PatientAppointmentPaymentsController {
       if (this.refunds)
         await this.refunds.handleWebhook(req.rawBody, signature);
       if (this.topups) await this.topups.handleWebhook(req.rawBody, signature);
-      if (this.bookingCheckout) {
+      if (this.bookingCheckoutWebhook) {
         const event = JSON.parse(req.rawBody.toString("utf8")) as {
           event?: string;
           payload?: {
@@ -155,14 +155,16 @@ export class PatientAppointmentPaymentsController {
           typeof entity.amount === "number" &&
           typeof entity.currency === "string"
         ) {
-          await this.bookingCheckout.handleWebhookOrder(
-            entity.order_id,
-            entity.id,
-            entity.amount,
-            entity.currency,
-            event.event,
-            req.get("x-razorpay-event-id") ?? undefined,
-          );
+          await this.bookingCheckoutWebhook.execute({
+            orderId: entity.order_id,
+            paymentId: entity.id,
+            amount: entity.amount,
+            currency: entity.currency,
+            event: event.event,
+            ...(req.get("x-razorpay-event-id")
+              ? { eventId: req.get("x-razorpay-event-id")! }
+              : {}),
+          });
         }
       }
       res.status(200).json({ received: true });

@@ -3,6 +3,11 @@ import { PatientBookingCheckoutRouter } from "@presentation/routes/patient-booki
 import { patientBookingDependencies as dependencies } from "@container/patient-booking.dependencies.ts";
 
 export const patientBookingCheckoutRouter = PatientBookingCheckoutRouter(
-  new PatientBookingCheckoutController(dependencies.bookingCheckout),
+  new PatientBookingCheckoutController(
+    dependencies.createBookingCheckout,
+    dependencies.verifyBookingPayment,
+    dependencies.confirmTestBookingPayment,
+    dependencies.getBookingPaymentStatus,
+  ),
   dependencies.middleware,
 );

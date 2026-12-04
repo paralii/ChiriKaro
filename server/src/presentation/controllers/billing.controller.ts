@@ -7,7 +7,12 @@ import type {
   BillingFilters,
   SettlementFilters,
 } from "@application/dto/billing/billing.dto.ts";
-import type { IBillingUseCase } from "@application/interfaces/use-cases/IBillingUseCase.ts";
+import type { IListBillingTransactionsUseCase } from "@application/interfaces/use-cases/billing/IListBillingTransactionsUseCase.ts";
+import type { IGetBillingSummaryUseCase } from "@application/interfaces/use-cases/billing/IGetBillingSummaryUseCase.ts";
+import type { ICreateSettlementUseCase } from "@application/interfaces/use-cases/billing/ICreateSettlementUseCase.ts";
+import type { IListSettlementsUseCase } from "@application/interfaces/use-cases/billing/IListSettlementsUseCase.ts";
+import type { IGetSettlementUseCase } from "@application/interfaces/use-cases/billing/IGetSettlementUseCase.ts";
+import type { ITransitionSettlementUseCase } from "@application/interfaces/use-cases/billing/ITransitionSettlementUseCase.ts";
 import type { IRefundUseCase } from "@application/interfaces/use-cases/IRefundUseCase.ts";
 import type { IWalletUseCase } from "@application/interfaces/use-cases/IWalletUseCase.ts";
 import { RefundStatus } from "@domain/enum/refund-status.enum.ts";
@@ -37,7 +42,7 @@ const pageQuery = (value: unknown, fallback: number): number => {
   return parsed;
 };
 export class BillingController {
-  constructor(private readonly useCase: IBillingUseCase, private readonly refundUseCase?: IRefundUseCase, private readonly walletUseCase?: IWalletUseCase, private readonly cancellationUseCase?: IClinicCancellationUseCase, private readonly topupUseCase?: IWalletTopupUseCase) {}
+  constructor(private readonly listBillingTransactions: IListBillingTransactionsUseCase, private readonly getBillingSummary: IGetBillingSummaryUseCase, private readonly createSettlementUseCase: ICreateSettlementUseCase, private readonly listSettlementsUseCase: IListSettlementsUseCase, private readonly getSettlementUseCase: IGetSettlementUseCase, private readonly transitionSettlementUseCase: ITransitionSettlementUseCase, private readonly refundUseCase?: IRefundUseCase, private readonly walletUseCase?: IWalletUseCase, private readonly cancellationUseCase?: IClinicCancellationUseCase, private readonly topupUseCase?: IWalletTopupUseCase) {}
 
   createWalletTopup = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
@@ -185,7 +190,7 @@ export class BillingController {
         status,
         appointmentId: stringQuery(req.query.appointmentId),
       };
-      const result = await this.useCase.listTransactions(scope, filters);
+      const result = await this.listBillingTransactions.execute(scope, filters);
       ApiResponse.paginated(res, MESSAGES.response.transactionsRetrieved, result.items, {
         page: result.page,
         limit: result.limit,
@@ -214,7 +219,7 @@ export class BillingController {
       ApiResponse.success(
         res,
         MESSAGES.response.billingSummaryRetrieved,
-        await this.useCase.getSummary(
+        await this.getBillingSummary.execute(
           scope,
           dateQuery(req.query.from),
           dateQuery(req.query.to, true),
@@ -247,7 +252,7 @@ export class BillingController {
           ? (req.user!.clinicId ?? null)
           : stringQuery(req.query.clinicId),
       };
-      const result = await this.useCase.listSettlements(filters);
+      const result = await this.listSettlementsUseCase.execute(filters);
       ApiResponse.paginated(res, MESSAGES.response.settlementsRetrieved, result.items, {
         page: result.page,
         limit: result.limit,
@@ -272,7 +277,7 @@ export class BillingController {
       ApiResponse.success(
         res,
         MESSAGES.response.settlementRetrieved,
-        await this.useCase.getSettlement(id, clinicId ?? undefined),
+        await this.getSettlementUseCase.execute(id, clinicId ?? undefined),
       );
     } catch (error) {
       next(error);
@@ -306,7 +311,7 @@ export class BillingController {
       ApiResponse.created(
         res,
         MESSAGES.response.settlementCreated,
-        await this.useCase.createSettlement({
+        await this.createSettlementUseCase.execute({
           clinicId: body.clinicId,
           paymentIds: body.paymentIds as string[],
           createdBy: req.user!.sub,
@@ -363,7 +368,7 @@ export class BillingController {
       ApiResponse.success(
         res,
         MESSAGES.response.settlementUpdated,
-        await this.useCase.transitionSettlement({
+        await this.transitionSettlementUseCase.execute({
           id,
           actorId: req.user!.sub,
           status: body.status,

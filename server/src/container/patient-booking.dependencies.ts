@@ -15,7 +15,11 @@ import { ConfirmTestAppointmentPaymentUseCase } from "@application/use-cases/pat
 import { HandleAppointmentPaymentWebhookUseCase } from "@application/use-cases/patient/handle-appointment-payment-webhook.use-case.ts";
 import { GetAppointmentPaymentStatusUseCase } from "@application/use-cases/patient/get-appointment-payment-status.use-case.ts";
 import { AppointmentPaymentRepository } from "@infrastructure/repositories/appointment-payment.repository.ts";
-import { PatientAppointmentsUseCase } from "@application/use-cases/patient/patient-appointments.use-case.ts";
+import { CreatePatientAppointmentUseCase } from "@application/use-cases/patient/create-patient-appointment.use-case.ts";
+import { ListPatientAppointmentsUseCase } from "@application/use-cases/patient/list-patient-appointments.use-case.ts";
+import { GetPatientAppointmentUseCase } from "@application/use-cases/patient/get-patient-appointment.use-case.ts";
+import { CancelPatientAppointmentUseCase } from "@application/use-cases/patient/cancel-patient-appointment.use-case.ts";
+import { ReschedulePatientAppointmentUseCase } from "@application/use-cases/patient/reschedule-patient-appointment.use-case.ts";
 import { AuthMiddleware } from "@presentation/middleware/auth.middleware.ts";
 import { WalletRepository } from "@infrastructure/repositories/wallet.repository.ts";
 import { WalletUseCase } from "@application/use-cases/wallet/wallet.use-case.ts";
@@ -74,15 +78,33 @@ export const patientBookingDependencies = (() => {
   const getAppointmentPaymentStatus = new GetAppointmentPaymentStatusUseCase(
     appointmentPaymentSupport,
   );
-  const patientAppointments = new PatientAppointmentsUseCase(
+  const createPatientAppointment = new CreatePatientAppointmentUseCase(
     appointments,
     clinics,
     doctors,
     listingIds,
     availability,
+  );
+  const listPatientAppointments = new ListPatientAppointmentsUseCase(
+    appointments,
+    listingIds,
+  );
+  const getPatientAppointment = new GetPatientAppointmentUseCase(
+    appointments,
+    listingIds,
+  );
+  const cancelPatientAppointment = new CancelPatientAppointmentUseCase(
+    appointments,
+    listingIds,
     new AppointmentPaymentRepository(),
     wallet,
     new CreateNotificationUseCase(new NotificationRepository()),
+  );
+  const reschedulePatientAppointment = new ReschedulePatientAppointmentUseCase(
+    appointments,
+    listingIds,
+    availability,
+    new AppointmentPaymentRepository(),
   );
   const middleware = {
     authenticate: auth.authenticate,
@@ -101,7 +123,11 @@ export const patientBookingDependencies = (() => {
     confirmTestAppointmentPayment,
     handleAppointmentPaymentWebhook,
     getAppointmentPaymentStatus,
-    patientAppointments,
+    createPatientAppointment,
+    listPatientAppointments,
+    getPatientAppointment,
+    cancelPatientAppointment,
+    reschedulePatientAppointment,
     middleware,
   };
 })();

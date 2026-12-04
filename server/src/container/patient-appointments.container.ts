@@ -3,6 +3,12 @@ import { PatientAppointmentsRouter } from "@presentation/routes/patient-appointm
 import { patientBookingDependencies as dependencies } from "@container/patient-booking.dependencies.ts";
 
 export const patientAppointmentsRouter = PatientAppointmentsRouter(
-  new PatientAppointmentsController(dependencies.patientAppointments),
+  new PatientAppointmentsController(
+    dependencies.createPatientAppointment,
+    dependencies.listPatientAppointments,
+    dependencies.getPatientAppointment,
+    dependencies.cancelPatientAppointment,
+    dependencies.reschedulePatientAppointment,
+  ),
   dependencies.middleware,
 );

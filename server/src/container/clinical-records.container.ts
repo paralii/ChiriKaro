@@ -8,7 +8,8 @@ import { PatientHealthRecordUseCase } from "@application/use-cases/patient/patie
 import { CloudinaryDocumentStorage } from "@infrastructure/services/storage/cloudinary-document.storage.ts";
 import { PatientHealthRecordRepository } from "@infrastructure/repositories/patient-health-record.repository.ts";
 import { ClinicalRecordsRepository } from "@infrastructure/repositories/clinical-records.repository.ts";
-import { ClinicalRecordsUseCase } from "@application/use-cases/clinical-records/clinical-records.use-case.ts";
+import { ClinicalFollowUpsService, createClinicalFollowUpUseCases } from "@application/use-cases/clinical-records/clinical-follow-ups.use-case.ts";
+import { TreatmentPlansService, createTreatmentPlanUseCases } from "@application/use-cases/clinical-records/treatment-plans.use-case.ts";
 import {
   ClinicClinicalRecordsRouter,
   DoctorClinicalRecordsRouter,
@@ -25,7 +26,8 @@ const controller = new ClinicalRecordsController(
     new PatientHealthRecordRepository(),
     new CloudinaryDocumentStorage("patient-health-records"),
   ),
-  new ClinicalRecordsUseCase(new ClinicalRecordsRepository(), clinics),
+  createClinicalFollowUpUseCases(new ClinicalFollowUpsService(new ClinicalRecordsRepository(), clinics)),
+  createTreatmentPlanUseCases(new TreatmentPlansService(new ClinicalRecordsRepository())),
 );
 export const doctorClinicalRecordsRouter = DoctorClinicalRecordsRouter(
   controller,

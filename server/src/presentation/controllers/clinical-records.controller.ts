@@ -3,12 +3,14 @@ import type { NextFunction, Request, Response } from "express";
 import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { BadRequestError } from "@shared/errors/index.ts";
 import type { PatientHealthRecordUseCase } from "@application/use-cases/patient/patient-health-record.use-case.ts";
-import type { ClinicalRecordsUseCase } from "@application/use-cases/clinical-records/clinical-records.use-case.ts";
+import type { createClinicalFollowUpUseCases } from "@application/use-cases/clinical-records/clinical-follow-ups.use-case.ts";
+import type { createTreatmentPlanUseCases } from "@application/use-cases/clinical-records/treatment-plans.use-case.ts";
 
 export class ClinicalRecordsController {
   constructor(
     private readonly healthRecords: PatientHealthRecordUseCase,
-    private readonly records: ClinicalRecordsUseCase,
+    private readonly followUps: ReturnType<typeof createClinicalFollowUpUseCases>,
+    private readonly plans: ReturnType<typeof createTreatmentPlanUseCases>,
   ) {}
   listHealthRecords = async (
     req: Request,
@@ -33,7 +35,7 @@ export class ClinicalRecordsController {
     next: NextFunction,
   ) => {
     try {
-      const patientUserId = await this.records.patientForDoctorConsultation(
+      const patientUserId = await this.followUps.patientForDoctorConsultation.execute(
         String(req.params.consultationId ?? ""),
         String(req.user!.clinicId ?? ""),
         req.user!.sub,
@@ -53,7 +55,7 @@ export class ClinicalRecordsController {
     next: NextFunction,
   ) => {
     try {
-      const patientUserId = await this.records.patientForDoctorConsultation(
+      const patientUserId = await this.followUps.patientForDoctorConsultation.execute(
         String(req.params.consultationId ?? ""),
         String(req.user!.clinicId ?? ""),
         req.user!.sub,
@@ -139,7 +141,7 @@ export class ClinicalRecordsController {
       ApiResponse.success(
         res,
         MESSAGES.response.followUpsRetrieved,
-        await this.records.listFollowUps(req.user!.sub),
+        await this.followUps.listFollowUps.execute(req.user!.sub),
       );
     } catch (e) {
       next(e);
@@ -150,7 +152,7 @@ export class ClinicalRecordsController {
       ApiResponse.success(
         res,
         MESSAGES.response.followUpRetrieved,
-        await this.records.getFollowUp(
+        await this.followUps.getFollowUp.execute(
           String(req.params.followUpId ?? ""),
           req.user!.sub,
         ),
@@ -164,7 +166,7 @@ export class ClinicalRecordsController {
       ApiResponse.success(
         res,
         MESSAGES.response.treatmentPlansRetrieved,
-        await this.records.listPlans({ patientUserId: req.user!.sub }),
+        await this.plans.listPlans.execute({ patientUserId: req.user!.sub }),
       );
     } catch (e) {
       next(e);
@@ -175,7 +177,7 @@ export class ClinicalRecordsController {
       ApiResponse.success(
         res,
         MESSAGES.response.treatmentPlanRetrieved,
-        await this.records.getPatientPlan(
+        await this.plans.getPatientPlan.execute(
           String(req.params.planId ?? ""),
           req.user!.sub,
         ),
@@ -193,7 +195,7 @@ export class ClinicalRecordsController {
       ApiResponse.success(
         res,
         MESSAGES.response.treatmentPlanDecisionRecorded,
-        await this.records.patientPlanDecision(
+        await this.plans.patientPlanDecision.execute(
           String(req.params.planId ?? ""),
           req.user!.sub,
           req.body ?? {},
@@ -208,7 +210,7 @@ export class ClinicalRecordsController {
       ApiResponse.created(
         res,
         MESSAGES.response.followUpCreated,
-        await this.records.createFollowUp({
+        await this.followUps.createFollowUp.execute({
           consultationId: String(req.params.consultationId ?? ""),
           clinicId: String(req.user!.clinicId ?? ""),
           doctorUserId: req.user!.sub,
@@ -224,7 +226,7 @@ export class ClinicalRecordsController {
       ApiResponse.success(
         res,
         MESSAGES.response.followUpUpdated,
-        await this.records.updateFollowUp(
+        await this.followUps.updateFollowUp.execute(
           String(req.params.followUpId ?? ""),
           String(req.user!.clinicId ?? ""),
           req.user!.sub,
@@ -244,7 +246,7 @@ export class ClinicalRecordsController {
       ApiResponse.success(
         res,
         MESSAGES.response.followUpsRetrieved,
-        await this.records.listDoctorFollowUps(
+        await this.followUps.listDoctorFollowUps.execute(
           String(req.user!.clinicId ?? ""),
           req.user!.sub,
         ),
@@ -262,7 +264,7 @@ export class ClinicalRecordsController {
       ApiResponse.success(
         res,
         MESSAGES.response.clinicFollowUpsRetrieved,
-        await this.records.listClinicFollowUps(
+        await this.followUps.listClinicFollowUps.execute(
           String(req.user!.clinicId ?? ""),
         ),
       );
@@ -275,7 +277,7 @@ export class ClinicalRecordsController {
       ApiResponse.created(
         res,
         MESSAGES.response.treatmentPlanCreated,
-        await this.records.createPlan(
+        await this.plans.createPlan.execute(
           String(req.params.consultationId ?? ""),
           String(req.user!.clinicId ?? ""),
           req.user!.sub,
@@ -291,7 +293,7 @@ export class ClinicalRecordsController {
       ApiResponse.success(
         res,
         MESSAGES.response.treatmentPlansRetrieved,
-        await this.records.listDoctorPlans(
+        await this.plans.listDoctorPlans.execute(
           String(req.user!.clinicId ?? ""),
           req.user!.sub,
         ),
@@ -305,7 +307,7 @@ export class ClinicalRecordsController {
       ApiResponse.success(
         res,
         MESSAGES.response.clinicTreatmentPlansRetrieved,
-        await this.records.listClinicPlans(String(req.user!.clinicId ?? "")),
+        await this.plans.listClinicPlans.execute(String(req.user!.clinicId ?? "")),
       );
     } catch (e) {
       next(e);
@@ -316,7 +318,7 @@ export class ClinicalRecordsController {
       ApiResponse.success(
         res,
         MESSAGES.response.treatmentPlanUpdated,
-        await this.records.updatePlan(
+        await this.plans.updatePlan.execute(
           String(req.params.planId ?? ""),
           String(req.user!.clinicId ?? ""),
           req.user!.sub,
@@ -329,7 +331,7 @@ export class ClinicalRecordsController {
   };
   deletePlan = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      await this.records.deletePlan(
+      await this.plans.deletePlan.execute(
         String(req.params.planId ?? ""),
         String(req.user!.clinicId ?? ""),
         req.user!.sub,
@@ -344,7 +346,7 @@ export class ClinicalRecordsController {
       ApiResponse.success(
         res,
         MESSAGES.response.treatmentPlanSubmitted,
-        await this.records.submitPlan(
+        await this.plans.submitPlan.execute(
           String(req.params.planId ?? ""),
           String(req.user!.clinicId ?? ""),
           req.user!.sub,
@@ -359,7 +361,7 @@ export class ClinicalRecordsController {
       ApiResponse.created(
         res,
         MESSAGES.response.revisedTreatmentPlanCreated,
-        await this.records.revisePlan(
+        await this.plans.revisePlan.execute(
           String(req.params.planId ?? ""),
           String(req.user!.clinicId ?? ""),
           req.user!.sub,
@@ -375,7 +377,7 @@ export class ClinicalRecordsController {
       ApiResponse.success(
         res,
         MESSAGES.response.treatmentPlanStatusUpdated,
-        await this.records.transitionPlan(
+        await this.plans.transitionPlan.execute(
           String(req.params.planId ?? ""),
           String(req.user!.clinicId ?? ""),
           req.user!.sub,

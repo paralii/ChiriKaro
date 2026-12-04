@@ -12,6 +12,10 @@ import { GetDoctorOnboardingUseCase } from "@application/use-cases/doctor/get-do
 import type { IGetDoctorOnboardingUseCase } from "@application/interfaces/use-cases/doctor/IGetDoctorOnboardingUseCase.ts";
 import { UpdateDoctorOnboardingUseCase } from "@application/use-cases/doctor/update-doctor-onboarding.use-case.ts";
 import type { IUpdateDoctorOnboardingUseCase } from "@application/interfaces/use-cases/doctor/IUpdateDoctorOnboardingUseCase.ts";
+import { ValidateDoctorOnboardingUpdatesUseCase } from "@application/use-cases/doctor/validate-doctor-onboarding-updates.use-case.ts";
+import type { IValidateDoctorOnboardingUpdatesUseCase } from "@application/interfaces/use-cases/doctor/IValidateDoctorOnboardingUpdatesUseCase.ts";
+import { ApplyDoctorOnboardingUpdatesUseCase } from "@application/use-cases/doctor/apply-doctor-onboarding-updates.use-case.ts";
+import type { IApplyDoctorOnboardingUpdatesUseCase } from "@application/interfaces/use-cases/doctor/IApplyDoctorOnboardingUpdatesUseCase.ts";
 import { UploadDoctorDocumentUseCase } from "@application/use-cases/doctor/upload-doctor-document.use-case.ts";
 import type { IUploadDoctorDocumentUseCase } from "@application/interfaces/use-cases/doctor/IUploadDoctorDocumentUseCase.ts";
 import { GetDoctorDocumentUseCase } from "@application/use-cases/doctor/get-doctor-document.use-case.ts";
@@ -44,8 +48,17 @@ const documentStorage: IDoctorDocumentStorage =
 
 const getDoctorOnboardingUseCase: IGetDoctorOnboardingUseCase =
   new GetDoctorOnboardingUseCase(doctorRepository, clinicRepository);
+const validateDoctorOnboardingUpdatesUseCase: IValidateDoctorOnboardingUpdatesUseCase =
+  new ValidateDoctorOnboardingUpdatesUseCase();
+const applyDoctorOnboardingUpdatesUseCase: IApplyDoctorOnboardingUpdatesUseCase =
+  new ApplyDoctorOnboardingUpdatesUseCase();
 const updateDoctorOnboardingUseCase: IUpdateDoctorOnboardingUseCase =
-  new UpdateDoctorOnboardingUseCase(doctorRepository, clinicRepository);
+  new UpdateDoctorOnboardingUseCase(
+    doctorRepository,
+    clinicRepository,
+    validateDoctorOnboardingUpdatesUseCase,
+    applyDoctorOnboardingUpdatesUseCase,
+  );
 const uploadDoctorDocumentUseCase: IUploadDoctorDocumentUseCase =
   new UploadDoctorDocumentUseCase(doctorRepository, documentStorage);
 const getDoctorDocumentUseCase: IGetDoctorDocumentUseCase =

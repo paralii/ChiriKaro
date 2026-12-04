@@ -18,7 +18,6 @@ export function NotificationPanel() {
     } catch { setError('Notifications could not be loaded.'); }
     finally { setLoading(false); }
   }, []);
-  useEffect(() => { void load(); }, [load]);
   useEffect(() => {
     let stopped = false;
     let socket: WebSocket | null = null;

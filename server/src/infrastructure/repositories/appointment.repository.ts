@@ -4,8 +4,14 @@ import type { AppointmentRecord } from "@domain/entities/booking-workflow.entity
 import type { IAppointmentRepository, AppointmentSlotReservation } from "@application/interfaces/repositories/IAppointmentRepository.ts";
 import { AppointmentModel, type IAppointmentDocument } from "@infrastructure/database/mongodb/models/AppointmentModel.ts";
 import { AppointmentDayAllocationModel } from "@infrastructure/database/mongodb/models/AppointmentDayAllocationModel.ts";
+import { AppointmentPaymentModel } from "@infrastructure/database/mongodb/models/AppointmentPaymentModel.ts";
+import { PaymentStatus } from "@domain/enum/payment-status.enum.ts";
 
 export class AppointmentRepository implements IAppointmentRepository {
+  async hasSuccessfulPayment(appointmentId: string, patientUserId: string): Promise<boolean> {
+    const payment = await AppointmentPaymentModel.exists({ appointmentId: new Types.ObjectId(appointmentId), patientUserId: new Types.ObjectId(patientUserId), status: PaymentStatus.SUCCEEDED }).exec();
+    return Boolean(payment);
+  }
   async findByIdempotencyKey(patientUserId: string, idempotencyKey: string): Promise<AppointmentRecord | null> {
     const doc = await AppointmentModel.findOne({ patientUserId: new Types.ObjectId(patientUserId), idempotencyKey }).exec();
     return doc ? this.toDomain(doc) : null;
@@ -82,22 +88,46 @@ export class AppointmentRepository implements IAppointmentRepository {
     ).exec();
   }
 
-  async cancelOwned(appointmentId: string, patientUserId: string, now: Date, cutoff: Date): Promise<AppointmentRecord | null> {
+  async cancelOwned(appointmentId: string, patientUserId: string, now: Date, cutoff: Date, reason: string, outcome: "AUTO_APPROVED" | "PENDING_REVIEW", refundAmountMinor: number): Promise<AppointmentRecord | null> {
     const ids = { _id: new Types.ObjectId(appointmentId), patientUserId: new Types.ObjectId(patientUserId) };
     const current = await AppointmentModel.findOne(ids).exec();
     if (!current) return null;
     const doc = await AppointmentModel.findOneAndUpdate({
       ...ids,
-      startsAt: { $eq: current.startsAt, $gt: cutoff },
-      $or: [
-        { status: AppointmentStatus.CONFIRMED },
-        { status: AppointmentStatus.PENDING_PAYMENT, holdExpiresAt: { $gt: now } },
-      ],
+      startsAt: { $eq: current.startsAt, $gt: now },
+      status: current.status,
+      ...(current.status === AppointmentStatus.PENDING_PAYMENT ? { holdExpiresAt: { $gt: now } } : {}),
+      "cancellationRequest.status": { $in: [null, "REJECTED"] },
     }, {
-      $set: { status: AppointmentStatus.CANCELLED },
-      $push: { changeHistory: { type: "CANCELLED", previousLocalDate: current.localDate, previousStartsAt: current.startsAt, previousEndsAt: current.endsAt, previousLocalStartTime: current.localStartTime, previousLocalEndTime: current.localEndTime, changedAt: now } },
+      $set: {
+        ...(outcome === "AUTO_APPROVED" ? { status: AppointmentStatus.CANCELLED } : {}),
+        cancellationRequest: { status: outcome, reason, requestedAt: now, reviewedBy: null, reviewedAt: outcome === "AUTO_APPROVED" ? now : null, reviewReason: null, refundAmountMinor },
+      },
+      ...(outcome === "AUTO_APPROVED" ? { $push: { changeHistory: { type: "CANCELLED", previousLocalDate: current.localDate, previousStartsAt: current.startsAt, previousEndsAt: current.endsAt, previousLocalStartTime: current.localStartTime, previousLocalEndTime: current.localEndTime, changedAt: now } } } : {}),
     }, { returnDocument: "after" }).exec();
     return doc ? this.toDomain(doc) : null;
+  }
+
+  async listPendingCancellations(clinicId: string) {
+    const docs = await AppointmentModel.find({ clinicId: new Types.ObjectId(clinicId), "cancellationRequest.status": "PENDING_REVIEW" }).sort({ "cancellationRequest.requestedAt": 1, _id: 1 }).limit(100).exec();
+    return docs.map((doc) => ({ appointmentId: doc._id.toString(), patientId: doc.patientUserId.toString(), clinicId: doc.clinicId.toString(), clinicName: doc.clinicNameSnapshot, doctorName: doc.doctorNameSnapshot, startsAt: doc.startsAt, localDate: doc.localDate, localStartTime: doc.localStartTime, amountMinor: doc.cancellationRequest?.refundAmountMinor ?? 0, currency: doc.feeCurrency, reason: doc.cancellationRequest?.reason ?? "", requestedAt: doc.cancellationRequest?.requestedAt ?? doc.createdAt, status: doc.cancellationRequest?.status ?? "PENDING_REVIEW" }));
+  }
+
+  async reviewCancellation(input: { appointmentId: string; clinicId: string; actorId: string; status: "APPROVED" | "REJECTED"; reason?: string }) {
+    const ids = { _id: new Types.ObjectId(input.appointmentId), clinicId: new Types.ObjectId(input.clinicId) };
+    const current = await AppointmentModel.findOne({ ...ids, status: AppointmentStatus.CONFIRMED, "cancellationRequest.status": "PENDING_REVIEW" }).exec();
+    if (!current) {
+      const previous = await AppointmentModel.findOne({ ...ids, "cancellationRequest.status": input.status }).exec();
+      return previous ? this.toDomain(previous) : null;
+    }
+    const doc = await AppointmentModel.findOneAndUpdate(
+      { ...ids, status: AppointmentStatus.CONFIRMED, "cancellationRequest.status": "PENDING_REVIEW" },
+      { $set: { ...(input.status === "APPROVED" ? { status: AppointmentStatus.CANCELLED } : {}), "cancellationRequest.status": input.status, "cancellationRequest.reviewedBy": new Types.ObjectId(input.actorId), "cancellationRequest.reviewedAt": new Date(), "cancellationRequest.reviewReason": input.reason ?? null }, ...(input.status === "APPROVED" ? { $push: { changeHistory: { type: "CANCELLED", previousLocalDate: current.localDate, previousStartsAt: current.startsAt, previousEndsAt: current.endsAt, previousLocalStartTime: current.localStartTime, previousLocalEndTime: current.localEndTime, changedAt: new Date() } } } : {}) },
+      { returnDocument: "after" },
+    ).exec();
+    if (doc) return this.toDomain(doc);
+    const previous = await AppointmentModel.findOne({ ...ids, "cancellationRequest.status": input.status }).exec();
+    return previous ? this.toDomain(previous) : null;
   }
 
   async rescheduleOwned(appointmentId: string, patientUserId: string, now: Date, cutoff: Date, slot: AppointmentRecord["slot"]): Promise<AppointmentRecord | null> {
@@ -260,6 +290,7 @@ export class AppointmentRepository implements IAppointmentRepository {
       holdExpiresAt: doc.holdExpiresAt,
       rescheduleCount: doc.rescheduleCount ?? 0,
       changeHistory: doc.changeHistory ?? [],
+      cancellationRequest: doc.cancellationRequest ? { ...doc.cancellationRequest, reviewedBy: doc.cancellationRequest.reviewedBy?.toString() ?? null } : null,
       createdAt: doc.createdAt,
       updatedAt: doc.updatedAt,
     };

@@ -10,8 +10,11 @@ import type { IGetClinicDetailsUseCase } from "@application/interfaces/use-cases
 import type { IUpdateClinicStatusUseCase } from "@application/interfaces/use-cases/super-admin/IUpdateClinicStatusUseCase.ts";
 import type { IGetSuperAdminStatisticsUseCase } from "@application/interfaces/use-cases/super-admin/IGetSuperAdminStatisticsUseCase.ts";
 import type { IGetClinicDocumentUseCase } from "@application/interfaces/use-cases/clinic/IGetClinicDocumentUseCase.ts";
-import type { IManagePatientsUseCase } from "@application/interfaces/use-cases/super-admin/IManagePatientsUseCase.ts";
-import type { IManageDoctorsUseCase } from "@application/interfaces/use-cases/super-admin/IManageDoctorsUseCase.ts";
+import type { IListPatientsUseCase } from "@application/interfaces/use-cases/super-admin/IListPatientsUseCase.ts";
+import type { IUpdatePatientStatusUseCase } from "@application/interfaces/use-cases/super-admin/IUpdatePatientStatusUseCase.ts";
+import type { IGetPatientDetailsUseCase } from "@application/interfaces/use-cases/super-admin/IGetPatientDetailsUseCase.ts";
+import type { IListDoctorsUseCase } from "@application/interfaces/use-cases/super-admin/IListDoctorsUseCase.ts";
+import type { IGetDoctorDetailsUseCase } from "@application/interfaces/use-cases/super-admin/IGetDoctorDetailsUseCase.ts";
 import type { DoctorListQueryDTO } from "@application/dto/super-admin/clinic-management.dto.ts";
 
 export class SuperAdminController {
@@ -21,8 +24,11 @@ export class SuperAdminController {
     private readonly _updateClinicStatusUseCase: IUpdateClinicStatusUseCase,
     private readonly _getStatisticsUseCase: IGetSuperAdminStatisticsUseCase,
     private readonly _getClinicDocumentUseCase: IGetClinicDocumentUseCase,
-    private readonly _managePatientsUseCase: IManagePatientsUseCase,
-    private readonly _manageDoctorsUseCase: IManageDoctorsUseCase,
+    private readonly _listPatientsUseCase: IListPatientsUseCase,
+    private readonly _updatePatientStatusUseCase: IUpdatePatientStatusUseCase,
+    private readonly _getPatientDetailsUseCase: IGetPatientDetailsUseCase,
+    private readonly _listDoctorsUseCase: IListDoctorsUseCase,
+    private readonly _getDoctorDetailsUseCase: IGetDoctorDetailsUseCase,
   ) {}
 
   listClinics = async (
@@ -106,7 +112,7 @@ export class SuperAdminController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      const result = await this._managePatientsUseCase.list(req.query);
+      const result = await this._listPatientsUseCase.execute(req.query);
       ApiResponse.paginated(
         res,
         MESSAGES.response.patientsRetrieved,
@@ -129,7 +135,7 @@ export class SuperAdminController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      const patient = await this._managePatientsUseCase.setStatus(
+      const patient = await this._updatePatientStatusUseCase.execute(
         req.params.id as string,
         req.body?.status,
       );
@@ -145,7 +151,7 @@ export class SuperAdminController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      const patient = await this._managePatientsUseCase.getDetails(
+      const patient = await this._getPatientDetailsUseCase.execute(
         req.params.id as string,
       );
       ApiResponse.success(res, MESSAGES.response.patientRetrieved, patient);
@@ -160,7 +166,7 @@ export class SuperAdminController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      const result = await this._manageDoctorsUseCase.list(
+      const result = await this._listDoctorsUseCase.execute(
         req.query as unknown as DoctorListQueryDTO,
       );
       ApiResponse.paginated(
@@ -185,7 +191,7 @@ export class SuperAdminController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      const doctor = await this._manageDoctorsUseCase.getDetails(
+      const doctor = await this._getDoctorDetailsUseCase.execute(
         req.params.id as string,
       );
       ApiResponse.success(res, MESSAGES.response.doctorRetrieved, doctor);
@@ -202,7 +208,9 @@ export class SuperAdminController {
     try {
       const { id, documentType } = req.params;
       if (typeof id !== "string" || typeof documentType !== "string")
-        throw new ValidationError(MESSAGES.request.clinicAndDocumentAreRequired);
+        throw new ValidationError(
+          MESSAGES.request.clinicAndDocumentAreRequired,
+        );
       const result = await this._getClinicDocumentUseCase.execute(
         id,
         documentType,

@@ -20,6 +20,9 @@ const items = [
   { path: '/clinic/queue', label: 'Today’s queue' },
   { path: '/clinic/treatment-plans', label: 'Guest treatment plans' },
   { path: '/clinic/billing', label: 'Billing' },
+  { path: '/clinic/refunds', label: 'Refunds' },
+  { path: '/clinic/cancellations', label: 'Cancellations' },
+  { path: '/clinic/settings', label: 'Settings' },
 ];
 
 export default function ClinicPortalLayout() {
@@ -28,14 +31,14 @@ export default function ClinicPortalLayout() {
   const clinic = useAppSelector((state) => state.clinic.current);
   const { pathname } = useLocation();
   const section = pathname.split('/')[2] ?? 'dashboard';
-  const title = section === 'profile' ? 'Clinic profile' : section === 'setup' ? 'Clinic setup' : section === 'doctors' ? 'Doctor invitations' : section === 'review-doctors' ? 'Doctor verification' : section === 'staff' ? 'Staff invitations' : section === 'queue' ? 'Today’s queue' : section === 'treatment-plans' ? 'Guest treatment plans' : section === 'billing' ? 'Billing' : 'Overview';
+  const title = section === 'profile' ? 'Clinic profile' : section === 'settings' ? 'Settings' : section === 'setup' ? 'Clinic setup' : section === 'doctors' ? 'Doctor invitations' : section === 'review-doctors' ? 'Doctor verification' : section === 'staff' ? 'Staff invitations' : section === 'queue' ? 'Today’s queue' : section === 'treatment-plans' ? 'Guest treatment plans' : section === 'billing' ? 'Billing' : section === 'refunds' ? 'Refunds' : section === 'cancellations' ? 'Cancellations' : 'Overview';
   const logout = useLogout();
 
   useEffect(() => { void dispatch(loadClinic()); }, [dispatch]);
 
   const approved = clinic?.status === 'APPROVED';
   const visibleItems = approved ? items : items.filter((item) => item.path === '/clinic/dashboard' || item.path === '/clinic/setup');
-  if (!approved && clinic && !['/clinic/dashboard', '/clinic/setup', '/clinic/profile'].includes(pathname)) return <Navigate to="/clinic/dashboard" replace />;
+  if (!approved && clinic && !['/clinic/dashboard', '/clinic/setup', '/clinic/profile', '/clinic/settings'].includes(pathname)) return <Navigate to="/clinic/dashboard" replace />;
 
   return (
     <PortalTemplate

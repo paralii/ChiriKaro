@@ -33,3 +33,5 @@ server/dist/
 
 #Lint & Prettier
 eslint.config.mts
+
+server/test/

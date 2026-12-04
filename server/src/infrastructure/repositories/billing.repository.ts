@@ -12,7 +12,7 @@ import { ClinicModel } from "@infrastructure/database/mongodb/models/ClinicModel
 import { SettlementModel } from "@infrastructure/database/mongodb/models/SettlementModel.ts";
 import { BadRequestError, ConflictError, NotFoundError } from "@shared/errors/index.ts";
 
-type PaymentJoin = { _id: Types.ObjectId; appointmentId: Types.ObjectId; amountMinor: number; currency: string; status: string; refundReviewStatus: string; providerPaymentId: string | null; activeSettlementId: Types.ObjectId | null; completedSettlementId: Types.ObjectId | null; createdAt: Date; updatedAt: Date; appointment: { _id: Types.ObjectId; clinicId: Types.ObjectId; doctorUserId: Types.ObjectId; patientUserId: Types.ObjectId; clinicNameSnapshot: string; doctorNameSnapshot: string; startsAt: Date; status: string } };
+type PaymentJoin = { _id: Types.ObjectId; appointmentId: Types.ObjectId; amountMinor: number; currency: string; status: string; refundReviewStatus: string; refundReservedAmountMinor: number; providerPaymentId: string | null; activeSettlementId: Types.ObjectId | null; completedSettlementId: Types.ObjectId | null; createdAt: Date; updatedAt: Date; appointment: { _id: Types.ObjectId; clinicId: Types.ObjectId; doctorUserId: Types.ObjectId; patientUserId: Types.ObjectId; clinicNameSnapshot: string; doctorNameSnapshot: string; startsAt: Date; status: string } };
 const pageOf = <T>(items: T[], page: number, limit: number, totalItems: number): PageDTO<T> => ({ items, page, limit, totalItems, totalPages: Math.ceil(totalItems / limit) });
 const pipelineStages = (stages: Record<string, unknown>[]): PipelineStage[] => stages as unknown as PipelineStage[];
 const toSettlement = (doc: InstanceType<typeof SettlementModel>, clinicName: string): SettlementDTO => ({
@@ -33,7 +33,7 @@ export class BillingRepository implements IBillingRepository {
       { $sort: { createdAt: -1, _id: -1 } },
     ];
     const countRows = await AppointmentPaymentModel.aggregate<{ total: number }>(pipelineStages([...pipeline, { $count: "total" }])).exec();
-    const rows = await AppointmentPaymentModel.aggregate<PaymentJoin>(pipelineStages([...pipeline, { $skip: (filters.page - 1) * filters.limit }, { $limit: filters.limit }, { $project: { _id: 1, appointmentId: 1, amountMinor: 1, currency: 1, status: 1, refundReviewStatus: 1, providerPaymentId: 1, activeSettlementId: 1, completedSettlementId: 1, createdAt: 1, updatedAt: 1, "appointment._id": 1, "appointment.clinicId": 1, "appointment.doctorUserId": 1, "appointment.patientUserId": 1, "appointment.clinicNameSnapshot": 1, "appointment.doctorNameSnapshot": 1, "appointment.startsAt": 1, "appointment.status": 1 } }])).exec();
+    const rows = await AppointmentPaymentModel.aggregate<PaymentJoin>(pipelineStages([...pipeline, { $skip: (filters.page - 1) * filters.limit }, { $limit: filters.limit }, { $project: { _id: 1, appointmentId: 1, amountMinor: 1, currency: 1, status: 1, refundReviewStatus: 1, refundReservedAmountMinor: 1, providerPaymentId: 1, activeSettlementId: 1, completedSettlementId: 1, createdAt: 1, updatedAt: 1, "appointment._id": 1, "appointment.clinicId": 1, "appointment.doctorUserId": 1, "appointment.patientUserId": 1, "appointment.clinicNameSnapshot": 1, "appointment.doctorNameSnapshot": 1, "appointment.startsAt": 1, "appointment.status": 1 } }])).exec();
     let patientNames = new Map<string, string>();
     if (scope.role !== "DOCTOR" && rows.length) {
       const { UserModel } = await import("@infrastructure/database/mongodb/models/UserModel.ts");
@@ -45,7 +45,7 @@ export class BillingRepository implements IBillingRepository {
       clinicId: r.appointment.clinicId.toString(), clinicName: r.appointment.clinicNameSnapshot, doctorId: r.appointment.doctorUserId.toString(), doctorName: r.appointment.doctorNameSnapshot,
       ...(scope.role !== "DOCTOR" ? { patientId: r.appointment.patientUserId.toString(), patientName: patientNames.get(r.appointment.patientUserId.toString()) ?? "Patient" } : {}),
       amountMinor: r.amountMinor, currency: r.currency, paymentStatus: r.status, refundReviewStatus: r.appointment.status === "CANCELLED" ? r.refundReviewStatus ?? "NOT_REQUIRED" : "NOT_REQUIRED",
-      razorpayPaymentReference: r.providerPaymentId, settlementEligible: scope.role === "SUPER_ADMIN" && r.status === PaymentStatus.SUCCEEDED && r.appointment.status === "COMPLETED" && r.refundReviewStatus === "NOT_REQUIRED" && !r.activeSettlementId && !r.completedSettlementId,
+      razorpayPaymentReference: r.providerPaymentId, settlementEligible: scope.role === "SUPER_ADMIN" && r.status === PaymentStatus.SUCCEEDED && r.appointment.status === "COMPLETED" && r.refundReviewStatus === "NOT_REQUIRED" && r.refundReservedAmountMinor === 0 && !r.activeSettlementId && !r.completedSettlementId,
       createdAt: r.createdAt.toISOString(), updatedAt: r.updatedAt.toISOString(),
     }));
     return pageOf(items, filters.page, filters.limit, countRows[0]?.total ?? 0);
@@ -68,7 +68,7 @@ export class BillingRepository implements IBillingRepository {
     if (!clinic) throw new NotFoundError("Approved clinic");
     const ids = input.paymentIds.map((id) => new Types.ObjectId(id));
     const rows = await AppointmentPaymentModel.aggregate<{ _id: Types.ObjectId; amountMinor: number; appointmentId: Types.ObjectId }>(pipelineStages([
-      { $match: { _id: { $in: ids }, status: "SUCCEEDED", refundReviewStatus: "NOT_REQUIRED", activeSettlementId: null, completedSettlementId: null } },
+      { $match: { _id: { $in: ids }, status: "SUCCEEDED", refundReviewStatus: "NOT_REQUIRED", refundReservedAmountMinor: 0, activeSettlementId: null, completedSettlementId: null } },
       { $lookup: { from: "appointments", localField: "appointmentId", foreignField: "_id", as: "appointment" } }, { $unwind: "$appointment" },
       { $match: { "appointment.clinicId": new Types.ObjectId(input.clinicId), "appointment.status": "COMPLETED" } },
       { $project: { _id: 1, amountMinor: 1, appointmentId: 1 } },
@@ -87,7 +87,7 @@ export class BillingRepository implements IBillingRepository {
     const reserved: Types.ObjectId[] = [];
     try {
       for (const paymentId of ids) {
-        const filter: QueryFilter<IAppointmentPaymentDocument> = { _id: paymentId, status: PaymentStatus.SUCCEEDED, refundReviewStatus: "NOT_REQUIRED", activeSettlementId: null, completedSettlementId: null };
+        const filter: QueryFilter<IAppointmentPaymentDocument> = { _id: paymentId, status: PaymentStatus.SUCCEEDED, refundReviewStatus: "NOT_REQUIRED", refundReservedAmountMinor: 0, activeSettlementId: null, completedSettlementId: null };
         const claimed = await AppointmentPaymentModel.findOneAndUpdate(filter, { $set: { activeSettlementId: settlementId } }, { returnDocument: "after" }).exec();
         if (!claimed) throw new ConflictError("A payment was allocated by another settlement request");
         reserved.push(paymentId);

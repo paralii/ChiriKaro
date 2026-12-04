@@ -12,6 +12,9 @@ import { MedicalHistoryUseCase } from "@application/use-cases/consultation/medic
 import { ConsultationAttachmentUseCase } from "@application/use-cases/consultation/consultation-attachment.use-case.ts";
 import { PrescriptionUseCase } from "@application/use-cases/consultation/prescription.use-case.ts";
 import { ConsultationController } from "@presentation/controllers/consultation.controller.ts";
+import { PatientMedicalHistoryController } from "@presentation/controllers/patient-medical-history.controller.ts";
+import { ConsultationAttachmentController } from "@presentation/controllers/consultation-attachment.controller.ts";
+import { PrescriptionController } from "@presentation/controllers/prescription.controller.ts";
 import {
   ConsultationRouter,
   PatientPrescriptionRouter,
@@ -33,7 +36,7 @@ import { PatientBriefHandler } from "@application/use-cases/consultation/handler
 import { PatientInsightsHandler } from "@application/use-cases/consultation/handlers/PatientInsightsHandler.ts";
 import { PatientHistoryRepository } from "@infrastructure/repositories/patient-history.repository.ts";
 import { QueueNotificationService } from "@application/services/queue-notification.service.ts";
-import { NotificationUseCase } from "@application/use-cases/notifications/notification.use-case.ts";
+import { CreateNotificationUseCase } from "@application/use-cases/notifications/create-notification.use-case.ts";
 import { NotificationRepository } from "@infrastructure/repositories/notification.repository.ts";
 const clinics = new ClinicRepository();
 const doctors = new DoctorRepository();
@@ -46,7 +49,9 @@ const auth = new AuthMiddleware({
 });
 const clinicContext = new QueueClinicContextService(clinics, doctors);
 const consultationRepository = new ConsultationRepository();
-const queueNotifications = new QueueNotificationService(new NotificationUseCase(new NotificationRepository()));
+const queueNotifications = new QueueNotificationService(
+  new CreateNotificationUseCase(new NotificationRepository()),
+);
 const makeConsultationUseCase = () =>
   new ConsultationUseCase(
     consultationRepository,
@@ -103,12 +108,15 @@ const aiUseCase = new AIAssistanceUseCase(
 );
 export const consultationRouter = ConsultationRouter(
   new ConsultationController(consultationUseCase),
+  new PatientMedicalHistoryController(consultationUseCase),
+  new ConsultationAttachmentController(consultationUseCase),
+  new PrescriptionController(consultationUseCase),
   auth.authenticate,
   auth.authorize(Role.DOCTOR),
   new AIAssistanceController(aiUseCase),
 );
 export const patientPrescriptionRouter = PatientPrescriptionRouter(
-  new ConsultationController(consultationUseCase),
+  new PrescriptionController(consultationUseCase),
   auth.authenticate,
   auth.authorize(Role.PATIENT),
 );

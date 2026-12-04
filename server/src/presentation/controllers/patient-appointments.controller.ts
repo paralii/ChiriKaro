@@ -1,12 +1,20 @@
 import type { NextFunction, Request, Response } from "express";
-import type { IPatientAppointmentsUseCase } from "@application/interfaces/use-cases/patient/IPatientAppointmentsUseCase.ts";
+import type { ICreatePatientAppointmentUseCase } from "@application/interfaces/use-cases/patient/ICreatePatientAppointmentUseCase.ts";
+import type { IListPatientAppointmentsUseCase } from "@application/interfaces/use-cases/patient/IListPatientAppointmentsUseCase.ts";
+import type { IGetPatientAppointmentUseCase } from "@application/interfaces/use-cases/patient/IGetPatientAppointmentUseCase.ts";
+import type { ICancelPatientAppointmentUseCase } from "@application/interfaces/use-cases/patient/ICancelPatientAppointmentUseCase.ts";
+import type { IReschedulePatientAppointmentUseCase } from "@application/interfaces/use-cases/patient/IReschedulePatientAppointmentUseCase.ts";
 import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { ValidationError } from "@shared/errors/index.ts";
 import { MESSAGES } from "@shared/constants/messages.constants.ts";
 
 export class PatientAppointmentsController {
   constructor(
-    private readonly _appointmentsUseCase: IPatientAppointmentsUseCase,
+    private readonly _createAppointment: ICreatePatientAppointmentUseCase,
+    private readonly _listAppointments: IListPatientAppointmentsUseCase,
+    private readonly _getAppointment: IGetPatientAppointmentUseCase,
+    private readonly _cancelAppointment: ICancelPatientAppointmentUseCase,
+    private readonly _rescheduleAppointment: IReschedulePatientAppointmentUseCase,
   ) {}
 
   create = async (
@@ -15,7 +23,7 @@ export class PatientAppointmentsController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      const appointment = await this._appointmentsUseCase.create({
+      const appointment = await this._createAppointment.execute({
         patientUserId: req.user!.sub,
         listingId: req.body?.listingId,
         date: req.body?.date,
@@ -41,7 +49,7 @@ export class PatientAppointmentsController {
       ApiResponse.success(
         res,
         MESSAGES.response.patientAppointmentsRetrieved,
-        await this._appointmentsUseCase.list(req.user!.sub),
+        await this._listAppointments.execute(req.user!.sub),
       );
     } catch (error) {
       next(error);
@@ -60,7 +68,7 @@ export class PatientAppointmentsController {
       ApiResponse.success(
         res,
         MESSAGES.response.patientAppointmentRetrieved,
-        await this._appointmentsUseCase.get(appointmentId, req.user!.sub),
+        await this._getAppointment.execute(appointmentId, req.user!.sub),
       );
     } catch (error) {
       next(error);
@@ -76,9 +84,10 @@ export class PatientAppointmentsController {
       const appointmentId = req.params.appointmentId;
       if (typeof appointmentId !== "string")
         throw new ValidationError(MESSAGES.request.appointmentIdRequired);
-      const appointment = await this._appointmentsUseCase.cancel(
+      const appointment = await this._cancelAppointment.execute(
         appointmentId,
         req.user!.sub,
+        req.body?.reason,
       );
       ApiResponse.success(
         res,
@@ -101,7 +110,7 @@ export class PatientAppointmentsController {
       const appointmentId = req.params.appointmentId;
       if (typeof appointmentId !== "string")
         throw new ValidationError(MESSAGES.request.appointmentIdRequired);
-      const appointment = await this._appointmentsUseCase.reschedule({
+      const appointment = await this._rescheduleAppointment.execute({
         appointmentId,
         patientUserId: req.user!.sub,
         listingId: req.body?.listingId,

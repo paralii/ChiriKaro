@@ -17,6 +17,7 @@ const items = [
   { path: 'wallet', label: 'Wallet oversight' },
   { path: 'disputes', label: 'Disputes' },
   { path: 'profile', label: 'Profile settings' },
+  { path: 'settings', label: 'Preferences' },
 ];
 
 const titles: Record<string, string> = {
@@ -30,6 +31,7 @@ const titles: Record<string, string> = {
   wallet: 'Wallet oversight',
   disputes: 'Disputes',
   profile: 'Profile settings',
+  settings: 'Preferences',
 };
 
 export default function AdminPortalLayout() {

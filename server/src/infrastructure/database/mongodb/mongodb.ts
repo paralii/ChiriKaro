@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { databaseConfig } from "@infrastructure/database/mongodb/database.config.ts";
 import { logger } from "@infrastructure/logger/logger.js";
 import { AppointmentModel } from "@infrastructure/database/mongodb/models/AppointmentModel.ts";
@@ -11,6 +11,8 @@ import { RefundModel } from "@infrastructure/database/mongodb/models/RefundModel
 import { WalletModel } from "@infrastructure/database/mongodb/models/WalletModel.ts";
 import { WalletLedgerEntryModel } from "@infrastructure/database/mongodb/models/WalletLedgerEntryModel.ts";
 import { NotificationModel } from "@infrastructure/database/mongodb/models/NotificationModel.ts";
+import { NotificationPreferenceModel } from "@infrastructure/database/mongodb/models/NotificationPreferenceModel.ts";
+import { WalletTopupModel } from "@infrastructure/database/mongodb/models/WalletTopupModel.ts";
 
 export class MongoDatabase {
   private isConnecting = false;
@@ -32,7 +34,16 @@ export class MongoDatabase {
       mongoose.set("strictQuery", true);
 
       await mongoose.connect(databaseConfig.uri);
-      await Promise.all([AppointmentModel.init(), AppointmentDayAllocationModel.init(), AppointmentPaymentModel.init(), QueueEntryModel.init(), QueueSequenceModel.init(), SettlementModel.init(), RefundModel.init(), WalletModel.init(), WalletLedgerEntryModel.init(), NotificationModel.init()]);
+      await Promise.all([AppointmentModel.init(), AppointmentDayAllocationModel.init(), AppointmentPaymentModel.init(), QueueEntryModel.init(), QueueSequenceModel.init(), SettlementModel.init(), RefundModel.init(), WalletModel.init(), WalletLedgerEntryModel.init(), WalletTopupModel.init(), NotificationModel.init(), NotificationPreferenceModel.init()]);
+      await AppointmentPaymentModel.updateMany({ refundReservedAmountMinor: { $exists: false } }, { $set: { refundReservedAmountMinor: 0 } }).exec();
+      await RefundModel.updateMany({ destination: { $exists: false } }, { $set: { destination: "ORIGINAL_PAYMENT_METHOD" } }).exec();
+      const legacyRefunds = await RefundModel.aggregate<{ _id: Types.ObjectId; clinicId: Types.ObjectId }>([
+        { $match: { clinicId: { $exists: false } } },
+        { $lookup: { from: "appointments", localField: "appointmentId", foreignField: "_id", as: "appointment" } },
+        { $unwind: "$appointment" },
+        { $project: { _id: 1, clinicId: "$appointment.clinicId" } },
+      ]).exec();
+      if (legacyRefunds.length) await RefundModel.bulkWrite(legacyRefunds.map((refund) => ({ updateOne: { filter: { _id: refund._id, clinicId: { $exists: false } }, update: { $set: { clinicId: refund.clinicId } } } })));
       logger.info("MongoDB connected successfully");
     } catch (error) {
       const err = error instanceof Error ? error : new Error(String(error));

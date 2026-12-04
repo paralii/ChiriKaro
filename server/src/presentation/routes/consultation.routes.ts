@@ -1,10 +1,16 @@
 import express, { Router } from "express";
 import type { RequestHandler } from "express";
 import type { ConsultationController } from "@presentation/controllers/consultation.controller.ts";
+import type { PatientMedicalHistoryController } from "@presentation/controllers/patient-medical-history.controller.ts";
+import type { ConsultationAttachmentController } from "@presentation/controllers/consultation-attachment.controller.ts";
+import type { PrescriptionController } from "@presentation/controllers/prescription.controller.ts";
 import type { AIAssistanceController } from "@presentation/controllers/ai-assistance.controller.ts";
 import { API_ROUTES } from "@presentation/config/apiRoutes.ts";
 export function ConsultationRouter(
   controller: ConsultationController,
+  history: PatientMedicalHistoryController,
+  attachments: ConsultationAttachmentController,
+  prescriptions: PrescriptionController,
   auth: RequestHandler,
   doctor: RequestHandler,
   ai: AIAssistanceController,
@@ -17,19 +23,19 @@ export function ConsultationRouter(
     API_ROUTES.DOCTOR.CONSULTATION_PATIENT_RECORDS,
     auth,
     doctor,
-    controller.history,
+    history.history,
   );
   r.get(
     API_ROUTES.DOCTOR.CONSULTATION_PATIENT_HISTORY,
     auth,
     doctor,
-    controller.getMedicalHistory,
+    history.get,
   );
   r.put(
     API_ROUTES.DOCTOR.CONSULTATION_PATIENT_HISTORY,
     auth,
     doctor,
-    controller.updateHistory,
+    history.update,
   );
   r.post(
     API_ROUTES.DOCTOR.CONSULTATION_FINALIZE,
@@ -41,7 +47,7 @@ export function ConsultationRouter(
     API_ROUTES.DOCTOR.CONSULTATION_PRESCRIPTION_PDF,
     auth,
     doctor,
-    controller.doctorPrescriptionPdf,
+    prescriptions.doctorPdf,
   );
   r.post(
     API_ROUTES.DOCTOR.CONSULTATION_ATTACHMENTS,
@@ -51,19 +57,19 @@ export function ConsultationRouter(
       type: ["application/pdf", "image/jpeg", "image/png"],
       limit: "10mb",
     }),
-    controller.upload,
+    attachments.upload,
   );
   r.get(
     API_ROUTES.DOCTOR.CONSULTATION_ATTACHMENT,
     auth,
     doctor,
-    controller.readAttachment,
+    attachments.read,
   );
   r.delete(
     API_ROUTES.DOCTOR.CONSULTATION_ATTACHMENT,
     auth,
     doctor,
-    controller.deleteAttachment,
+    attachments.delete,
   );
   r.post(
     API_ROUTES.DOCTOR.CONSULTATION_AI_PATIENT_BRIEF,
@@ -82,7 +88,7 @@ export function ConsultationRouter(
 }
 
 export function PatientPrescriptionRouter(
-  controller: ConsultationController,
+  controller: PrescriptionController,
   auth: RequestHandler,
   patient: RequestHandler,
 ): Router {
@@ -91,13 +97,13 @@ export function PatientPrescriptionRouter(
     API_ROUTES.PATIENT.PRESCRIPTIONS,
     auth,
     patient,
-    controller.patientPrescriptions,
+    controller.listForPatient,
   );
   r.get(
     API_ROUTES.PATIENT.PRESCRIPTION_PDF,
     auth,
     patient,
-    controller.patientPrescriptionPdf,
+    controller.patientPdf,
   );
   return r;
 }

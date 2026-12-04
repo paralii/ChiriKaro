@@ -13,6 +13,8 @@ import { superAdminService } from '@/features/admin/services/superAdminService';
 import { useAction } from '@/shared/hooks/useAction';
 import type { SuperAdminPatient } from '@/shared/types';
 import { ListPagination } from '@/components/molecules/ListPagination';
+import { LoadingState } from '@/components/molecules/LoadingState';
+import { ErrorState } from '@/components/molecules/ErrorState';
 
 export default function AdminPatientsPage() {
   const [patients, setPatients] = useState<SuperAdminPatient[]>([]);
@@ -74,7 +76,7 @@ export default function AdminPatientsPage() {
         <label className="grid gap-2 text-sm font-medium text-text-secondary">Status<Select value={statusDraft} onChange={(event) => setStatusDraft(event.target.value)}><option value="">All statuses</option><option value="ACTIVE">Active</option><option value="SUSPENDED">Blocked</option></Select></label>
         <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-1"><Button size="sm" disabled={busy}>Apply</Button><Button type="button" size="sm" variant="ghost" disabled={busy || (!searchDraft && !statusDraft && !search && !status)} onClick={resetFilters}>Reset</Button></div>
       </Form>
-      {busy && !patients.length ? <div className="p-4 text-sm text-text-muted sm:px-5">Loading patients...</div> : !patients.length ? <EmptyState>No patients match these filters.</EmptyState> : (
+      {error ? <ErrorState message={error} onRetry={() => void load()} /> : busy && !patients.length ? <LoadingState label="Loading patients…" /> : !patients.length ? <EmptyState>No patients match these filters.</EmptyState> : (
         <DataTable headers={['PATIENT', 'EMAIL', 'STATUS', 'REGISTERED', 'ACTIONS']}>
           {patients.map((patient) => <tr key={patient.id}>
             <td className={tdClass}><CellTitle title={patient.name} /></td>

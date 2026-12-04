@@ -1,4 +1,5 @@
 import type { AppointmentRecord } from "@domain/entities/booking-workflow.entity.ts";
+import type { ClinicCancellationDTO } from "@application/dto/patient/appointment.dto.ts";
 
 export interface AppointmentSlotReservation {
   clinicId: string;
@@ -22,6 +23,9 @@ export interface IAppointmentRepository {
   findOwnedById(appointmentId: string, patientUserId: string): Promise<AppointmentRecord | null>;
   findConfirmedForQueue(appointmentId: string, clinicId: string): Promise<AppointmentRecord | null>;
   findConfirmedForClinicDate(clinicId: string, localDate: string): Promise<AppointmentRecord[]>;
-  cancelOwned(appointmentId: string, patientUserId: string, now: Date, cutoff: Date): Promise<AppointmentRecord | null>;
+  cancelOwned(appointmentId: string, patientUserId: string, now: Date, cutoff: Date, reason: string, outcome: "AUTO_APPROVED" | "PENDING_REVIEW", refundAmountMinor: number): Promise<AppointmentRecord | null>;
+  listPendingCancellations(clinicId: string): Promise<ClinicCancellationDTO[]>;
+  reviewCancellation(input: { appointmentId: string; clinicId: string; actorId: string; status: "APPROVED" | "REJECTED"; reason?: string }): Promise<AppointmentRecord | null>;
+  hasSuccessfulPayment(appointmentId: string, patientUserId: string): Promise<boolean>;
   rescheduleOwned(appointmentId: string, patientUserId: string, now: Date, cutoff: Date, slot: AppointmentRecord["slot"]): Promise<AppointmentRecord | null>;
 }

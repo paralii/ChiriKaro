@@ -1,4 +1,5 @@
 import type { RefundStatus } from "@domain/enum/refund-status.enum.ts";
+import type { RefundDestination } from "@domain/enum/refund-destination.enum.ts";
 import type {
   WalletEntryStatus,
   WalletEntryType,
@@ -18,6 +19,7 @@ export interface RefundDTO {
   amountMinor: number;
   currency: "INR";
   status: RefundStatus;
+  destination: RefundDestination;
   reason: string;
   providerRefundId: string | null;
   requestedAt: string;

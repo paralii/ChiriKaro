@@ -1,11 +1,19 @@
 import { MESSAGES } from "@shared/constants/messages.constants.ts";
 import type { NextFunction, Request, Response } from "express";
-import type { PatientBookingCheckoutUseCase } from "@application/use-cases/patient/patient-booking-checkout.use-case.ts";
+import type { ICreatePatientBookingCheckoutUseCase } from "@application/interfaces/use-cases/patient/ICreatePatientBookingCheckoutUseCase.ts";
+import type { IVerifyPatientBookingPaymentUseCase } from "@application/interfaces/use-cases/patient/IVerifyPatientBookingPaymentUseCase.ts";
+import type { IConfirmTestPatientBookingPaymentUseCase } from "@application/interfaces/use-cases/patient/IConfirmTestPatientBookingPaymentUseCase.ts";
+import type { IGetPatientBookingPaymentStatusUseCase } from "@application/interfaces/use-cases/patient/IGetPatientBookingPaymentStatusUseCase.ts";
 import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { ValidationError } from "@shared/errors/index.ts";
 
 export class PatientBookingCheckoutController {
-  constructor(private readonly checkout: PatientBookingCheckoutUseCase) {}
+  constructor(
+    private readonly createCheckout: ICreatePatientBookingCheckoutUseCase,
+    private readonly verifyPayment: IVerifyPatientBookingPaymentUseCase,
+    private readonly confirmTestPayment: IConfirmTestPatientBookingPaymentUseCase,
+    private readonly getPaymentStatus: IGetPatientBookingPaymentStatusUseCase,
+  ) {}
   createOrder = async (
     req: Request,
     res: Response,
@@ -15,7 +23,7 @@ export class PatientBookingCheckoutController {
       ApiResponse.created(
         res,
         MESSAGES.response.paymentOrderCreated,
-        await this.checkout.createOrder({
+        await this.createCheckout.execute({
           ...req.body,
           patientUserId: req.user!.sub,
           idempotencyKey: req.get("Idempotency-Key"),
@@ -37,7 +45,7 @@ export class PatientBookingCheckoutController {
       ApiResponse.success(
         res,
         MESSAGES.response.paymentVerificationCompleted,
-        await this.checkout.verify(
+        await this.verifyPayment.execute(
           id,
           req.user!.sub,
           req.body?.razorpay_order_id,
@@ -61,7 +69,7 @@ export class PatientBookingCheckoutController {
       ApiResponse.success(
         res,
         MESSAGES.response.testPaymentCompleted,
-        await this.checkout.confirmTest(id, req.user!.sub),
+        await this.confirmTestPayment.execute(id, req.user!.sub),
       );
     } catch (error) {
       next(error);
@@ -79,7 +87,7 @@ export class PatientBookingCheckoutController {
       ApiResponse.success(
         res,
         MESSAGES.response.bookingStatusRetrieved,
-        await this.checkout.status(id, req.user!.sub),
+        await this.getPaymentStatus.execute(id, req.user!.sub),
       );
     } catch (error) {
       next(error);

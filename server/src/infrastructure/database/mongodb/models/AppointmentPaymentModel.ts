@@ -10,6 +10,7 @@ export interface IAppointmentPaymentDocument extends Document {
   status: PaymentStatus;
   providerOrderId: string | null;
   providerPaymentId: string | null;
+  paymentMethod: "RAZORPAY" | "WALLET";
   lastWebhookEventId: string | null;
   refundReviewStatus: "NOT_REQUIRED" | "PENDING_REVIEW";
   refundReservedAmountMinor: number;
@@ -27,6 +28,7 @@ const schema = new Schema<IAppointmentPaymentDocument>({
   status: { type: String, required: true, enum: Object.values(PaymentStatus), default: PaymentStatus.PENDING },
   providerOrderId: { type: String, default: null },
   providerPaymentId: { type: String, default: null },
+  paymentMethod: { type: String, required: true, enum: ["RAZORPAY", "WALLET"], default: "RAZORPAY", immutable: true },
   lastWebhookEventId: { type: String, default: null },
   refundReviewStatus: { type: String, required: true, enum: ["NOT_REQUIRED", "PENDING_REVIEW"], default: "NOT_REQUIRED" },
   refundReservedAmountMinor: { type: Number, required: true, min: 0, validate: Number.isSafeInteger, default: 0 },

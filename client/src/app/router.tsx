@@ -34,12 +34,17 @@ import PatientDoctorProfilePage from '@/pages/portal/patient/PatientDoctorProfil
 import PatientAppointmentReviewPage from '@/pages/portal/patient/PatientAppointmentReviewPage';
 import PatientPrescriptionsPage from '@/pages/portal/patient/PatientPrescriptionsPage';
 import PatientClinicalRecordsPage from '@/pages/portal/patient/PatientClinicalRecordsPage';
+import PatientWalletPage from '@/pages/portal/patient/PatientWalletPage';
 import ClinicQueuePage from '@/pages/portal/clinic/ClinicQueuePage';
+import ClinicRefundsPage from '@/pages/portal/clinic/ClinicRefundsPage';
+import ClinicCancellationsPage from '@/pages/portal/clinic/ClinicCancellationsPage';
 import ClinicTreatmentPlansPage from '@/pages/portal/clinic/ClinicTreatmentPlansPage';
 import DoctorConsultationPage from '@/pages/portal/doctor/DoctorConsultationPage';
 import BillingPage from '@/pages/portal/billing/BillingPage';
 import StaffPortalLayout from '@/pages/portal/StaffPortalLayout';
 import ProfilePage from '@/pages/portal/ProfilePage';
+import SettingsPage from '@/pages/portal/SettingsPage';
+import NotFoundPage from '@/pages/NotFoundPage';
 import AdminRefundsPage from '@/pages/portal/admin/AdminRefundsPage';
 import AdminWalletPage from '@/pages/portal/admin/AdminWalletPage';
 import AdminDisputesPage from '@/pages/portal/admin/AdminDisputesPage';
@@ -67,10 +72,12 @@ export default function AppRouter() {
           <Route path="booking/review" element={<PatientAppointmentReviewPage />} />
           <Route path="appointments" element={<PatientAppointmentsPage />} />
           <Route path="appointments/:appointmentId" element={<PatientAppointmentDetailsPage />} />
+          <Route path="wallet" element={<PatientWalletPage />} />
           <Route path="prescriptions" element={<PatientPrescriptionsPage />} />
           <Route path="care-records" element={<PatientClinicalRecordsPage />} />
           <Route path="queue" element={<Navigate to="/patient/dashboard" replace />} />
           <Route path="profile" element={<PatientProfilePage />} />
+          <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>
 
@@ -84,6 +91,7 @@ export default function AppRouter() {
           <Route path="consultations/new" element={<DoctorConsultationPage />} />
           <Route path="consultations/:consultationId" element={<DoctorConsultationPage />} />
           <Route path="transactions" element={<BillingPage role="DOCTOR" />} />
+          <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>
       <Route element={<RequireStaff />}>
@@ -93,6 +101,7 @@ export default function AppRouter() {
           <Route path="queue" element={<ClinicQueuePage />} />
           <Route path="treatment-plans" element={<ClinicTreatmentPlansPage />} />
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>
 
@@ -108,6 +117,9 @@ export default function AppRouter() {
           <Route path="queue" element={<ClinicQueuePage />} />
           <Route path="treatment-plans" element={<ClinicTreatmentPlansPage />} />
           <Route path="billing" element={<BillingPage role="CLINIC_ADMIN" />} />
+          <Route path="refunds" element={<ClinicRefundsPage />} />
+          <Route path="cancellations" element={<ClinicCancellationsPage />} />
+          <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>
 
@@ -125,10 +137,11 @@ export default function AppRouter() {
           <Route path="disputes" element={<AdminDisputesPage />} />
           <Route path="disputes/:disputeId" element={<AdminDisputeDetailPage />} />
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }

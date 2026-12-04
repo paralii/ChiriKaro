@@ -17,6 +17,7 @@ const items = [
   { path: '/doctor/workspace', label: 'Workspace details' },
   { path: '/doctor/queue', label: 'Clinic queue' },
   { path: '/doctor/transactions', label: 'Transactions' },
+  { path: '/doctor/settings', label: 'Settings' },
 ];
 
 const titles: Record<string, string> = {
@@ -26,6 +27,7 @@ const titles: Record<string, string> = {
   queue: 'Clinic queue',
   consultations: 'Dental consultation',
   transactions: 'Transactions',
+  settings: 'Settings',
 };
 
 export default function DoctorPortalLayout() {

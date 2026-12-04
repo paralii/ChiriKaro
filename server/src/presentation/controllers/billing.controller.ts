@@ -7,10 +7,12 @@ import type {
   BillingFilters,
   SettlementFilters,
 } from "@application/dto/billing/billing.dto.ts";
-import type { IBillingUseCase } from "@application/interfaces/use-cases/IBillingUseCase.ts";
-import type { IRefundUseCase } from "@application/interfaces/use-cases/IRefundUseCase.ts";
-import type { IWalletUseCase } from "@application/interfaces/use-cases/IWalletUseCase.ts";
-import { RefundStatus } from "@domain/enum/refund-status.enum.ts";
+import type { IListBillingTransactionsUseCase } from "@application/interfaces/use-cases/billing/IListBillingTransactionsUseCase.ts";
+import type { IGetBillingSummaryUseCase } from "@application/interfaces/use-cases/billing/IGetBillingSummaryUseCase.ts";
+import type { ICreateSettlementUseCase } from "@application/interfaces/use-cases/billing/ICreateSettlementUseCase.ts";
+import type { IListSettlementsUseCase } from "@application/interfaces/use-cases/billing/IListSettlementsUseCase.ts";
+import type { IGetSettlementUseCase } from "@application/interfaces/use-cases/billing/IGetSettlementUseCase.ts";
+import type { ITransitionSettlementUseCase } from "@application/interfaces/use-cases/billing/ITransitionSettlementUseCase.ts";
 import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { BadRequestError, ForbiddenError } from "@shared/errors/index.ts";
 const stringQuery = (value: unknown): string | null =>
@@ -33,76 +35,17 @@ const pageQuery = (value: unknown, fallback: number): number => {
     throw new BadRequestError(MESSAGES.request.paginationValuesMustBeIntegers);
   return parsed;
 };
+
 export class BillingController {
-  constructor(private readonly useCase: IBillingUseCase, private readonly refundUseCase?: IRefundUseCase, private readonly walletUseCase?: IWalletUseCase) {}
+  constructor(
+    private readonly listBillingTransactions: IListBillingTransactionsUseCase,
+    private readonly getBillingSummary: IGetBillingSummaryUseCase,
+    private readonly createSettlementUseCase: ICreateSettlementUseCase,
+    private readonly listSettlementsUseCase: IListSettlementsUseCase,
+    private readonly getSettlementUseCase: IGetSettlementUseCase,
+    private readonly transitionSettlementUseCase: ITransitionSettlementUseCase,
+  ) {}
 
-  walletBalance = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      if (!this.walletUseCase) throw new Error("Wallet service is unavailable");
-      const ownerId = req.user!.role === Role.PATIENT ? req.user!.sub : req.user!.role === Role.CLINIC_ADMIN ? req.user!.clinicId : stringQuery(req.query.ownerId);
-      const ownerType = req.user!.role === Role.CLINIC_ADMIN ? "CLINIC" : req.user!.role === Role.SUPER_ADMIN ? stringQuery(req.query.ownerType) : "PATIENT";
-      if (!ownerId || (ownerType !== "PATIENT" && ownerType !== "CLINIC")) throw new BadRequestError("Wallet owner and owner type are required");
-      ApiResponse.success(res, "Wallet balance retrieved", await this.walletUseCase.balance(ownerId, ownerType));
-    } catch (error) { next(error); }
-  };
-
-  walletLedger = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      if (!this.walletUseCase) throw new Error("Wallet service is unavailable");
-      const ownerId = req.user!.role === Role.PATIENT ? req.user!.sub : req.user!.role === Role.CLINIC_ADMIN ? req.user!.clinicId : stringQuery(req.query.ownerId);
-      const ownerType = req.user!.role === Role.CLINIC_ADMIN ? "CLINIC" : req.user!.role === Role.SUPER_ADMIN ? stringQuery(req.query.ownerType) : "PATIENT";
-      if (!ownerId || (ownerType !== "PATIENT" && ownerType !== "CLINIC")) throw new BadRequestError("Wallet owner and owner type are required");
-      const result = await this.walletUseCase.ledger({ ownerId, ownerType, page: pageQuery(req.query.page, 1), limit: pageQuery(req.query.limit, 20) });
-      ApiResponse.paginated(res, "Wallet ledger retrieved", result.items, { page: result.page, limit: result.limit, totalItems: result.totalItems, totalPages: result.totalPages });
-    } catch (error) { next(error); }
-  };
-
-  requestRefund = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      if (!this.refundUseCase) throw new Error("Refund service is unavailable");
-      const body = req.body as { reason?: unknown; idempotencyKey?: unknown };
-      if (typeof body.reason !== "string" || typeof body.idempotencyKey !== "string") throw new BadRequestError("Refund reason and idempotency key are required");
-      ApiResponse.created(res, "Refund request submitted for review", await this.refundUseCase.request({ appointmentId: String(req.params.appointmentId), patientId: req.user!.sub, reason: body.reason, idempotencyKey: body.idempotencyKey }));
-    } catch (error) { next(error); }
-  };
-
-  refunds = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      if (!this.refundUseCase) throw new Error("Refund service is unavailable");
-      const status = stringQuery(req.query.status);
-      if (status && !Object.values(RefundStatus).includes(status as RefundStatus)) throw new BadRequestError("Refund status is invalid");
-      const page = pageQuery(req.query.page, 1), limit = pageQuery(req.query.limit, 20);
-      const result = await this.refundUseCase.list({ page, limit, status: status as RefundStatus | null, patientId: req.user!.role === Role.PATIENT ? req.user!.sub : null, clinicId: req.user!.role === Role.CLINIC_ADMIN ? req.user!.clinicId ?? null : null });
-      ApiResponse.paginated(res, "Refunds retrieved", result.items, { page: result.page, limit: result.limit, totalItems: result.totalItems, totalPages: result.totalPages });
-    } catch (error) { next(error); }
-  };
-
-  refund = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      if (!this.refundUseCase) throw new Error("Refund service is unavailable");
-      const id = req.params.refundId;
-      if (typeof id !== "string") throw new BadRequestError("Refund ID is required");
-      ApiResponse.success(res, "Refund retrieved", await this.refundUseCase.get(id, { ...(req.user!.role === Role.PATIENT ? { patientId: req.user!.sub } : {}), ...(req.user!.role === Role.CLINIC_ADMIN && req.user!.clinicId ? { clinicId: req.user!.clinicId } : {}) }));
-    } catch (error) { next(error); }
-  };
-
-  reviewRefund = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      if (!this.refundUseCase) throw new Error("Refund service is unavailable");
-      const status = (req.body as { status?: unknown }).status;
-      if (status !== RefundStatus.APPROVED && status !== RefundStatus.REJECTED) throw new BadRequestError("Refund status must be APPROVED or REJECTED");
-      if (!req.user!.clinicId) throw new ForbiddenError(MESSAGES.request.accountIsNotLinkedToAClinic);
-      ApiResponse.success(res, "Refund review recorded", await this.refundUseCase.review({ id: String(req.params.refundId), actorId: req.user!.sub, clinicId: req.user!.clinicId, status }));
-    } catch (error) { next(error); }
-  };
-
-  issueRefund = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      if (!this.refundUseCase) throw new Error("Refund service is unavailable");
-      if (!req.user!.clinicId) throw new ForbiddenError(MESSAGES.request.accountIsNotLinkedToAClinic);
-      ApiResponse.success(res, "Refund processing status retrieved", await this.refundUseCase.issue(String(req.params.refundId), req.user!.clinicId));
-    } catch (error) { next(error); }
-  };
   transactions = async (
     req: Request,
     res: Response,
@@ -130,17 +73,23 @@ export class BillingController {
         status,
         appointmentId: stringQuery(req.query.appointmentId),
       };
-      const result = await this.useCase.listTransactions(scope, filters);
-      ApiResponse.paginated(res, MESSAGES.response.transactionsRetrieved, result.items, {
-        page: result.page,
-        limit: result.limit,
-        totalItems: result.totalItems,
-        totalPages: result.totalPages,
-      });
+      const result = await this.listBillingTransactions.execute(scope, filters);
+      ApiResponse.paginated(
+        res,
+        MESSAGES.response.transactionsRetrieved,
+        result.items,
+        {
+          page: result.page,
+          limit: result.limit,
+          totalItems: result.totalItems,
+          totalPages: result.totalPages,
+        },
+      );
     } catch (error) {
       next(error);
     }
   };
+
   summary = async (
     req: Request,
     res: Response,
@@ -159,7 +108,7 @@ export class BillingController {
       ApiResponse.success(
         res,
         MESSAGES.response.billingSummaryRetrieved,
-        await this.useCase.getSummary(
+        await this.getBillingSummary.execute(
           scope,
           dateQuery(req.query.from),
           dateQuery(req.query.to, true),
@@ -169,6 +118,7 @@ export class BillingController {
       next(error);
     }
   };
+
   settlements = async (
     req: Request,
     res: Response,
@@ -192,17 +142,23 @@ export class BillingController {
           ? (req.user!.clinicId ?? null)
           : stringQuery(req.query.clinicId),
       };
-      const result = await this.useCase.listSettlements(filters);
-      ApiResponse.paginated(res, MESSAGES.response.settlementsRetrieved, result.items, {
-        page: result.page,
-        limit: result.limit,
-        totalItems: result.totalItems,
-        totalPages: result.totalPages,
-      });
+      const result = await this.listSettlementsUseCase.execute(filters);
+      ApiResponse.paginated(
+        res,
+        MESSAGES.response.settlementsRetrieved,
+        result.items,
+        {
+          page: result.page,
+          limit: result.limit,
+          totalItems: result.totalItems,
+          totalPages: result.totalPages,
+        },
+      );
     } catch (error) {
       next(error);
     }
   };
+
   settlement = async (
     req: Request,
     res: Response,
@@ -217,12 +173,13 @@ export class BillingController {
       ApiResponse.success(
         res,
         MESSAGES.response.settlementRetrieved,
-        await this.useCase.getSettlement(id, clinicId ?? undefined),
+        await this.getSettlementUseCase.execute(id, clinicId ?? undefined),
       );
     } catch (error) {
       next(error);
     }
   };
+
   createSettlement = async (
     req: Request,
     res: Response,
@@ -251,7 +208,7 @@ export class BillingController {
       ApiResponse.created(
         res,
         MESSAGES.response.settlementCreated,
-        await this.useCase.createSettlement({
+        await this.createSettlementUseCase.execute({
           clinicId: body.clinicId,
           paymentIds: body.paymentIds as string[],
           createdBy: req.user!.sub,
@@ -262,6 +219,7 @@ export class BillingController {
       next(error);
     }
   };
+
   updateSettlement = async (
     req: Request,
     res: Response,
@@ -277,7 +235,9 @@ export class BillingController {
         body.status !== SettlementStatus.COMPLETED &&
         body.status !== SettlementStatus.FAILED
       )
-        throw new BadRequestError(MESSAGES.request.statusMustBeCOMPLETEDOrFAILED);
+        throw new BadRequestError(
+          MESSAGES.request.statusMustBeCOMPLETEDOrFAILED,
+        );
       if (
         (body.externalPayoutReference != null &&
           typeof body.externalPayoutReference !== "string") ||
@@ -308,7 +268,7 @@ export class BillingController {
       ApiResponse.success(
         res,
         MESSAGES.response.settlementUpdated,
-        await this.useCase.transitionSettlement({
+        await this.transitionSettlementUseCase.execute({
           id,
           actorId: req.user!.sub,
           status: body.status,
@@ -320,6 +280,7 @@ export class BillingController {
       next(error);
     }
   };
+
   private scope(
     role: Role,
     clinicId: string | null,
@@ -331,6 +292,8 @@ export class BillingController {
     if (role === Role.CLINIC_ADMIN) return { role: "CLINIC_ADMIN", clinicId };
     if (role === Role.DOCTOR)
       return { role: "DOCTOR", clinicId, doctorUserId: userId };
-    throw new ForbiddenError(MESSAGES.request.billingAccessIsNotAvailableForThisRole);
+    throw new ForbiddenError(
+      MESSAGES.request.billingAccessIsNotAvailableForThisRole,
+    );
   }
 }

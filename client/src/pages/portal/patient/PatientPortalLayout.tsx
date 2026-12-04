@@ -12,15 +12,17 @@ const items = [
   { path: '/patient/dashboard', label: 'Overview' },
   { path: '/patient/clinics', label: 'Find care' },
   { path: '/patient/appointments', label: 'Appointments' },
+  { path: '/patient/wallet', label: 'My wallet' },
   { path: '/patient/prescriptions', label: 'Prescriptions' },
   { path: '/patient/care-records', label: 'Follow-ups & plans' },
+  { path: '/patient/settings', label: 'Settings' },
 ];
 
 export default function PatientPortalLayout() {
   const user = useAppSelector((state) => state.auth.user)!;
   const { pathname } = useLocation();
   const page = pathname.split('/')[2];
-  const title = page === 'profile' ? 'My profile' : page === 'clinics' ? 'Find care' : page === 'appointments' ? 'My appointments' : page === 'prescriptions' ? 'My prescriptions' : page === 'care-records' ? 'Follow-ups and treatment plans' : 'Overview';
+  const title = page === 'profile' ? 'My profile' : page === 'settings' ? 'Settings' : page === 'clinics' ? 'Find care' : page === 'appointments' ? 'My appointments' : page === 'wallet' ? 'My wallet' : page === 'prescriptions' ? 'My prescriptions' : page === 'care-records' ? 'Follow-ups and treatment plans' : 'Overview';
   const logout = useLogout();
 
   return (

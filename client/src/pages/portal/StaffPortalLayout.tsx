@@ -13,6 +13,7 @@ const items = [
   { path: "/staff/dashboard", label: "Overview" },
   { path: "/staff/queue", label: "Clinic queue" },
   { path: "/staff/treatment-plans", label: "Treatment plans" },
+  { path: "/staff/settings", label: "Settings" },
 ];
 export default function StaffPortalLayout() {
   const user = useAppSelector((state) => state.auth.user);
@@ -23,6 +24,8 @@ export default function StaffPortalLayout() {
     ? "Clinic queue"
     : location.pathname.includes("treatment-plans")
       ? "Treatment plans"
+      : location.pathname.includes("settings")
+        ? "Settings"
       : location.pathname.includes("profile")
         ? "Profile settings"
       : "Overview";

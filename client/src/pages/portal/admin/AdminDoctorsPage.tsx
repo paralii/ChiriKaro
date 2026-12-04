@@ -13,6 +13,8 @@ import { superAdminService } from '@/features/admin/services/superAdminService';
 import { useAction } from '@/shared/hooks/useAction';
 import type { SuperAdminDoctor, SuperAdminDoctorDetail } from '@/shared/types';
 import { ListPagination } from '@/components/molecules/ListPagination';
+import { LoadingState } from '@/components/molecules/LoadingState';
+import { ErrorState } from '@/components/molecules/ErrorState';
 
 const statuses = ['NOT_STARTED', 'IN_PROGRESS', 'PENDING_VERIFICATION', 'VERIFIED', 'REJECTED'];
 
@@ -55,7 +57,7 @@ export default function AdminDoctorsPage() {
         <label className="grid gap-2 text-sm font-medium text-text-secondary">Verification status<Select value={statusDraft} onChange={(event) => setStatusDraft(event.target.value)}><option value="">All statuses</option>{statuses.map((item) => <option key={item} value={item}>{item.replaceAll('_', ' ')}</option>)}</Select></label>
         <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-1"><Button size="sm" disabled={busy}>Apply</Button><Button type="button" size="sm" variant="ghost" disabled={busy || (!searchDraft && !statusDraft && !search && !status)} onClick={resetFilters}>Reset</Button></div>
       </Form>
-      {busy && !doctors.length ? <div className="p-4 text-sm text-text-muted sm:px-5">Loading doctors...</div> : !doctors.length ? <EmptyState>No doctors match these filters.</EmptyState> : <DataTable headers={['DOCTOR', 'EMAIL', 'CLINIC', 'SPECIALTIES', 'STATUS', 'ACTIONS']}>
+      {error ? <ErrorState message={error} onRetry={() => void load()} /> : busy && !doctors.length ? <LoadingState label="Loading doctors…" /> : !doctors.length ? <EmptyState>No doctors match these filters.</EmptyState> : <DataTable headers={['DOCTOR', 'EMAIL', 'CLINIC', 'SPECIALTIES', 'STATUS', 'ACTIONS']}>
         {doctors.map((doctor) => <tr key={doctor.id}>
           <td className={tdClass}><CellTitle title={doctor.name} lines={doctor.professionalTitle ? [doctor.professionalTitle] : []} /></td>
           <td className={tdClass}>{doctor.email ?? '—'}</td>

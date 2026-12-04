@@ -7,8 +7,29 @@ import { NotificationUseCase } from "@application/use-cases/notifications/notifi
 import { NotificationController } from "@presentation/controllers/notification.controller.ts";
 import { NotificationRouter } from "@presentation/routes/notification.routes.ts";
 import { NotificationPreferenceRepository } from "@infrastructure/repositories/notification-preference.repository.ts";
-import { NotificationPreferenceUseCase } from "@application/use-cases/notifications/notification-preference.use-case.ts";
+import { GetNotificationPreferencesUseCase } from "@application/use-cases/notifications/get-notification-preferences.use-case.ts";
+import { UpdateNotificationPreferencesUseCase } from "@application/use-cases/notifications/update-notification-preferences.use-case.ts";
+import type { IGetNotificationPreferencesUseCase } from "@application/interfaces/use-cases/IGetNotificationPreferencesUseCase.ts";
+import type { IUpdateNotificationPreferencesUseCase } from "@application/interfaces/use-cases/IUpdateNotificationPreferencesUseCase.ts";
 
-export const notificationUseCase = new NotificationUseCase(new NotificationRepository());
-const auth = new AuthMiddleware({ tokenService: new TokenService(), userRepository: new MongoUserRepository(), clinicRepository: new ClinicRepository() });
-export const notificationRouter = NotificationRouter(new NotificationController(notificationUseCase, new NotificationPreferenceUseCase(new NotificationPreferenceRepository())), auth.authenticate);
+export const notificationUseCase = new NotificationUseCase(
+  new NotificationRepository(),
+);
+const notificationPreferenceRepository = new NotificationPreferenceRepository();
+const getNotificationPreferencesUseCase: IGetNotificationPreferencesUseCase =
+  new GetNotificationPreferencesUseCase(notificationPreferenceRepository);
+const updateNotificationPreferencesUseCase: IUpdateNotificationPreferencesUseCase =
+  new UpdateNotificationPreferencesUseCase(notificationPreferenceRepository);
+const auth = new AuthMiddleware({
+  tokenService: new TokenService(),
+  userRepository: new MongoUserRepository(),
+  clinicRepository: new ClinicRepository(),
+});
+export const notificationRouter = NotificationRouter(
+  new NotificationController(
+    notificationUseCase,
+    getNotificationPreferencesUseCase,
+    updateNotificationPreferencesUseCase,
+  ),
+  auth.authenticate,
+);

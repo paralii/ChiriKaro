@@ -8,7 +8,7 @@ import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { ValidationError } from "@shared/errors/index.ts";
 import { MESSAGES } from "@shared/constants/messages.constants.ts";
 import type { IHandlePatientBookingPaymentWebhookUseCase } from "@application/interfaces/use-cases/patient/IHandlePatientBookingPaymentWebhookUseCase.ts";
-import type { IRefundUseCase } from "@application/interfaces/use-cases/refund/IRefundUseCase.ts";
+import type { IHandleRefundWebhookUseCase } from "@application/interfaces/use-cases/refund/IHandleRefundWebhookUseCase.ts";
 import type { IWalletTopupUseCase } from "@application/interfaces/use-cases/wallet-topup/IWalletTopupUseCase.ts";
 
 type RawBodyRequest = Request & { rawBody?: Buffer };
@@ -21,7 +21,7 @@ export class PatientAppointmentPaymentsController {
     private readonly handlePaymentWebhook: IHandleAppointmentPaymentWebhookUseCase,
     private readonly getPaymentStatus: IGetAppointmentPaymentStatusUseCase,
     private readonly bookingCheckoutWebhook?: IHandlePatientBookingPaymentWebhookUseCase,
-    private readonly refunds?: IRefundUseCase,
+    private readonly handleRefundWebhook?: IHandleRefundWebhookUseCase,
     private readonly topups?: IWalletTopupUseCase,
   ) {}
 
@@ -129,8 +129,8 @@ export class PatientAppointmentPaymentsController {
         signature,
         req.get("x-razorpay-event-id") ?? undefined,
       );
-      if (this.refunds)
-        await this.refunds.handleWebhook(req.rawBody, signature);
+      if (this.handleRefundWebhook)
+        await this.handleRefundWebhook.execute(req.rawBody, signature);
       if (this.topups) await this.topups.handleWebhook(req.rawBody, signature);
       if (this.bookingCheckoutWebhook) {
         const event = JSON.parse(req.rawBody.toString("utf8")) as {

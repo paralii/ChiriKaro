@@ -12,7 +12,13 @@ import { TokenService } from "@infrastructure/services/jwt/jwt.token.service.ts"
 import { MongoUserRepository } from "@infrastructure/repositories/user.repository.ts";
 import { ClinicRepository } from "@infrastructure/repositories/clinic.repository.ts";
 import { RefundRepository } from "@infrastructure/repositories/refund.repository.ts";
-import { RefundUseCase } from "@application/use-cases/refund/refund.use-case.ts";
+import { ListRefundsUseCase } from "@application/use-cases/refund/list-refunds.use-case.ts";
+import { GetRefundUseCase } from "@application/use-cases/refund/get-refund.use-case.ts";
+import { RequestRefundUseCase } from "@application/use-cases/refund/request-refund.use-case.ts";
+import { ReviewRefundUseCase } from "@application/use-cases/refund/review-refund.use-case.ts";
+import { IssueRefundUseCase } from "@application/use-cases/refund/issue-refund.use-case.ts";
+import { RetryRefundUseCase } from "@application/use-cases/refund/retry-refund.use-case.ts";
+import { RefundNotificationService } from "@application/services/refund-notification.service.ts";
 import { RazorpayService } from "@infrastructure/services/razorpay.service.ts";
 import { WalletRepository } from "@infrastructure/repositories/wallet.repository.ts";
 import { WalletUseCase } from "@application/use-cases/wallet/wallet.use-case.ts";
@@ -35,6 +41,30 @@ const notificationUseCase = new CreateNotificationUseCase(
 const gateway = new RazorpayService();
 const billingRepository = new BillingRepository();
 const appointmentRepository = new AppointmentRepository();
+const refundRepository = new RefundRepository();
+const refundNotifications = new RefundNotificationService(notificationUseCase);
+const listRefunds = new ListRefundsUseCase(refundRepository);
+const getRefund = new GetRefundUseCase(refundRepository);
+const requestRefund = new RequestRefundUseCase(
+  refundRepository,
+  refundNotifications,
+);
+const reviewRefund = new ReviewRefundUseCase(
+  refundRepository,
+  refundNotifications,
+);
+const issueRefund = new IssueRefundUseCase(
+  refundRepository,
+  gateway,
+  refundNotifications,
+  walletUseCase,
+  getRefund,
+);
+const retryRefund = new RetryRefundUseCase(
+  refundRepository,
+  getRefund,
+  issueRefund,
+);
 export const billingRouter = BillingRouter(
   new BillingController(
     new ListBillingTransactionsUseCase(billingRepository),
@@ -43,12 +73,12 @@ export const billingRouter = BillingRouter(
     new ListSettlementsUseCase(billingRepository),
     new GetSettlementUseCase(billingRepository),
     new TransitionSettlementUseCase(billingRepository),
-    new RefundUseCase(
-      new RefundRepository(),
-      gateway,
-      notificationUseCase,
-      walletUseCase,
-    ),
+    requestRefund,
+    listRefunds,
+    getRefund,
+    reviewRefund,
+    issueRefund,
+    retryRefund,
     walletUseCase,
     new ListClinicCancellationsUseCase(appointmentRepository),
     new ReviewClinicCancellationUseCase(

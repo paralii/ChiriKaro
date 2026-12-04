@@ -2,7 +2,8 @@ import { PatientAppointmentPaymentsController } from "@presentation/controllers/
 import { PatientAppointmentPaymentsRouter } from "@presentation/routes/patient-appointment-payments.routes.ts";
 import { patientBookingDependencies as dependencies } from "@container/patient-booking.dependencies.ts";
 import { RefundRepository } from "@infrastructure/repositories/refund.repository.ts";
-import { RefundUseCase } from "@application/use-cases/refund/refund.use-case.ts";
+import { HandleRefundWebhookUseCase } from "@application/use-cases/refund/handle-refund-webhook.use-case.ts";
+import { RefundNotificationService } from "@application/services/refund-notification.service.ts";
 import { RazorpayService } from "@infrastructure/services/razorpay.service.ts";
 import { NotificationRepository } from "@infrastructure/repositories/notification.repository.ts";
 import { CreateNotificationUseCase } from "@application/use-cases/notifications/create-notification.use-case.ts";
@@ -19,11 +20,12 @@ export const patientAppointmentPaymentsRouter =
       dependencies.handleAppointmentPaymentWebhook,
       dependencies.getAppointmentPaymentStatus,
       dependencies.handleBookingPaymentWebhook,
-      new RefundUseCase(
+      new HandleRefundWebhookUseCase(
         new RefundRepository(),
         new RazorpayService(),
-        new CreateNotificationUseCase(new NotificationRepository()),
-        new WalletUseCase(new WalletRepository()),
+        new RefundNotificationService(
+          new CreateNotificationUseCase(new NotificationRepository()),
+        ),
       ),
       new WalletTopupUseCase(
         new RazorpayService(),

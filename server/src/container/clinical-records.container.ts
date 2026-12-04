@@ -3,7 +3,9 @@ import { MongoUserRepository } from "@infrastructure/repositories/user.repositor
 import { ClinicRepository } from "@infrastructure/repositories/clinic.repository.ts";
 import { TokenService } from "@infrastructure/services/jwt/jwt.token.service.ts";
 import { AuthMiddleware } from "@presentation/middleware/auth.middleware.ts";
-import { ClinicalRecordsController } from "@presentation/controllers/clinical-records.controller.ts";
+import { PatientHealthRecordController } from "@presentation/controllers/patient-health-record.controller.ts";
+import { ClinicalFollowUpController } from "@presentation/controllers/clinical-follow-up.controller.ts";
+import { TreatmentPlanController } from "@presentation/controllers/treatment-plan.controller.ts";
 import { ListPatientHealthRecordsUseCase } from "@application/use-cases/patient/list-patient-health-record.use-case.ts";
 import { UploadPatientHealthRecordUseCase } from "@application/use-cases/patient/upload-patient-health-record.use-case.ts";
 import { ReadPatientHealthRecordUseCase } from "@application/use-cases/patient/read-patient-health-record.use-case.ts";
@@ -34,7 +36,13 @@ const patientHealthRecordRepository = new PatientHealthRecordRepository();
 const patientHealthRecordStorage = new CloudinaryDocumentStorage(
   "patient-health-records",
 );
-const controller = new ClinicalRecordsController(
+const followUps = createClinicalFollowUpUseCases(
+  new ClinicalFollowUpsService(new ClinicalRecordsRepository(), clinics),
+);
+const plans = createTreatmentPlanUseCases(
+  new TreatmentPlansService(new ClinicalRecordsRepository()),
+);
+const records = new PatientHealthRecordController(
   new ListPatientHealthRecordsUseCase(
     patientHealthRecordRepository,
     patientHealthRecordStorage,
@@ -51,25 +59,25 @@ const controller = new ClinicalRecordsController(
     patientHealthRecordRepository,
     patientHealthRecordStorage,
   ),
-  createClinicalFollowUpUseCases(
-    new ClinicalFollowUpsService(new ClinicalRecordsRepository(), clinics),
-  ),
-  createTreatmentPlanUseCases(
-    new TreatmentPlansService(new ClinicalRecordsRepository()),
-  ),
+  followUps,
 );
 export const doctorClinicalRecordsRouter = DoctorClinicalRecordsRouter(
-  controller,
+  records,
+  new ClinicalFollowUpController(followUps),
+  new TreatmentPlanController(plans),
   auth.authenticate,
   auth.authorize(Role.DOCTOR),
 );
 export const patientClinicalRecordsRouter = PatientClinicalRecordsRouter(
-  controller,
+  records,
+  new ClinicalFollowUpController(followUps),
+  new TreatmentPlanController(plans),
   auth.authenticate,
   auth.authorize(Role.PATIENT),
 );
 export const clinicClinicalRecordsRouter = ClinicClinicalRecordsRouter(
-  controller,
+  new ClinicalFollowUpController(followUps),
+  new TreatmentPlanController(plans),
   auth.authenticate,
   auth.authorize(Role.CLINIC_ADMIN, Role.STAFF),
 );

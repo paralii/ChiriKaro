@@ -2,13 +2,13 @@ import { PatientAppointmentPaymentsController } from "@presentation/controllers/
 import { PatientAppointmentPaymentsRouter } from "@presentation/routes/patient-appointment-payments.routes.ts";
 import { patientBookingDependencies as dependencies } from "@container/patient-booking.dependencies.ts";
 import { RefundRepository } from "@infrastructure/repositories/refund.repository.ts";
-import { RefundUseCase } from "@application/use-cases/billing/refund.use-case.ts";
+import { RefundUseCase } from "@application/use-cases/refund/refund.use-case.ts";
 import { RazorpayService } from "@infrastructure/services/razorpay.service.ts";
 import { NotificationRepository } from "@infrastructure/repositories/notification.repository.ts";
 import { NotificationUseCase } from "@application/use-cases/notifications/notification.use-case.ts";
 import { WalletRepository } from "@infrastructure/repositories/wallet.repository.ts";
-import { WalletUseCase } from "@application/use-cases/billing/wallet.use-case.ts";
-import { WalletTopupUseCase } from "@application/use-cases/billing/wallet-topup.use-case.ts";
+import { WalletUseCase } from "@application/use-cases/wallet/wallet.use-case.ts";
+import { WalletTopupUseCase } from "@application/use-cases/wallet-topup/wallet-topup.use-case.ts";
 
 export const patientAppointmentPaymentsRouter =
   PatientAppointmentPaymentsRouter(

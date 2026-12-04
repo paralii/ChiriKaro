@@ -15,7 +15,7 @@ import {
 import { AppointmentPaymentModel } from "@infrastructure/database/mongodb/models/AppointmentPaymentModel.ts";
 import { WalletLedgerEntryModel } from "@infrastructure/database/mongodb/models/WalletLedgerEntryModel.ts";
 import type { IPaymentGateway } from "@application/interfaces/services/IPaymentGateway.ts";
-import type { IWalletUseCase } from "@application/interfaces/use-cases/IWalletUseCase.ts";
+import type { IWalletUseCase } from "@application/interfaces/use-cases/wallet/IWalletUseCase.ts";
 import {
   BadRequestError,
   ConflictError,

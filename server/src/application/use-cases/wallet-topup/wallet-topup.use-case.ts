@@ -1,7 +1,7 @@
 import { Types } from "mongoose";
 import type { IPaymentGateway } from "@application/interfaces/services/IPaymentGateway.ts";
-import type { IWalletUseCase } from "@application/interfaces/use-cases/IWalletUseCase.ts";
-import type { IWalletTopupUseCase, WalletTopupDTO, WalletTopupOrderDTO } from "@application/interfaces/use-cases/IWalletTopupUseCase.ts";
+import type { IWalletUseCase } from "@application/interfaces/use-cases/wallet/IWalletUseCase.ts";
+import type { IWalletTopupUseCase, WalletTopupDTO, WalletTopupOrderDTO } from "@application/interfaces/use-cases/wallet-topup/IWalletTopupUseCase.ts";
 import { WalletTopupModel, type IWalletTopupDocument } from "@infrastructure/database/mongodb/models/WalletTopupModel.ts";
 import { BadRequestError, ConflictError, NotFoundError } from "@shared/errors/index.ts";
 

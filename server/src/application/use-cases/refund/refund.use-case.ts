@@ -1,10 +1,10 @@
 import type { IRefundRepository } from "@application/interfaces/repositories/IRefundRepository.ts";
-import type { IRefundUseCase } from "@application/interfaces/use-cases/IRefundUseCase.ts";
+import type { IRefundUseCase } from "@application/interfaces/use-cases/refund/IRefundUseCase.ts";
 import type { RefundDTO, RefundFilters, RefundPageDTO } from "@application/dto/billing/financial-contracts.dto.ts";
 import type { IPaymentGateway } from "@application/interfaces/services/IPaymentGateway.ts";
 import { RefundStatus } from "@domain/enum/refund-status.enum.ts";
 import { RefundDestination } from "@domain/enum/refund-destination.enum.ts";
-import type { IWalletUseCase } from "@application/interfaces/use-cases/IWalletUseCase.ts";
+import type { IWalletUseCase } from "@application/interfaces/use-cases/wallet/IWalletUseCase.ts";
 import { BadRequestError, ConflictError, NotFoundError } from "@shared/errors/index.ts";
 import type { INotificationUseCase } from "@application/interfaces/use-cases/INotificationUseCase.ts";
 import { NotificationType } from "@domain/enum/notification-type.enum.ts";

@@ -13,7 +13,7 @@ import { AppointmentPaymentRepository } from "@infrastructure/repositories/appoi
 import { PatientAppointmentsUseCase } from "@application/use-cases/patient/patient-appointments.use-case.ts";
 import { AuthMiddleware } from "@presentation/middleware/auth.middleware.ts";
 import { WalletRepository } from "@infrastructure/repositories/wallet.repository.ts";
-import { WalletUseCase } from "@application/use-cases/billing/wallet.use-case.ts";
+import { WalletUseCase } from "@application/use-cases/wallet/wallet.use-case.ts";
 import { NotificationRepository } from "@infrastructure/repositories/notification.repository.ts";
 import { NotificationUseCase } from "@application/use-cases/notifications/notification.use-case.ts";
 

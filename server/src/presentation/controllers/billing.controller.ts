@@ -13,12 +13,12 @@ import type { ICreateSettlementUseCase } from "@application/interfaces/use-cases
 import type { IListSettlementsUseCase } from "@application/interfaces/use-cases/billing/IListSettlementsUseCase.ts";
 import type { IGetSettlementUseCase } from "@application/interfaces/use-cases/billing/IGetSettlementUseCase.ts";
 import type { ITransitionSettlementUseCase } from "@application/interfaces/use-cases/billing/ITransitionSettlementUseCase.ts";
-import type { IRefundUseCase } from "@application/interfaces/use-cases/IRefundUseCase.ts";
-import type { IWalletUseCase } from "@application/interfaces/use-cases/IWalletUseCase.ts";
+import type { IRefundUseCase } from "@application/interfaces/use-cases/refund/IRefundUseCase.ts";
+import type { IWalletUseCase } from "@application/interfaces/use-cases/wallet/IWalletUseCase.ts";
 import { RefundStatus } from "@domain/enum/refund-status.enum.ts";
 import { RefundDestination } from "@domain/enum/refund-destination.enum.ts";
 import type { IClinicCancellationUseCase } from "@application/interfaces/use-cases/IClinicCancellationUseCase.ts";
-import type { IWalletTopupUseCase } from "@application/interfaces/use-cases/IWalletTopupUseCase.ts";
+import type { IWalletTopupUseCase } from "@application/interfaces/use-cases/wallet-topup/IWalletTopupUseCase.ts";
 import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { BadRequestError, ForbiddenError } from "@shared/errors/index.ts";
 const stringQuery = (value: unknown): string | null =>

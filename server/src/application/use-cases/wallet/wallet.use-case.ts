@@ -1,5 +1,5 @@
 import type { IWalletRepository } from "@application/interfaces/repositories/IWalletRepository.ts";
-import type { IWalletUseCase } from "@application/interfaces/use-cases/IWalletUseCase.ts";
+import type { IWalletUseCase } from "@application/interfaces/use-cases/wallet/IWalletUseCase.ts";
 import type { WalletBalanceDTO, WalletFilters, WalletLedgerPageDTO } from "@application/dto/billing/financial-contracts.dto.ts";
 import { BadRequestError } from "@shared/errors/index.ts";
 

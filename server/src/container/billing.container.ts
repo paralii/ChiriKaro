@@ -12,15 +12,15 @@ import { TokenService } from "@infrastructure/services/jwt/jwt.token.service.ts"
 import { MongoUserRepository } from "@infrastructure/repositories/user.repository.ts";
 import { ClinicRepository } from "@infrastructure/repositories/clinic.repository.ts";
 import { RefundRepository } from "@infrastructure/repositories/refund.repository.ts";
-import { RefundUseCase } from "@application/use-cases/billing/refund.use-case.ts";
+import { RefundUseCase } from "@application/use-cases/refund/refund.use-case.ts";
 import { RazorpayService } from "@infrastructure/services/razorpay.service.ts";
 import { WalletRepository } from "@infrastructure/repositories/wallet.repository.ts";
-import { WalletUseCase } from "@application/use-cases/billing/wallet.use-case.ts";
+import { WalletUseCase } from "@application/use-cases/wallet/wallet.use-case.ts";
 import { NotificationUseCase } from "@application/use-cases/notifications/notification.use-case.ts";
 import { NotificationRepository } from "@infrastructure/repositories/notification.repository.ts";
 import { AppointmentRepository } from "@infrastructure/repositories/appointment.repository.ts";
 import { ClinicCancellationUseCase } from "@application/use-cases/clinic/clinic-cancellation.use-case.ts";
-import { WalletTopupUseCase } from "@application/use-cases/billing/wallet-topup.use-case.ts";
+import { WalletTopupUseCase } from "@application/use-cases/wallet-topup/wallet-topup.use-case.ts";
 const auth = new AuthMiddleware({ tokenService: new TokenService(), userRepository: new MongoUserRepository(), clinicRepository: new ClinicRepository() });
 const walletRepository = new WalletRepository();
 const walletUseCase = new WalletUseCase(walletRepository);

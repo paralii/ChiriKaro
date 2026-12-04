@@ -4,8 +4,8 @@ import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { ValidationError } from "@shared/errors/index.ts";
 import { MESSAGES } from "@shared/constants/messages.constants.ts";
 import type { PatientBookingCheckoutUseCase } from "@application/use-cases/patient/patient-booking-checkout.use-case.ts";
-import type { IRefundUseCase } from "@application/interfaces/use-cases/IRefundUseCase.ts";
-import type { IWalletTopupUseCase } from "@application/interfaces/use-cases/IWalletTopupUseCase.ts";
+import type { IRefundUseCase } from "@application/interfaces/use-cases/refund/IRefundUseCase.ts";
+import type { IWalletTopupUseCase } from "@application/interfaces/use-cases/wallet-topup/IWalletTopupUseCase.ts";
 
 type RawBodyRequest = Request & { rawBody?: Buffer };
 

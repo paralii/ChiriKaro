@@ -1,7 +1,7 @@
 import type { IAppointmentRepository } from "@application/interfaces/repositories/IAppointmentRepository.ts";
 import type { IClinicCancellationUseCase } from "@application/interfaces/use-cases/IClinicCancellationUseCase.ts";
 import type { ClinicCancellationDTO } from "@application/dto/patient/appointment.dto.ts";
-import type { IWalletUseCase } from "@application/interfaces/use-cases/IWalletUseCase.ts";
+import type { IWalletUseCase } from "@application/interfaces/use-cases/wallet/IWalletUseCase.ts";
 import type { INotificationUseCase } from "@application/interfaces/use-cases/INotificationUseCase.ts";
 import { NotificationType } from "@domain/enum/notification-type.enum.ts";
 import { BadRequestError, ConflictError } from "@shared/errors/index.ts";

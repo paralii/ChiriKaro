@@ -19,7 +19,7 @@ import type { IPatientAppointmentsUseCase } from "@application/interfaces/use-ca
 import { BOOKING_DEFAULTS } from "@domain/policies/booking-concurrency.policy.ts";
 import { APPOINTMENT_CHANGE_POLICY } from "@domain/policies/appointment-change.policy.ts";
 import type { IAppointmentPaymentRepository } from "@application/interfaces/repositories/IAppointmentPaymentRepository.ts";
-import type { IWalletUseCase } from "@application/interfaces/use-cases/IWalletUseCase.ts";
+import type { IWalletUseCase } from "@application/interfaces/use-cases/wallet/IWalletUseCase.ts";
 import type { INotificationUseCase } from "@application/interfaces/use-cases/INotificationUseCase.ts";
 import { NotificationType } from "@domain/enum/notification-type.enum.ts";
 import {

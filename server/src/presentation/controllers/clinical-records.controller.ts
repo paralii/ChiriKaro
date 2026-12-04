@@ -2,14 +2,22 @@ import { MESSAGES } from "@shared/constants/messages.constants.ts";
 import type { NextFunction, Request, Response } from "express";
 import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { BadRequestError } from "@shared/errors/index.ts";
-import type { PatientHealthRecordUseCase } from "@application/use-cases/patient/patient-health-record.use-case.ts";
+import type { IListPatientHealthRecordsUseCase } from "@application/interfaces/use-cases/patient/IListPatientHealthRecordsUseCase.ts";
+import type { IUploadPatientHealthRecordUseCase } from "@application/interfaces/use-cases/patient/IUploadPatientHealthRecordUseCase.ts";
+import type { IReadPatientHealthRecordUseCase } from "@application/interfaces/use-cases/patient/IReadPatientHealthRecordUseCase.ts";
+import type { IRemovePatientHealthRecordUseCase } from "@application/interfaces/use-cases/patient/IRemovePatientHealthRecordUseCase.ts";
 import type { createClinicalFollowUpUseCases } from "@application/use-cases/clinical-records/clinical-follow-ups.use-case.ts";
 import type { createTreatmentPlanUseCases } from "@application/use-cases/clinical-records/treatment-plans.use-case.ts";
 
 export class ClinicalRecordsController {
   constructor(
-    private readonly healthRecords: PatientHealthRecordUseCase,
-    private readonly followUps: ReturnType<typeof createClinicalFollowUpUseCases>,
+    private readonly listHealthRecordsUseCase: IListPatientHealthRecordsUseCase,
+    private readonly uploadHealthRecordUseCase: IUploadPatientHealthRecordUseCase,
+    private readonly readHealthRecordUseCase: IReadPatientHealthRecordUseCase,
+    private readonly removeHealthRecordUseCase: IRemovePatientHealthRecordUseCase,
+    private readonly followUps: ReturnType<
+      typeof createClinicalFollowUpUseCases
+    >,
     private readonly plans: ReturnType<typeof createTreatmentPlanUseCases>,
   ) {}
   listHealthRecords = async (
@@ -23,7 +31,7 @@ export class ClinicalRecordsController {
       ApiResponse.success(
         res,
         MESSAGES.response.healthRecordsRetrieved,
-        await this.healthRecords.list(req.user.sub),
+        await this.listHealthRecordsUseCase.execute(req.user.sub),
       );
     } catch (e) {
       next(e);
@@ -35,15 +43,18 @@ export class ClinicalRecordsController {
     next: NextFunction,
   ) => {
     try {
-      const patientUserId = await this.followUps.patientForDoctorConsultation.execute(
-        String(req.params.consultationId ?? ""),
-        String(req.user!.clinicId ?? ""),
-        req.user!.sub,
-      );
+      const patientUserId =
+        await this.followUps.patientForDoctorConsultation.execute(
+          String(req.params.consultationId ?? ""),
+          String(req.user!.clinicId ?? ""),
+          req.user!.sub,
+        );
       ApiResponse.success(
         res,
         MESSAGES.response.healthRecordsRetrieved,
-        patientUserId ? await this.healthRecords.list(patientUserId) : [],
+        patientUserId
+          ? await this.listHealthRecordsUseCase.execute(patientUserId)
+          : [],
       );
     } catch (e) {
       next(e);
@@ -55,14 +66,18 @@ export class ClinicalRecordsController {
     next: NextFunction,
   ) => {
     try {
-      const patientUserId = await this.followUps.patientForDoctorConsultation.execute(
-        String(req.params.consultationId ?? ""),
-        String(req.user!.clinicId ?? ""),
-        req.user!.sub,
-      );
+      const patientUserId =
+        await this.followUps.patientForDoctorConsultation.execute(
+          String(req.params.consultationId ?? ""),
+          String(req.user!.clinicId ?? ""),
+          req.user!.sub,
+        );
       if (!patientUserId || typeof req.params.recordId !== "string")
         throw new BadRequestError(MESSAGES.request.healthRecordIsInvalid);
-      const file = await this.healthRecords.read(patientUserId, req.params.recordId);
+      const file = await this.readHealthRecordUseCase.execute(
+        patientUserId,
+        req.params.recordId,
+      );
       res.setHeader("Content-Type", file.contentType);
       res.setHeader(
         "Content-Disposition",
@@ -86,7 +101,7 @@ export class ClinicalRecordsController {
       ApiResponse.created(
         res,
         MESSAGES.response.healthRecordUploaded,
-        await this.healthRecords.upload(
+        await this.uploadHealthRecordUseCase.execute(
           req.user.sub,
           req.get("X-File-Name") ?? "",
           req.get("Content-Type") ?? "",
@@ -106,7 +121,7 @@ export class ClinicalRecordsController {
     try {
       if (!req.user?.sub || typeof req.params.recordId !== "string")
         throw new BadRequestError(MESSAGES.request.healthRecordIsInvalid);
-      const file = await this.healthRecords.read(
+      const file = await this.readHealthRecordUseCase.execute(
         req.user.sub,
         req.params.recordId,
       );
@@ -130,7 +145,10 @@ export class ClinicalRecordsController {
     try {
       if (!req.user?.sub || typeof req.params.recordId !== "string")
         throw new BadRequestError(MESSAGES.request.healthRecordIsInvalid);
-      await this.healthRecords.remove(req.user.sub, req.params.recordId);
+      await this.removeHealthRecordUseCase.execute(
+        req.user.sub,
+        req.params.recordId,
+      );
       ApiResponse.success(res, MESSAGES.response.healthRecordRemoved);
     } catch (e) {
       next(e);
@@ -307,7 +325,9 @@ export class ClinicalRecordsController {
       ApiResponse.success(
         res,
         MESSAGES.response.clinicTreatmentPlansRetrieved,
-        await this.plans.listClinicPlans.execute(String(req.user!.clinicId ?? "")),
+        await this.plans.listClinicPlans.execute(
+          String(req.user!.clinicId ?? ""),
+        ),
       );
     } catch (e) {
       next(e);

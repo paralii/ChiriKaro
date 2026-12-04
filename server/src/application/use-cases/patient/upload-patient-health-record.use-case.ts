@@ -4,9 +4,11 @@ import type { IPatientHealthRecordRepository } from "@application/interfaces/rep
 import type { PatientHealthRecordCategory } from "@infrastructure/database/mongodb/models/PatientHealthRecordModel.ts";
 import {
   BadRequestError,
-  NotFoundError,
   ValidationError,
 } from "@shared/errors/index.ts";
+
+import type { PatientHealthRecordView } from "@application/dto/patient/patient-health-record.dto.ts";
+import type { IUploadPatientHealthRecordUseCase } from "@application/interfaces/use-cases/patient/IUploadPatientHealthRecordUseCase.ts";
 
 const CATEGORIES = [
   "DENTAL_X_RAYS",
@@ -18,14 +20,6 @@ const CATEGORIES = [
   "OTHER_DOCUMENTS",
 ] as const;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
-export type PatientHealthRecordView = {
-  id: string;
-  category: PatientHealthRecordCategory | null;
-  fileName: string;
-  contentType: string;
-  fileSize: number;
-  uploadedAt: Date;
-};
 const safeName = (value: string) => {
   let decoded = value;
   try {
@@ -41,26 +35,13 @@ const safeName = (value: string) => {
     .slice(0, 180);
 };
 
-export class PatientHealthRecordUseCase {
+export class UploadPatientHealthRecordUseCase implements IUploadPatientHealthRecordUseCase {
   constructor(
     private readonly records: IPatientHealthRecordRepository,
     private readonly storage: IDocumentStorage,
   ) {}
 
-  async list(patientUserId: string): Promise<PatientHealthRecordView[]> {
-    if (!Types.ObjectId.isValid(patientUserId))
-      throw new BadRequestError("Patient identity is invalid");
-    const records = await this.records.list(patientUserId);
-    return records.map(
-      ({ documentKey: _key, patientUserId: _patientId, ...record }) => {
-        void _patientId;
-        void _key;
-        return record;
-      },
-    );
-  }
-
-  async upload(
+  async execute(
     patientUserId: string,
     fileName: string,
     contentType: string,
@@ -106,30 +87,5 @@ export class PatientHealthRecordUseCase {
       await this.storage.delete(documentKey);
       throw error;
     }
-  }
-
-  async read(patientUserId: string, recordId: string) {
-    if (
-      !Types.ObjectId.isValid(patientUserId) ||
-      !Types.ObjectId.isValid(recordId)
-    )
-      throw new NotFoundError("Health record");
-    const record = await this.records.findForPatient(recordId, patientUserId);
-    if (!record) throw new NotFoundError("Health record");
-    const file = await this.storage.read(record.documentKey);
-    return { ...file, fileName: record.fileName };
-  }
-
-  async remove(patientUserId: string, recordId: string): Promise<void> {
-    if (
-      !Types.ObjectId.isValid(patientUserId) ||
-      !Types.ObjectId.isValid(recordId)
-    )
-      throw new NotFoundError("Health record");
-    const record = await this.records.findForPatient(recordId, patientUserId);
-    if (!record) throw new NotFoundError("Health record");
-    await this.storage.delete(record.documentKey);
-    const removed = await this.records.deleteForPatient(recordId, patientUserId);
-    if (!removed) throw new NotFoundError("Health record");
   }
 }

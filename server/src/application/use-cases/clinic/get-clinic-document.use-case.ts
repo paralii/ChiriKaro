@@ -18,12 +18,13 @@ export class GetClinicDocumentUseCase implements IGetClinicDocumentUseCase {
   ): Promise<StoredClinicDocument> {
     if (!/^[a-f\d]{24}$/i.test(clinicId))
       throw new BadRequestError("Clinic id is invalid");
-    const clinic = await this._clinicRepository.findById(clinicId);
-    if (!clinic) throw new NotFoundError("Clinic");
-    const document = clinic.documents.find(
-      (item) => item.documentType === documentType,
+    if (typeof documentType !== "string" || !documentType.trim())
+      throw new BadRequestError("Document type is invalid");
+    const documentKey = await this._clinicRepository.findDocumentKeyByType(
+      clinicId,
+      documentType,
     );
-    if (!document) throw new NotFoundError("Clinic document");
-    return this._storage.read(document.documentKey);
+    if (!documentKey) throw new NotFoundError("Clinic document");
+    return this._storage.read(documentKey);
   }
 }

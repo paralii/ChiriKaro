@@ -1,3 +1,6 @@
+export const ACCOUNT_SUSPENDED_MESSAGE =
+  "This account has been suspended and cannot be used right now. Please contact support for help.";
+
 export const MESSAGES = {
   response: {
     transactionsRetrieved: "Transactions retrieved",

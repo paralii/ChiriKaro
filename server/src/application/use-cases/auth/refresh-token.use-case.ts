@@ -8,6 +8,7 @@ import type { IUserRepository } from "@application/interfaces/repositories/IUser
 import type { IClinicRepository } from "@application/interfaces/repositories/IClinicRepository.ts";
 import type { ITokenService } from "@application/interfaces/services/ITokenService.ts";
 import type { IRefreshTokenUseCase } from "@application/interfaces/use-cases/auth/IRefreshTokenUseCase.ts";
+import { ACCOUNT_SUSPENDED_MESSAGE } from "@shared/constants/messages.constants.ts";
 
 export class RefreshTokenUseCase implements IRefreshTokenUseCase {
   constructor(
@@ -21,9 +22,11 @@ export class RefreshTokenUseCase implements IRefreshTokenUseCase {
 
     const user = await this._userRepository.findById(payload.sub);
 
-    if (!user || user.status !== UserStatus.ACTIVE) {
+    if (!user) {
       throw new UnauthorizedError("Invalid refresh token");
     }
+    if (user.status !== UserStatus.ACTIVE)
+      throw new UnauthorizedError(ACCOUNT_SUSPENDED_MESSAGE);
 
     if (user.role !== Role.PATIENT && user.role !== Role.SUPER_ADMIN) {
       if (!user.clinicId) throw new UnauthorizedError("Invalid refresh token");

@@ -11,6 +11,7 @@ import type {
 } from "@application/interfaces/services/ITokenService.ts";
 import type { ILoginUseCase } from "@application/interfaces/use-cases/auth/ILoginUseCase.ts";
 import { normalizeValidatedEmail } from "@shared/utils/email-validation.ts";
+import { ACCOUNT_SUSPENDED_MESSAGE } from "@shared/constants/messages.constants.ts";
 
 export class LoginUseCase implements ILoginUseCase {
   constructor(
@@ -27,7 +28,7 @@ export class LoginUseCase implements ILoginUseCase {
       throw new UnauthorizedError("Invalid email");
     }
     if (user.status !== UserStatus.ACTIVE) {
-      throw new UnauthorizedError("This account is not active");
+      throw new UnauthorizedError(ACCOUNT_SUSPENDED_MESSAGE);
     }
     if (!user.isEmailVerified) {
       throw new UnauthorizedError("Email not verified");

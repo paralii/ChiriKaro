@@ -14,6 +14,7 @@ import type { OAuthProfile } from "@application/interfaces/services/IOAuthServic
 
 import type { GoogleAuthResponseDTO } from "@application/dto/auth/oauth.dto.ts";
 import type { IGoogleAuthUseCase } from "@application/interfaces/use-cases/auth/IGoogleAuthUseCase.ts";
+import { ACCOUNT_SUSPENDED_MESSAGE } from "@shared/constants/messages.constants.ts";
 
 export class GoogleAuthUseCase implements IGoogleAuthUseCase {
   constructor(
@@ -79,7 +80,7 @@ export class GoogleAuthUseCase implements IGoogleAuthUseCase {
     }
 
     if (user.status !== UserStatus.ACTIVE) {
-      throw new UnauthorizedError("Your account is not active");
+      throw new UnauthorizedError(ACCOUNT_SUSPENDED_MESSAGE);
     }
 
     const tokenPayload: TokenPayload = {

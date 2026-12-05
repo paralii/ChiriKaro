@@ -12,6 +12,7 @@ import type { IUserRepository } from "@application/interfaces/repositories/IUser
 import type { IClinicRepository } from "@application/interfaces/repositories/IClinicRepository.ts";
 
 import { UnauthorizedError, ForbiddenError } from "@shared/errors/index.ts";
+import { ACCOUNT_SUSPENDED_MESSAGE } from "@shared/constants/messages.constants.ts";
 
 export interface AuthMiddlewareDependencies {
   tokenService: ITokenService;
@@ -47,7 +48,7 @@ export class AuthMiddleware {
       const user = await this.dependencies.userRepository.findById(payload.sub);
 
       if (!user || user.status !== UserStatus.ACTIVE) {
-        next(new ForbiddenError("This account is not active"));
+        next(new ForbiddenError(user ? ACCOUNT_SUSPENDED_MESSAGE : "This account could not be found."));
         return;
       }
 

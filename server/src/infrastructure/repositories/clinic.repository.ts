@@ -57,6 +57,30 @@ export class ClinicRepository
     return doc ? this.toDomain(doc) : null;
   }
 
+  async findDocumentKeyByType(
+    id: string,
+    documentType: string,
+  ): Promise<string | null> {
+    const doc = await this.model
+      .findById(id)
+      .select({ documents: 1 })
+      .lean()
+      .exec();
+    if (!doc || !Array.isArray(doc.documents)) return null;
+    const normalize = (value: unknown) =>
+      typeof value === "string"
+        ? value.trim().replace(/[ _-]+/g, "_").toLocaleLowerCase("en-US")
+        : "";
+    const requestedType = normalize(documentType);
+    if (!requestedType) return null;
+    const entry = doc.documents.find(
+      (item) => normalize(item?.documentType) === requestedType,
+    );
+    return typeof entry?.documentKey === "string" && entry.documentKey.trim()
+      ? entry.documentKey
+      : null;
+  }
+
   async findAll(): Promise<Clinic[]> {
     const docs = await this.model.find().exec();
     return docs.map((doc) => this.toDomain(doc));

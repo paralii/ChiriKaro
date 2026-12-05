@@ -26,6 +26,7 @@ export class WalletController {
     private readonly confirmTestWalletTopupUseCase: IConfirmTestWalletTopupUseCase,
     private readonly getWalletBalanceUseCase: IGetWalletBalanceUseCase,
     private readonly getWalletLedgerUseCase: IGetWalletLedgerUseCase,
+    private readonly listWalletsUseCase: IGetWalletBalanceUseCase,
   ) {}
 
   createWalletTopup = async (
@@ -128,6 +129,19 @@ export class WalletController {
     } catch (error) {
       next(error);
     }
+  };
+
+  wallets = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (req.user!.role !== Role.SUPER_ADMIN) throw new BadRequestError("Wallet directory is restricted to super admins");
+      const ownerType = stringQuery(req.query.ownerType);
+      if (ownerType && ownerType !== "PATIENT" && ownerType !== "CLINIC") throw new BadRequestError("Wallet owner type is invalid");
+      const page = pageQuery(req.query.page, 1);
+      const limit = pageQuery(req.query.limit, 20);
+      if (page < 1 || limit < 1 || limit > 100) throw new BadRequestError("Page must be positive and limit must be between 1 and 100");
+      const result = await this.listWalletsUseCase.list({ page, limit, ownerType: ownerType as "PATIENT" | "CLINIC" | null });
+      ApiResponse.paginated(res, "Wallets retrieved", result.items, { page: result.page, limit: result.limit, totalItems: result.totalItems, totalPages: result.totalPages });
+    } catch (error) { next(error); }
   };
 
   walletLedger = async (

@@ -32,7 +32,7 @@ export default function AdminRefundsPage() {
   return <>
     <Notices error={error} />
     <Card className="overflow-hidden">
-      <SectionHeading title="Refund oversight" description="Cross-clinic read-only view. Clinic admins review and issue refunds for their clinic." action={<Badge>{totalItems} RECORDS</Badge>} />
+      <SectionHeading title="Refund oversight" description="Monitor refund requests across clinics, including review status, amount, destination, and processing outcome. Clinic admins review and issue refunds." action={<Badge>{totalItems} RECORDS</Badge>} />
       <div className="flex flex-wrap items-end gap-3 bg-page px-4 py-4 sm:mx-4 sm:mt-4 sm:rounded-lg sm:px-4">
         <label className="grid min-w-56 gap-2 text-sm font-medium text-text-secondary">Status<Select value={statusDraft} onChange={(e) => setStatusDraft(e.target.value)}><option value="">All statuses</option>{['PENDING_REVIEW','APPROVED','PROCESSING','SUCCEEDED','FAILED','REJECTED'].map((x) => <option key={x}>{x}</option>)}</Select></label>
         <Button size="sm" disabled={busy} onClick={() => { setStatus(statusDraft); setPage(1); }}>Apply filter</Button>

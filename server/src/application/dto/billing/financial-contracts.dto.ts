@@ -46,6 +46,14 @@ export interface WalletBalanceDTO {
   asOf: string;
 }
 
+export type WalletOwnerType = "PATIENT" | "CLINIC";
+export interface WalletListFilters {
+  page: number;
+  limit: number;
+  ownerType: WalletOwnerType | null;
+}
+export type WalletListDTO = PageDTO<WalletBalanceDTO>;
+
 export interface WalletFilters {
   page: number;
   limit: number;

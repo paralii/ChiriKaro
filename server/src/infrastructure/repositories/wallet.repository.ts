@@ -4,6 +4,8 @@ import type {
   WalletBalanceDTO,
   WalletLedgerEntryDTO,
   WalletLedgerPageDTO,
+  WalletListDTO,
+  WalletListFilters,
 } from "@application/dto/billing/financial-contracts.dto.ts";
 import {
   WalletEntryStatus,
@@ -30,6 +32,19 @@ const toEntry = (
 });
 
 export class WalletRepository implements IWalletRepository {
+  async list(filters: WalletListFilters): Promise<WalletListDTO> {
+    const query = filters.ownerType ? { ownerType: filters.ownerType } : {};
+    const [wallets, totalItems] = await Promise.all([
+      WalletModel.find(query).sort({ updatedAt: -1, _id: -1 })
+        .skip((filters.page - 1) * filters.limit).limit(filters.limit).lean().exec(),
+      WalletModel.countDocuments(query).exec(),
+    ]);
+    const items = await Promise.all(wallets.map(async (wallet) => {
+      const balance = await this.balance(wallet.ownerId.toString(), wallet.ownerType);
+      return { ...balance, availableMinor: wallet.availableMinor, pendingMinor: wallet.pendingMinor, asOf: wallet.updatedAt.toISOString() };
+    }));
+    return { items, page: filters.page, limit: filters.limit, totalItems, totalPages: Math.ceil(totalItems / filters.limit) };
+  }
   async balance(
     ownerId: string,
     ownerType: "PATIENT" | "CLINIC",

@@ -109,6 +109,7 @@ const walletController = new WalletController(
   confirmTestWalletTopup,
   getWalletBalance,
   getWalletLedger,
+  getWalletBalance,
 );
 const refundController = new RefundController(
   requestRefund,

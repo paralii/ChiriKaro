@@ -485,6 +485,34 @@ export class AppointmentRepository implements IAppointmentRepository {
     return docs.map((doc) => this.toDomain(doc));
   }
 
+  async completeForConsultation(
+    appointmentId: string,
+    clinicId: string,
+    completedAt: Date,
+  ): Promise<void> {
+    if (!Types.ObjectId.isValid(appointmentId) || !Types.ObjectId.isValid(clinicId)) return;
+    const appointmentObjectId = new Types.ObjectId(appointmentId);
+    const clinicObjectId = new Types.ObjectId(clinicId);
+    const appointment = await AppointmentModel.findOneAndUpdate(
+      { _id: appointmentObjectId, clinicId: clinicObjectId, status: AppointmentStatus.CONFIRMED },
+      { $set: { status: AppointmentStatus.COMPLETED, updatedAt: completedAt } },
+      { returnDocument: "after" },
+    ).exec();
+    if (!appointment) return;
+    const allocationId = this.allocationId(
+      appointment.clinicId.toString(),
+      appointment.doctorUserId.toString(),
+      appointment.localDate,
+    );
+    await AppointmentDayAllocationModel.updateOne(
+      {
+        _id: allocationId,
+        reservations: { $elemMatch: { appointmentId: appointmentObjectId } },
+      },
+      { $set: { "reservations.$.status": "RELEASED" } },
+    ).exec();
+  }
+
   private allocationId(
     clinicId: string,
     doctorUserId: string,

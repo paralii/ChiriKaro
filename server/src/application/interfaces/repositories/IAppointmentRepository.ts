@@ -42,6 +42,11 @@ export interface IAppointmentRepository {
     clinicId: string,
     localDate: string,
   ): Promise<AppointmentRecord[]>;
+  completeForConsultation(
+    appointmentId: string,
+    clinicId: string,
+    completedAt: Date,
+  ): Promise<void>;
   cancelOwned(
     appointmentId: string,
     patientUserId: string,

@@ -47,8 +47,13 @@ export default function ClinicSetupPage() {
     void run(async () => {
       const saved = await clinicService.getProfile();
       setProfile({ ...saved, workingHours: normalizeWorkingHours(saved.workingHours) });
-      setDoctorAssignments(await clinicService.listDoctorSpecializationAssignments());
-      setDoctorSchedules(await clinicService.listDoctorSchedules());
+      if (saved.setupStatus === 'VERIFIED' || saved.status === 'APPROVED') {
+        setDoctorAssignments(await clinicService.listDoctorSpecializationAssignments());
+        setDoctorSchedules(await clinicService.listDoctorSchedules());
+      } else {
+        setDoctorAssignments([]);
+        setDoctorSchedules([]);
+      }
     }, { fallback: 'Could not load clinic setup.' });
   }, [run]);
 
@@ -107,6 +112,7 @@ export default function ClinicSetupPage() {
     }))
     : [];
   const reviewPending = profile?.setupStatus === 'PENDING_VERIFICATION';
+  const clinicApproved = profile?.setupStatus === 'VERIFIED' || profile?.status === 'APPROVED';
   const editingDisabled = busy || reviewPending || profile?.setupStatus === 'VERIFIED';
   const specializationsDisabled = busy || reviewPending;
   const workingHoursDisabled = busy || reviewPending;
@@ -121,9 +127,9 @@ export default function ClinicSetupPage() {
           {reviewPending ? <Notice tone="warning">Your application is under review. Editing and document uploads are disabled until a decision is made.</Notice> : null}
           {profile.setupStatus !== 'VERIFIED' ? <Card className="overflow-hidden pb-5"><SectionHeading title="Clinic location" description="Add the complete location required for clinic verification." /><ClinicProfileForm initial={profile} busy={editingDisabled} onSave={saveProfile} setupOnly /></Card> : null}
           <Card className="overflow-hidden pb-5"><SectionHeading title="Specializations" description={profile.setupStatus === 'VERIFIED' ? 'Manage the services offered by your approved clinic. Assigned specializations must be reassigned before removal.' : 'List the services your clinic provides.'} /><SpecializationsForm initial={profile.specializations} busy={specializationsDisabled} onSave={saveSpecializations} /></Card>
-          <Card className="overflow-hidden pb-5"><SectionHeading title="Doctor specializations" description="Doctor specializations are displayed read-only after onboarding." /><DoctorSpecializationAssignments doctors={doctorAssignments} /></Card>
+          {clinicApproved ? <Card className="overflow-hidden pb-5"><SectionHeading title="Doctor specializations" description="Doctor specializations are displayed read-only after onboarding." /><DoctorSpecializationAssignments doctors={doctorAssignments} /></Card> : null}
           <Card className="overflow-hidden pb-5"><SectionHeading title="Working hours" description="Set the hours patients can contact your clinic. Doctor schedules must fit within these hours." /><WorkingHoursForm initial={profile.workingHours} busy={workingHoursDisabled} onSave={saveHours} /></Card>
-          <Card className="overflow-hidden pb-5"><SectionHeading title="Doctor working hours" description="Doctor working hours are displayed read-only after onboarding." /><ClinicDoctorWorkingHours doctors={doctorSchedules} /></Card>
+          {clinicApproved ? <Card className="overflow-hidden pb-5"><SectionHeading title="Doctor working hours" description="Doctor working hours are displayed read-only after onboarding." /><ClinicDoctorWorkingHours doctors={doctorSchedules} /></Card> : null}
           <Card className="overflow-hidden pb-5">
             <SectionHeading title="Clinic documents" description="Private PDF, JPG, or PNG files up to 10 MB." />
             <DocumentUploader types={['Clinic registration', 'Operating license', 'Insurance certificate', 'Other']} documents={documents} busy={busy} uploadDisabled={editingDisabled} onUpload={upload} onOpen={open} />

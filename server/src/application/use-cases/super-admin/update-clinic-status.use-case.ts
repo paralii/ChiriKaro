@@ -54,7 +54,9 @@ export class UpdateClinicStatusUseCase implements IUpdateClinicStatusUseCase {
 
     switch (status) {
       case ClinicStatus.APPROVED:
-        clinic.approve(dto.reviewerId ?? null);
+        if (clinic.status === ClinicStatus.BLOCKED)
+          clinic.unblock(dto.reviewerId ?? null);
+        else clinic.approve(dto.reviewerId ?? null);
         break;
       case ClinicStatus.REJECTED:
         if (
@@ -68,7 +70,7 @@ export class UpdateClinicStatusUseCase implements IUpdateClinicStatusUseCase {
         clinic.reject(dto.reason, dto.reviewerId ?? null);
         break;
       case ClinicStatus.BLOCKED:
-        clinic.block();
+        clinic.block(dto.reviewerId ?? null);
         break;
       case ClinicStatus.PENDING:
         throw new ConflictError(

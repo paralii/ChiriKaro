@@ -9,6 +9,8 @@ import type { IClinicRepository } from "@application/interfaces/repositories/ICl
 import type { ITokenService } from "@application/interfaces/services/ITokenService.ts";
 import type { IRefreshTokenUseCase } from "@application/interfaces/use-cases/auth/IRefreshTokenUseCase.ts";
 import { ACCOUNT_SUSPENDED_MESSAGE } from "@shared/constants/messages.constants.ts";
+import { CLINIC_BLOCKED_MESSAGE } from "@shared/constants/messages.constants.ts";
+import { ClinicStatus } from "@domain/enum/clinic-status.enum.ts";
 
 export class RefreshTokenUseCase implements IRefreshTokenUseCase {
   constructor(
@@ -31,6 +33,8 @@ export class RefreshTokenUseCase implements IRefreshTokenUseCase {
     if (user.role !== Role.PATIENT && user.role !== Role.SUPER_ADMIN) {
       if (!user.clinicId) throw new UnauthorizedError("Invalid refresh token");
       const clinic = await this._clinicRepository.findById(user.clinicId);
+      if (clinic?.status === ClinicStatus.BLOCKED)
+        throw new UnauthorizedError(CLINIC_BLOCKED_MESSAGE);
       if (!clinic || !canAccessClinicStatus(user.role, clinic.status)) {
         throw new UnauthorizedError("Invalid refresh token");
       }

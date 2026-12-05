@@ -89,6 +89,7 @@ const loginUseCase: ILoginUseCase = new LoginUseCase(
   userRepository,
   passwordService,
   tokenService,
+  clinicRepository,
 );
 
 const logoutUseCase: ILogoutUseCase = new LogoutUseCase(tokenService);
@@ -133,6 +134,7 @@ const resendOtpUseCase: IResendOtpUseCase = new ResendOtpUseCase(
 
 const googleAuthUseCase: IGoogleAuthUseCase = new GoogleAuthUseCase(
   userRepository,
+  clinicRepository,
   tokenService,
 );
 

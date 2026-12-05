@@ -13,6 +13,8 @@ import type { IClinicRepository } from "@application/interfaces/repositories/ICl
 
 import { UnauthorizedError, ForbiddenError } from "@shared/errors/index.ts";
 import { ACCOUNT_SUSPENDED_MESSAGE } from "@shared/constants/messages.constants.ts";
+import { CLINIC_BLOCKED_MESSAGE } from "@shared/constants/messages.constants.ts";
+import { ClinicStatus } from "@domain/enum/clinic-status.enum.ts";
 
 export interface AuthMiddlewareDependencies {
   tokenService: ITokenService;
@@ -62,6 +64,10 @@ export class AuthMiddleware {
           user.clinicId,
         );
 
+        if (clinic?.status === ClinicStatus.BLOCKED) {
+          next(new ForbiddenError(CLINIC_BLOCKED_MESSAGE));
+          return;
+        }
         if (!clinic || !canAccessClinicStatus(user.role, clinic.status)) {
           next(new ForbiddenError("This clinic is not active"));
           return;

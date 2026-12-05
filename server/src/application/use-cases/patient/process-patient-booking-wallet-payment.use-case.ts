@@ -24,6 +24,37 @@ export class ProcessPatientBookingWalletPaymentUseCase implements IProcessPatien
     })
       .lean()
       .exec();
+    const current = await AppointmentBookingIntentModel.findById(source._id).exec();
+    if (!current) throw new NotFoundError("Booking request");
+    if (current.status === "PROCESSING" && previousDebit) {
+      try {
+        const resumed = await this.capturePayment.execute({
+          intent: current,
+          paymentId: current.providerPaymentId ?? `wallet_payment_${current._id.toString()}`,
+        });
+        if (resumed.paymentStatus === "REVIEW")
+          await this.reverseWalletDebit.execute({
+            ownerId: current.patientUserId.toString(),
+            bookingId: current._id.toString(),
+            amountMinor: current.amountMinor,
+          });
+        return resumed;
+      } catch (error) {
+        const latest = await AppointmentBookingIntentModel.findById(current._id).exec();
+        if (latest?.status !== "SUCCEEDED" && latest?.status !== "REVIEW") {
+          await this.reverseWalletDebit.execute({
+            ownerId: current.patientUserId.toString(),
+            bookingId: current._id.toString(),
+            amountMinor: current.amountMinor,
+          }).catch(() => undefined);
+          await AppointmentBookingIntentModel.updateOne(
+            { _id: current._id, status: "PROCESSING" },
+            { $set: { status: "FAILED", reviewReason: "Wallet booking recovery failed and the debit was reversed." } },
+          ).exec();
+        }
+        throw error;
+      }
+    }
     if (!previousDebit) {
       const intentState = await AppointmentBookingIntentModel.findById(
         source._id,

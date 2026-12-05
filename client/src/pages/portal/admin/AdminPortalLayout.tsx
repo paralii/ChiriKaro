@@ -12,10 +12,10 @@ const items = [
   { path: 'patients', label: 'Patients' },
   { path: 'doctors', label: 'Doctors' },
   { path: 'pending', label: 'Pending review' },
-  { path: 'billing', label: 'Billing and settlements' },
+  { path: 'billing', label: 'Billing & settlement' },
   { path: 'refunds', label: 'Refund oversight' },
   { path: 'wallet', label: 'Wallet oversight' },
-  { path: 'disputes', label: 'Disputes' },
+  // { path: 'disputes', label: 'Disputes' }, // Hidden until dispute tracking is implemented.
   { path: 'profile', label: 'Profile settings' },
   { path: 'settings', label: 'Preferences' },
 ];
@@ -26,10 +26,10 @@ const titles: Record<string, string> = {
   patients: 'Patients',
   doctors: 'Doctor directory',
   pending: 'Pending clinics',
-  billing: 'Billing and settlements',
+  billing: 'Billing & settlement',
   refunds: 'Refund oversight',
   wallet: 'Wallet oversight',
-  disputes: 'Disputes',
+  // disputes: 'Disputes', // Hidden until dispute tracking is implemented.
   profile: 'Profile settings',
   settings: 'Preferences',
 };
@@ -48,6 +48,7 @@ export default function AdminPortalLayout() {
       topbar={<PortalTopbar title={title} userName={user.name} userAvatar={user.avatar} profileTo="/app/profile" profileHint="Update your account email and password." />}
     >
       <PageHeading eyebrow="Super admin workspace" title={title} />
+      {section === 'billing' ? <p className="mb-4 max-w-4xl text-sm text-text-secondary">Track captured appointment payments, refund review flags, and clinic payouts. Create manual settlements from eligible payments and record payout outcomes.</p> : null}
       <Outlet />
     </PortalTemplate>
   );

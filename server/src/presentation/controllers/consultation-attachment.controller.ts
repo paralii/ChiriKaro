@@ -56,7 +56,7 @@ export class ConsultationAttachmentController {
       res.setHeader("Content-Type", file.contentType);
       res.setHeader(
         "Content-Disposition",
-        `attachment; filename="${file.fileName.replace(/["\\\r\n]/g, "_")}"`,
+        `inline; filename="${file.fileName.replace(/["\\\r\n]/g, "_")}"`,
       );
       res.setHeader("Cache-Control", "private, no-store");
       res.send(file.content);

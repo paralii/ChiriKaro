@@ -281,6 +281,12 @@ export class ConsultationUseCase implements IConsultationUseCase {
       throw new ConflictError(
         "Consultation was completed but queue completion needs reconciliation",
       );
+    if (record.appointmentId)
+      await this.appointments.completeForConsultation(
+        record.appointmentId,
+        clinicId,
+        completed.completedAt ?? new Date(),
+      );
     await this.queueNotifications?.statusChanged(moved);
     return dto(completed);
   }

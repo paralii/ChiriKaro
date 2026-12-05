@@ -1,3 +1,8 @@
+export const ACCOUNT_SUSPENDED_MESSAGE =
+  "This account has been suspended and cannot be used right now. Please contact support for help.";
+export const CLINIC_BLOCKED_MESSAGE =
+  "Your clinic has been blocked by an administrator. Please contact support for assistance.";
+
 export const MESSAGES = {
   response: {
     transactionsRetrieved: "Transactions retrieved",

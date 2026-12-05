@@ -9,7 +9,7 @@ import { DoctorReviewRow } from '@/features/doctor/components/DoctorReviewRow';
 import { DoctorReviewDetail } from '@/features/doctor/components/DoctorReviewDetail';
 import { useAction } from '@/shared/hooks/useAction';
 import { clinicService } from '@/features/clinic/services/clinicService';
-import { openSignedUrl } from '@/services/storageService';
+import { openDocumentInNewTab } from '@/services/storageService';
 import type { DoctorOnboardingProfile, DoctorVerificationSummary } from '@/shared/types';
 import type { DoctorFeeChangeRequest } from '@/shared/types';
 
@@ -47,10 +47,7 @@ export default function ClinicDoctorReviewPage() {
   }, { success: `Fee change request ${decision.toLowerCase()}.`, fallback: 'Could not review the fee change request.' });
 
   const openDocument = (doctorId: string, type: string) => void run(async () => {
-    const content = await clinicService.getDoctorVerificationDocument(doctorId, type);
-    const url = URL.createObjectURL(content);
-    openSignedUrl(url);
-    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    await openDocumentInNewTab(() => clinicService.getDoctorVerificationDocument(doctorId, type));
   }, { fallback: 'Could not open this doctor document.' });
 
   return (

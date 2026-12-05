@@ -34,7 +34,7 @@ export interface ClinicDetailsDTO extends ClinicSummaryDTO {
   }>;
   documents: Array<{ documentType: string; uploadedAt: Date }>;
   reviewHistory: Array<{
-    decision: "APPROVED" | "REJECTED";
+    decision: "APPROVED" | "REJECTED" | "BLOCKED" | "UNBLOCKED";
     reason: string | null;
     reviewedAt: Date;
   }>;

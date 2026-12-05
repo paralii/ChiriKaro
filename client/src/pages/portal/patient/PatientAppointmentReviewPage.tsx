@@ -5,7 +5,7 @@ import { Card } from '@/components/atoms/Card';
 import { Notice } from '@/components/atoms/Notice';
 import { PageHeading } from '@/components/molecules/PageHeading';
 import { SectionHeading } from '@/components/molecules/SectionHeading';
-import { appointmentService } from '@/features/patient/services/appointmentService';
+import { appointmentService, type BookingStatus } from '@/features/patient/services/appointmentService';
 import { publicDirectoryService } from '@/features/patient/services/publicDirectoryService';
 import { billingService } from '@/features/billing/services/billingService';
 import { getErrorMessage } from '@/shared/lib/http';
@@ -20,9 +20,9 @@ const loadCheckout = () => new Promise<void>((resolve, reject) => {
   if (window.Razorpay) { resolve(); return; }
   const script = document.createElement('script'); script.src = 'https://checkout.razorpay.com/v1/checkout.js'; script.onload = () => resolve(); script.onerror = () => reject(new Error('Payment checkout could not be loaded.')); document.body.appendChild(script);
 });
-const waitForConfirmation = async (intentId: string, initial: Awaited<ReturnType<typeof appointmentService.verifyBookingPayment>>) => {
+const waitForConfirmation = async (intentId: string, initial: BookingStatus) => {
   let status = initial;
-  for (let attempt = 0; attempt < 5 && status.paymentStatus === 'PROCESSING'; attempt += 1) {
+  for (let attempt = 0; attempt < 15 && status.paymentStatus === 'PROCESSING'; attempt += 1) {
     await new Promise((resolve) => window.setTimeout(resolve, 1000));
     status = await appointmentService.getBookingPaymentStatus(intentId);
   }
@@ -58,7 +58,7 @@ export default function PatientAppointmentReviewPage() {
       const key = crypto.randomUUID();
       const order = await appointmentService.createBookingPaymentOrder({ listingId: selection.listingId, date: selection.date, startsAt: selection.startsAt, paymentMethod }, key);
       if (order.mode === 'WALLET') {
-        const status = await appointmentService.getBookingPaymentStatus(order.bookingIntentId);
+        const status = await waitForConfirmation(order.bookingIntentId, await appointmentService.getBookingPaymentStatus(order.bookingIntentId));
         if (status.appointmentStatus !== 'CONFIRMED' || !status.appointmentId) throw new Error(status.reviewReason || 'Wallet payment could not confirm this appointment. Check My Appointments before retrying.');
       } else if (order.mode === 'MOCK') {
         const status = await appointmentService.confirmTestBookingPayment(order.bookingIntentId);

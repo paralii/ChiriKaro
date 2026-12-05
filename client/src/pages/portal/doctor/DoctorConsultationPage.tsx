@@ -7,6 +7,7 @@ import { StepTabs } from '@/components/molecules/StepTabs';
 import { Notices } from '@/components/molecules/Notices';
 import { consultationService, type Consultation, type ConsultationData, type MedicalHistory } from '@/features/doctor/consultation/consultationService';
 import { getErrorMessage } from '@/shared/lib/http';
+import { openDocumentInNewTab } from '@/services/storageService';
 import { ConsultationFollowUpsPlans } from '@/features/doctor/consultation/ConsultationFollowUpsPlans';
 import { ConsultationAIAssistance } from '@/features/doctor/consultation/ConsultationAIAssistance';
 import { ConsultationPatientHealthRecords } from '@/features/doctor/consultation/ConsultationPatientHealthRecords';
@@ -93,7 +94,7 @@ export default function DoctorConsultationPage() {
     setBusy(true); setError('');
     try {
       if (remove) { await consultationService.removeAttachment(record.id, attachmentId); accept(await consultationService.get(record.id)); }
-      else { const blob = await consultationService.download(record.id, attachmentId); const url = URL.createObjectURL(blob); window.open(url, '_blank', 'noopener,noreferrer'); window.setTimeout(() => URL.revokeObjectURL(url), 60_000); }
+      else await openDocumentInNewTab(() => consultationService.download(record.id, attachmentId));
     } catch (reason) { setError(getErrorMessage(reason, 'Could not access the attachment.')); }
     finally { setBusy(false); }
   };

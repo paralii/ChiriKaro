@@ -16,7 +16,7 @@ export interface ClinicDocumentData {
 }
 
 export interface ClinicReviewDecision {
-  decision: "APPROVED" | "REJECTED";
+  decision: "APPROVED" | "REJECTED" | "BLOCKED" | "UNBLOCKED";
   reason: string | null;
   reviewerId: string | null;
   reviewedAt: Date;
@@ -200,6 +200,18 @@ export class Clinic {
   static fromPersistence(props: ClinicProps): Clinic {
     return new Clinic({
       ...props,
+      reviewHistory: (props.reviewHistory ?? []).map(
+        (entry, index, history) => ({
+          ...entry,
+          decision:
+            entry.decision === "APPROVED" &&
+            history
+              .slice(0, index)
+              .some((previous) => previous.decision === "APPROVED")
+              ? "UNBLOCKED"
+              : entry.decision,
+        }),
+      ),
       createdAt: new Date(props.createdAt),
       updatedAt: new Date(props.updatedAt),
     });
@@ -234,8 +246,25 @@ export class Clinic {
     this.touch();
   }
 
-  block(): void {
+  block(reviewerId: string | null = null): void {
     this.props.status = ClinicStatus.BLOCKED;
+    this.props.reviewHistory.push({
+      decision: "BLOCKED",
+      reason: null,
+      reviewerId,
+      reviewedAt: new Date(),
+    });
+    this.touch();
+  }
+
+  unblock(reviewerId: string | null = null): void {
+    this.props.status = ClinicStatus.APPROVED;
+    this.props.reviewHistory.push({
+      decision: "UNBLOCKED",
+      reason: null,
+      reviewerId,
+      reviewedAt: new Date(),
+    });
     this.touch();
   }
 

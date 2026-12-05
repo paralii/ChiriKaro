@@ -5,6 +5,7 @@ import { UserStatus } from "@domain/enum/user-statues.enum.ts";
 import { ConflictError, UnauthorizedError } from "@shared/errors/index.js";
 
 import type { IUserRepository } from "@application/interfaces/repositories/IUserRepository.ts";
+import type { IClinicRepository } from "@application/interfaces/repositories/IClinicRepository.ts";
 
 import type {
   ITokenService,
@@ -14,10 +15,15 @@ import type { OAuthProfile } from "@application/interfaces/services/IOAuthServic
 
 import type { GoogleAuthResponseDTO } from "@application/dto/auth/oauth.dto.ts";
 import type { IGoogleAuthUseCase } from "@application/interfaces/use-cases/auth/IGoogleAuthUseCase.ts";
+import { ACCOUNT_SUSPENDED_MESSAGE } from "@shared/constants/messages.constants.ts";
+import { CLINIC_BLOCKED_MESSAGE } from "@shared/constants/messages.constants.ts";
+import { canAccessClinicStatus } from "@domain/policies/clinic-access.policy.ts";
+import { ClinicStatus } from "@domain/enum/clinic-status.enum.ts";
 
 export class GoogleAuthUseCase implements IGoogleAuthUseCase {
   constructor(
     private readonly _userRepository: IUserRepository,
+    private readonly _clinicRepository: IClinicRepository,
     private readonly _tokenService: ITokenService,
   ) {}
 
@@ -79,7 +85,21 @@ export class GoogleAuthUseCase implements IGoogleAuthUseCase {
     }
 
     if (user.status !== UserStatus.ACTIVE) {
-      throw new UnauthorizedError("Your account is not active");
+      throw new UnauthorizedError(ACCOUNT_SUSPENDED_MESSAGE);
+    }
+
+    if (user.role !== Role.PATIENT && user.role !== Role.SUPER_ADMIN) {
+      if (!user.clinicId)
+        throw new UnauthorizedError("This account is not linked to a clinic");
+      const clinic = await this._clinicRepository.findById(user.clinicId);
+      if (!clinic)
+        throw new UnauthorizedError("This account is not linked to a clinic");
+      if (clinic.status === ClinicStatus.BLOCKED)
+        throw new UnauthorizedError(CLINIC_BLOCKED_MESSAGE);
+      if (!canAccessClinicStatus(user.role, clinic.status))
+        throw new UnauthorizedError(
+          "Your clinic is not currently active. Please contact your clinic administrator.",
+        );
     }
 
     const tokenPayload: TokenPayload = {

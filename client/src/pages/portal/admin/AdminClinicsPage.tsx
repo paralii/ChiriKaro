@@ -14,7 +14,7 @@ import { loadAdminClinics } from '@/features/admin/store/adminClinicsSlice';
 import { superAdminService } from '@/features/admin/services/superAdminService';
 import { useAction } from '@/shared/hooks/useAction';
 import type { Clinic } from '@/shared/types';
-import { openSignedUrl } from '@/services/storageService';
+import { openDocumentInNewTab } from '@/services/storageService';
 import { ListPagination } from '@/components/molecules/ListPagination';
 
 export default function AdminClinicsPage({ pendingOnly = false }: { pendingOnly?: boolean }) {
@@ -39,9 +39,7 @@ export default function AdminClinicsPage({ pendingOnly = false }: { pendingOnly?
     ? selectedClinic.workingHours.filter((hour) => hour && typeof hour.day === 'string')
     : [];
   const openDocument = (clinicId: string, documentType: string) => void run(async () => {
-    const blobUrl = URL.createObjectURL(await superAdminService.getClinicDocument(clinicId, documentType));
-    openSignedUrl(blobUrl);
-    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+    await openDocumentInNewTab(() => superAdminService.getClinicDocument(clinicId, documentType));
   }, { fallback: 'Could not open the clinic document.' });
 
   return (

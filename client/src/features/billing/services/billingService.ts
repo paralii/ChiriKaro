@@ -8,6 +8,7 @@ export type Settlement = { settlementId: string; clinicId: string; clinicName: s
 export type Refund = { refundId: string; paymentId: string; appointmentId: string; patientId: string; amountMinor: number; currency: 'INR'; status: 'PENDING_REVIEW' | 'REJECTED' | 'APPROVED' | 'PROCESSING' | 'SUCCEEDED' | 'FAILED'; destination: 'ORIGINAL_PAYMENT_METHOD' | 'PATIENT_WALLET'; reason: string; providerRefundId: string | null; requestedAt: string; reviewedAt: string | null; processedAt: string | null };
 export type ClinicCancellation = { appointmentId: string; patientId: string; clinicId: string; clinicName: string; doctorName: string; startsAt: string; localDate: string; localStartTime: string; amountMinor: number; currency: string; reason: string; requestedAt: string; status: string };
 export type WalletBalance = { ownerId: string; ownerType: 'PATIENT' | 'CLINIC'; currency: 'INR'; availableMinor: number; pendingMinor: number; asOf: string };
+export type WalletPage = { items: WalletBalance[]; meta: { page: number; limit: number; totalItems: number; totalPages: number } };
 export type WalletLedgerEntry = { entryId: string; walletId: string; type: string; status: string; amountMinor: number; currency: 'INR'; sourceType: string; sourceId: string; idempotencyKey: string; description: string; createdAt: string };
 export type WalletTopupOrder = { topupId: string; amountMinor: number; currency: 'INR'; orderId: string; keyId: string; mode: 'MOCK' | 'RAZORPAY' };
 type Envelope<T> = { data?: T; meta?: { page: number; limit: number; totalItems: number; totalPages: number } };
@@ -75,6 +76,10 @@ export const billingService = {
     ]);
     if (!balance.data) throw new Error('Wallet balance was not returned.');
     return { balance: balance.data, entries: ledger.data ?? [], meta: ledger.meta ?? { page: 1, limit: 20, totalItems: 0, totalPages: 0 } };
+  },
+  async wallets(filters: { page: number; limit: number; ownerType: string }) {
+    const result = await api.get<Envelope<WalletBalance[]>>(`${API_ROUTES.BILLING.SUPER_ADMIN_WALLETS}?${query(filters)}`);
+    return { items: result.data ?? [], meta: result.meta ?? { page: filters.page, limit: filters.limit, totalItems: 0, totalPages: 0 } };
   },
   async transactions(role: BillingRole, filters: { page: number; limit: number; from: string; to: string; status: string }) {
     const result = await api.get<Envelope<Transaction[]>>(`${paths[role]}?${query(filters)}`);

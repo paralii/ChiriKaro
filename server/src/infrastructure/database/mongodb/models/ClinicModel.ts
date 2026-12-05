@@ -16,7 +16,7 @@ export interface IClinicDocumentData {
 }
 
 export interface IClinicReviewDecision {
-  decision: "APPROVED" | "REJECTED";
+  decision: "APPROVED" | "REJECTED" | "BLOCKED" | "UNBLOCKED";
   reason: string | null;
   reviewerId: Types.ObjectId | null;
   reviewedAt: Date;
@@ -66,7 +66,11 @@ const clinicDocumentSchema = new Schema<IClinicDocumentData>(
 
 const clinicReviewDecisionSchema = new Schema<IClinicReviewDecision>(
   {
-    decision: { type: String, enum: ["APPROVED", "REJECTED"], required: true },
+    decision: {
+      type: String,
+      enum: ["APPROVED", "REJECTED", "BLOCKED", "UNBLOCKED"],
+      required: true,
+    },
     reason: { type: String, default: null, trim: true, maxlength: 1000 },
     reviewerId: { type: Schema.Types.ObjectId, ref: "User", default: null },
     reviewedAt: { type: Date, required: true },

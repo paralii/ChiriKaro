@@ -12,6 +12,8 @@ import {
   ValidationError,
 } from "@shared/errors/index.ts";
 import { toClinicSummaryDTO } from "@application/mappers/clinic-summary.mapper.ts";
+import type { ICreateNotificationUseCase } from "@application/interfaces/use-cases/notifications/ICreateNotificationUseCase.ts";
+import { NotificationType } from "@domain/enum/notification-type.enum.ts";
 
 const ALLOWED_TRANSITIONS: Record<ClinicStatus, ClinicStatus[]> = {
   [ClinicStatus.PENDING]: [ClinicStatus.APPROVED, ClinicStatus.REJECTED],
@@ -21,7 +23,10 @@ const ALLOWED_TRANSITIONS: Record<ClinicStatus, ClinicStatus[]> = {
 };
 
 export class UpdateClinicStatusUseCase implements IUpdateClinicStatusUseCase {
-  constructor(private readonly clinicRepository: ISuperAdminClinicRepository) {}
+  constructor(
+    private readonly clinicRepository: ISuperAdminClinicRepository,
+    private readonly notifications: ICreateNotificationUseCase,
+  ) {}
 
   async execute(dto: UpdateClinicStatusDTO): Promise<ClinicSummaryDTO> {
     if (!/^[a-f\d]{24}$/i.test(dto.clinicId)) {
@@ -37,6 +42,7 @@ export class UpdateClinicStatusUseCase implements IUpdateClinicStatusUseCase {
 
     const clinic = await this.clinicRepository.findById(dto.clinicId);
     if (!clinic) throw new NotFoundError("Clinic");
+    const previousStatus = clinic.status;
     if (!ALLOWED_TRANSITIONS[clinic.status].includes(status)) {
       throw new ConflictError(
         `Clinic cannot transition from ${clinic.status} to ${status}`,
@@ -54,7 +60,9 @@ export class UpdateClinicStatusUseCase implements IUpdateClinicStatusUseCase {
 
     switch (status) {
       case ClinicStatus.APPROVED:
-        clinic.approve(dto.reviewerId ?? null);
+        if (clinic.status === ClinicStatus.BLOCKED)
+          clinic.unblock(dto.reviewerId ?? null);
+        else clinic.approve(dto.reviewerId ?? null);
         break;
       case ClinicStatus.REJECTED:
         if (
@@ -68,7 +76,7 @@ export class UpdateClinicStatusUseCase implements IUpdateClinicStatusUseCase {
         clinic.reject(dto.reason, dto.reviewerId ?? null);
         break;
       case ClinicStatus.BLOCKED:
-        clinic.block();
+        clinic.block(dto.reviewerId ?? null);
         break;
       case ClinicStatus.PENDING:
         throw new ConflictError(
@@ -76,6 +84,32 @@ export class UpdateClinicStatusUseCase implements IUpdateClinicStatusUseCase {
         );
     }
 
-    return toClinicSummaryDTO(await this.clinicRepository.save(clinic));
+    const saved = await this.clinicRepository.save(clinic);
+    const ownerAdminId = clinic.ownerAdminId;
+    if (
+      ownerAdminId &&
+      previousStatus === ClinicStatus.PENDING &&
+      (status === ClinicStatus.APPROVED || status === ClinicStatus.REJECTED)
+    ) {
+      const approved = status === ClinicStatus.APPROVED;
+      const reason =
+        typeof dto.reason === "string" ? dto.reason.trim() : "";
+      const message = approved
+        ? `Your clinic, ${clinic.name}, has been approved. You can now access your clinic workspace.`
+        : `Your clinic application was rejected${reason ? `: ${reason}` : ''}. Please review the requested changes and resubmit.`;
+      try {
+        await this.notifications.execute({
+          userId: ownerAdminId,
+          type: NotificationType.SYSTEM,
+          title: approved ? "Clinic application approved" : "Clinic application rejected",
+          message: message.slice(0, 500),
+          targetPath: "/clinic/dashboard",
+          eventKey: `clinic:${dto.clinicId}:review:${status}:${saved.updatedAt.getTime()}`,
+        });
+      } catch {
+        // A review decision should remain saved if notification delivery fails.
+      }
+    }
+    return toClinicSummaryDTO(saved);
   }
 }

@@ -10,6 +10,8 @@ export function NotificationPanel() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const root = useRef<HTMLDivElement>(null);
+  const openRef = useRef(open);
+  openRef.current = open;
   const load = useCallback(async () => {
     setLoading(true); setError('');
     try {
@@ -18,6 +20,7 @@ export function NotificationPanel() {
     } catch { setError('Notifications could not be loaded.'); }
     finally { setLoading(false); }
   }, []);
+  useEffect(() => { void load(); }, [load]);
   useEffect(() => {
     let stopped = false;
     let socket: WebSocket | null = null;
@@ -31,7 +34,11 @@ export function NotificationPanel() {
       endpoint.pathname = `${endpoint.pathname.replace(/\/?api\/?$/, '').replace(/\/$/, '')}/ws/notifications`;
       const connection = new WebSocket(endpoint.toString());
       socket = connection;
-      connection.onopen = () => { attempts = 0; };
+      connection.onopen = () => {
+        attempts = 0;
+        void notificationService.unreadCount().then(setUnread).catch(() => undefined);
+        if (openRef.current) void load();
+      };
       connection.onmessage = (event) => {
         try {
           const payload = JSON.parse(String(event.data)) as { type?: string; data?: Notification };
@@ -55,7 +62,7 @@ export function NotificationPanel() {
     connect();
     document.addEventListener('visibilitychange', onVisibility);
     return () => { stopped = true; if (retry) clearTimeout(retry); document.removeEventListener('visibilitychange', onVisibility); socket?.close(); };
-  }, []);
+  }, [load]);
   useEffect(() => {
     const onPointer = (event: MouseEvent) => { if (root.current && !root.current.contains(event.target as Node)) setOpen(false); };
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };

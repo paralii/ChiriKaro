@@ -17,7 +17,7 @@ import { WorkingHoursForm } from '@/features/clinic/components/WorkingHoursForm'
 import { defaultHours } from '@/shared/constants/schedule';
 import { useAction } from '@/shared/hooks/useAction';
 import { doctorService } from '@/features/doctor/services/doctorService';
-import { openSignedUrl } from '@/services/storageService';
+import { openDocumentInNewTab } from '@/services/storageService';
 import { emptyDoctorOnboardingProfile, findInvalidHours, findResumeStep, hasCompleteDoctorHours, toDisplayWorkingHours, toDoctorWorkingHours } from '@/shared/utils/doctor';
 import type { DoctorOnboardingProfile, DoctorOnboardingStep, WorkingHour } from '@/shared/types';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
@@ -160,9 +160,7 @@ export default function DoctorOnboardingPage() {
   }, { success: `${type} uploaded and saved.`, fallback: 'Could not upload this document.' });
 
   const openDocument = (type: string) => void run(async () => {
-    const url = URL.createObjectURL(await doctorService.getOnboardingDocument(type));
-    openSignedUrl(url);
-    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    await openDocumentInNewTab(() => doctorService.getOnboardingDocument(type));
   }, { fallback: 'Could not open this document.' });
 
   const removeDocument = (type: string) => {

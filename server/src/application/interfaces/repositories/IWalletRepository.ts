@@ -1,9 +1,12 @@
 import type {
   WalletBalanceDTO,
   WalletLedgerPageDTO,
+  WalletListDTO,
+  WalletListFilters,
 } from "@application/dto/billing/financial-contracts.dto.ts";
 
 export interface IWalletRepository {
+  list(filters: WalletListFilters): Promise<WalletListDTO>;
   balance(
     ownerId: string,
     ownerType: "PATIENT" | "CLINIC",

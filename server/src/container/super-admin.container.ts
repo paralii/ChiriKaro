@@ -31,6 +31,8 @@ import {
 } from "@application/use-cases/super-admin/manage-doctors.use-case.ts";
 import type { IListDoctorsUseCase } from "@application/interfaces/use-cases/super-admin/IListDoctorsUseCase.ts";
 import type { IGetDoctorDetailsUseCase } from "@application/interfaces/use-cases/super-admin/IGetDoctorDetailsUseCase.ts";
+import { CreateNotificationUseCase } from "@application/use-cases/notifications/create-notification.use-case.ts";
+import { NotificationRepository } from "@infrastructure/repositories/notification.repository.ts";
 
 const clinicRepository = new ClinicRepository();
 const superAdminClinicRepository = new SuperAdminClinicRepository();
@@ -46,7 +48,10 @@ const listClinicsUseCase: IListClinicsUseCase = new ListClinicsUseCase(
 const getClinicDetailsUseCase: IGetClinicDetailsUseCase =
   new GetClinicDetailsUseCase(superAdminClinicRepository);
 const updateClinicStatusUseCase: IUpdateClinicStatusUseCase =
-  new UpdateClinicStatusUseCase(superAdminClinicRepository);
+  new UpdateClinicStatusUseCase(
+    superAdminClinicRepository,
+    new CreateNotificationUseCase(new NotificationRepository()),
+  );
 const getStatisticsUseCase: IGetSuperAdminStatisticsUseCase =
   new GetSuperAdminStatisticsUseCase(statisticsRepository);
 const getClinicDocumentUseCase = new GetClinicDocumentUseCase(

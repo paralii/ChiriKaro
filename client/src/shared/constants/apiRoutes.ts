@@ -13,6 +13,7 @@ export const API_ROUTES = {
     CLINIC_CANCELLATION_REVIEW: (id: string) => `/clinic/cancellations/${encodeURIComponent(id)}/review`,
     SUPER_ADMIN_WALLET: "/super-admin/wallet",
     SUPER_ADMIN_WALLET_LEDGER: "/super-admin/wallet/ledger",
+    SUPER_ADMIN_WALLETS: "/super-admin/wallets",
     SETTLEMENT: (base: string, id: string) => `${base}/${encodeURIComponent(id)}`,
   },
   NOTIFICATIONS: {

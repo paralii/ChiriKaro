@@ -119,6 +119,12 @@ export function BillingRouter(
     refunds.refunds,
   );
   router.get(
+    "/super-admin/wallets",
+    middleware.authenticate,
+    middleware.authorize(Role.SUPER_ADMIN),
+    wallet.wallets,
+  );
+  router.get(
     "/super-admin/wallet",
     middleware.authenticate,
     middleware.authorize(Role.SUPER_ADMIN),

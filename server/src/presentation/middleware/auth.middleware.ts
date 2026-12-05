@@ -12,6 +12,9 @@ import type { IUserRepository } from "@application/interfaces/repositories/IUser
 import type { IClinicRepository } from "@application/interfaces/repositories/IClinicRepository.ts";
 
 import { UnauthorizedError, ForbiddenError } from "@shared/errors/index.ts";
+import { ACCOUNT_SUSPENDED_MESSAGE } from "@shared/constants/messages.constants.ts";
+import { CLINIC_BLOCKED_MESSAGE } from "@shared/constants/messages.constants.ts";
+import { ClinicStatus } from "@domain/enum/clinic-status.enum.ts";
 
 export interface AuthMiddlewareDependencies {
   tokenService: ITokenService;
@@ -47,7 +50,7 @@ export class AuthMiddleware {
       const user = await this.dependencies.userRepository.findById(payload.sub);
 
       if (!user || user.status !== UserStatus.ACTIVE) {
-        next(new ForbiddenError("This account is not active"));
+        next(new ForbiddenError(user ? ACCOUNT_SUSPENDED_MESSAGE : "This account could not be found."));
         return;
       }
 
@@ -61,6 +64,10 @@ export class AuthMiddleware {
           user.clinicId,
         );
 
+        if (clinic?.status === ClinicStatus.BLOCKED) {
+          next(new ForbiddenError(CLINIC_BLOCKED_MESSAGE));
+          return;
+        }
         if (!clinic || !canAccessClinicStatus(user.role, clinic.status)) {
           next(new ForbiddenError("This clinic is not active"));
           return;

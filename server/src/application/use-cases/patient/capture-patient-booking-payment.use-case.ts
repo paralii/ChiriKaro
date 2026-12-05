@@ -27,7 +27,7 @@ export class CapturePatientBookingPaymentUseCase implements ICapturePatientBooki
 
   async execute({ intent: source, paymentId, eventId }: BookingCaptureInput) {
     let intent = await AppointmentBookingIntentModel.findOneAndUpdate(
-      { _id: source._id, status: "PENDING" },
+      { _id: source._id, status: { $in: ["PENDING", "PROCESSING"] } },
       { $set: { status: "PROCESSING", providerPaymentId: paymentId } },
       { returnDocument: "after" },
     ).exec();

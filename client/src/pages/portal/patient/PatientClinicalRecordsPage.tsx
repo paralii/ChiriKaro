@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, type BadgeTone } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { Card } from '@/components/atoms/Card';
@@ -34,6 +34,8 @@ export default function PatientClinicalRecordsPage() {
     catch (e) { setError(getErrorMessage(e, 'Could not load your care plan and follow-ups.')); }
     finally { setLoading(false); }
   }, []);
+
+  useEffect(() => { void refresh(); }, [refresh]);
 
   const visibleFollowUps = useMemo(() => followUps.filter((item) => followUpFilter === 'ALL' || (followUpFilter === 'UPCOMING' ? item.timing === 'UPCOMING' || item.timing === 'OVERDUE' : item.timing === 'HISTORICAL')), [followUps, followUpFilter]);
   const visiblePlans = useMemo(() => plans.filter((item) => planFilter === 'NEEDS_DECISION' ? item.status === 'PENDING_APPROVAL' : planFilter === 'ACTIVE' ? ['APPROVED', 'IN_PROGRESS'].includes(item.status) : ['REJECTED', 'COMPLETED'].includes(item.status)), [plans, planFilter]);

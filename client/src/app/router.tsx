@@ -47,8 +47,8 @@ import SettingsPage from '@/pages/portal/SettingsPage';
 import NotFoundPage from '@/pages/NotFoundPage';
 import AdminRefundsPage from '@/pages/portal/admin/AdminRefundsPage';
 import AdminWalletPage from '@/pages/portal/admin/AdminWalletPage';
-import AdminDisputesPage from '@/pages/portal/admin/AdminDisputesPage';
-import AdminDisputeDetailPage from '@/pages/portal/admin/AdminDisputeDetailPage';
+// import AdminDisputesPage from '@/pages/portal/admin/AdminDisputesPage'; // Enable when dispute tracking is implemented.
+// import AdminDisputeDetailPage from '@/pages/portal/admin/AdminDisputeDetailPage'; // Enable when dispute tracking is implemented.
 
 export default function AppRouter() {
   return (
@@ -134,8 +134,8 @@ export default function AppRouter() {
           <Route path="billing" element={<BillingPage role="SUPER_ADMIN" />} />
           <Route path="refunds" element={<AdminRefundsPage />} />
           <Route path="wallet" element={<AdminWalletPage />} />
-          <Route path="disputes" element={<AdminDisputesPage />} />
-          <Route path="disputes/:disputeId" element={<AdminDisputeDetailPage />} />
+          {/* <Route path="disputes" element={<AdminDisputesPage />} /> */}
+          {/* <Route path="disputes/:disputeId" element={<AdminDisputeDetailPage />} /> */}
           <Route path="profile" element={<ProfilePage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>

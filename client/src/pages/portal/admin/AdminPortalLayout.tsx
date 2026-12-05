@@ -15,7 +15,7 @@ const items = [
   { path: 'billing', label: 'Billing & settlement' },
   { path: 'refunds', label: 'Refund oversight' },
   { path: 'wallet', label: 'Wallet oversight' },
-  { path: 'disputes', label: 'Disputes' },
+  // { path: 'disputes', label: 'Disputes' }, // Hidden until dispute tracking is implemented.
   { path: 'profile', label: 'Profile settings' },
   { path: 'settings', label: 'Preferences' },
 ];
@@ -29,7 +29,7 @@ const titles: Record<string, string> = {
   billing: 'Billing & settlement',
   refunds: 'Refund oversight',
   wallet: 'Wallet oversight',
-  disputes: 'Disputes',
+  // disputes: 'Disputes', // Hidden until dispute tracking is implemented.
   profile: 'Profile settings',
   settings: 'Preferences',
 };

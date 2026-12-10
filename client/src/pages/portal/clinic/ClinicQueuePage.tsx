@@ -51,13 +51,14 @@ export default function ClinicQueuePage({ canRegister = true }: { canRegister?: 
 
   useEffect(() => {
     let active = true;
-    void Promise.all([queueService.list(), queueService.doctors(), queueService.checkInAppointments()]).then(([nextQueue, nextDoctors, nextAppointments]) => {
+    const appointments = canRegister ? queueService.checkInAppointments() : Promise.resolve<CheckInAppointment[]>([]);
+    void Promise.all([queueService.list(), queueService.doctors(), appointments]).then(([nextQueue, nextDoctors, nextAppointments]) => {
       if (!active) return;
       setQueue(nextQueue); setDoctors(nextDoctors); setCheckInAppointments(nextAppointments);
       if (nextDoctors[0]) setDoctorUserId(nextDoctors[0].doctorUserId);
     }).catch((reason: unknown) => { if (active) setError(getErrorMessage(reason, 'Could not load queue details.')); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [canRegister]);
 
   useEffect(() => {
     const timer = window.setInterval(() => { void refreshQueue(); }, 15_000);

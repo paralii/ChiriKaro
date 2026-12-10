@@ -233,11 +233,8 @@ export class AppointmentRepository implements IAppointmentRepository {
       "cancellationRequest.status": "PENDING_REVIEW",
     }).exec();
     if (!current) {
-      const previous = await AppointmentModel.findOne({
-        ...ids,
-        "cancellationRequest.status": input.status,
-      }).exec();
-      return previous ? this.toDomain(previous) : null;
+      const existing = await AppointmentModel.findOne(ids).exec();
+      return existing ? this.toDomain(existing) : null;
     }
     const doc = await AppointmentModel.findOneAndUpdate(
       {
@@ -274,11 +271,8 @@ export class AppointmentRepository implements IAppointmentRepository {
       { returnDocument: "after" },
     ).exec();
     if (doc) return this.toDomain(doc);
-    const previous = await AppointmentModel.findOne({
-      ...ids,
-      "cancellationRequest.status": input.status,
-    }).exec();
-    return previous ? this.toDomain(previous) : null;
+    const latest = await AppointmentModel.findOne(ids).exec();
+    return latest ? this.toDomain(latest) : null;
   }
 
   async rescheduleOwned(
@@ -617,8 +611,13 @@ export class AppointmentRepository implements IAppointmentRepository {
       changeHistory: doc.changeHistory ?? [],
       cancellationRequest: doc.cancellationRequest
         ? {
-            ...doc.cancellationRequest,
+            status: doc.cancellationRequest.status,
+            reason: doc.cancellationRequest.reason,
+            requestedAt: doc.cancellationRequest.requestedAt,
             reviewedBy: doc.cancellationRequest.reviewedBy?.toString() ?? null,
+            reviewedAt: doc.cancellationRequest.reviewedAt,
+            reviewReason: doc.cancellationRequest.reviewReason,
+            refundAmountMinor: doc.cancellationRequest.refundAmountMinor,
           }
         : null,
       createdAt: doc.createdAt,

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@shared/lib/cn';
 
 const tones = {
+  info: 'border-primary/25 bg-primary-soft text-primary-hover',
   error: 'border-danger/25 bg-danger-soft text-danger',
   success: 'border-success/25 bg-success-soft text-success',
   warning: 'border-warning/25 bg-warning-soft text-warning',

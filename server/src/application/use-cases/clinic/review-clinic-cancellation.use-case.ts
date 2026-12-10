@@ -30,9 +30,18 @@ export class ReviewClinicCancellationUseCase implements IReviewClinicCancellatio
       throw new ConflictError(
         "Cancellation request is no longer pending review",
       );
-    if (appointment.cancellationRequest.status !== input.status)
+    const recordedStatus = appointment.cancellationRequest.status;
+    if (!recordedStatus)
       throw new ConflictError(
-        "Cancellation request was already reviewed with a different decision",
+        "Cancellation request has no recorded review status. Refresh the appointment and contact support if it remains in the clinic queue.",
+      );
+    if (recordedStatus === "PENDING_REVIEW")
+      throw new ConflictError(
+        "Cancellation request is still pending. Refresh the clinic queue and try again.",
+      );
+    if (recordedStatus !== input.status)
+      throw new ConflictError(
+        `Cancellation request was already ${recordedStatus.toLowerCase().replaceAll("_", " ")}.`,
       );
     if (
       input.status === "APPROVED" &&

@@ -17,19 +17,26 @@ export default function ClinicCancellationsPage() {
   const [items, setItems] = useState<ClinicCancellation[]>([]);
   const [selected, setSelected] = useState<{ item: ClinicCancellation; status: 'APPROVED' | 'REJECTED' } | null>(null);
   const [reason, setReason] = useState('');
-  const { busy, error, run } = useAction();
+  const { busy, error, message, run } = useAction();
   const load = useCallback(() => run(async () => setItems(await billingService.clinicCancellations()), { fallback: 'Could not load cancellation requests.' }), [run]);
   useEffect(() => { void load(); }, [load]);
   const decide = () => {
     if (!selected || (selected.status === 'REJECTED' && reason.trim().length < 3)) return;
-    void run(async () => {
-      await billingService.reviewClinicCancellation(selected.item.appointmentId, selected.status, reason.trim() || undefined);
-      setSelected(null); setReason(''); setItems(await billingService.clinicCancellations());
-    }, { success: selected.status === 'APPROVED' ? 'Cancellation approved and wallet credit issued.' : 'Cancellation request declined.', fallback: 'Could not record cancellation review.' });
+    const request = selected;
+    void (async () => {
+      const result = await run(
+        () => billingService.reviewClinicCancellation(request.item.appointmentId, request.status, reason.trim() || undefined),
+        { success: request.status === 'APPROVED' ? 'Cancellation approved and wallet credit issued.' : 'Cancellation request declined.', fallback: 'Could not record cancellation review.' },
+      );
+      if (result) { setSelected(null); setReason(''); }
+      // A conflict can mean another clinic user already reviewed this request.
+      // Refresh either way so stale queue rows do not remain actionable.
+      try { setItems(await billingService.clinicCancellations()); } catch { /* Keep the current list if refresh fails. */ }
+    })();
   };
 
   return <>
-    <Notices error={error} />
+    <Notices error={error} message={message} />
     <Card className="overflow-hidden">
       <SectionHeading title="Cancellation requests" description="Review requests made within 24 hours of an appointment. Approval cancels the appointment and credits its captured fee to the patient wallet." action={<span className="rounded-full border border-border px-2.5 py-1 text-xs font-semibold">{items.length} PENDING</span>} />
       {error && !items.length ? <ErrorState message={error} onRetry={() => void load()} /> : busy && !items.length ? <LoadingState label="Loading cancellation requests…" /> : !items.length ? <EmptyState>No cancellation requests need review.</EmptyState> : <DataTable headers={['APPOINTMENT','PATIENT','DATE','WALLET CREDIT','REASON','REQUESTED','ACTION']}>

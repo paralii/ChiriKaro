@@ -106,9 +106,23 @@ export class ClinicalRecordsRepository implements IClinicalRecordsRepository {
   }
   async planForPatient(id: string, patientUserId: string) {
     if (![id, patientUserId].every(Types.ObjectId.isValid)) return null;
-    return (await TreatmentPlanModel.findOne({ _id: id, patientUserId })
+    const doc = await TreatmentPlanModel.findOne({ _id: id, patientUserId })
       .lean()
-      .exec()) as TreatmentPlanRecord | null;
+      .exec();
+    if (!doc) return null;
+    return {
+      ...doc,
+      id: doc._id.toString(),
+      clinicId: doc.clinicId.toString(),
+      consultationId: doc.consultationId.toString(),
+      patientUserId: doc.patientUserId?.toString() ?? null,
+      doctorUserId: doc.doctorUserId.toString(),
+      previousVersionId: doc.previousVersionId?.toString() ?? null,
+      approvalHistory: doc.approvalHistory.map((entry) => ({
+        ...entry,
+        actorUserId: entry.actorUserId.toString(),
+      })),
+    } as unknown as TreatmentPlanRecord;
   }
   async planForClinic(id: string, clinicId: string, doctorUserId?: string) {
     if (
@@ -132,7 +146,10 @@ export class ClinicalRecordsRepository implements IClinicalRecordsRepository {
   async savePlan(record: TreatmentPlanRecord) {
     const doc = await TreatmentPlanModel.findById(record.id).exec();
     if (!doc) throw new Error("Treatment plan disappeared while saving");
-    Object.assign(doc, record);
+    const fields = Object.fromEntries(
+      Object.entries(record).filter(([key]) => key !== "id" && key !== "_id"),
+    );
+    Object.assign(doc, fields);
     await doc.save();
     return doc.toObject() as unknown as TreatmentPlanRecord;
   }

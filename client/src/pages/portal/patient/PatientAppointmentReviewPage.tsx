@@ -57,16 +57,19 @@ export default function PatientAppointmentReviewPage() {
     try {
       const key = crypto.randomUUID();
       const order = await appointmentService.createBookingPaymentOrder({ listingId: selection.listingId, date: selection.date, startsAt: selection.startsAt, paymentMethod }, key);
-      if (order.mode === 'WALLET') {
-        const initialStatus: BookingStatus = order.appointmentStatus
-          ? { bookingIntentId: order.bookingIntentId, paymentStatus: order.paymentStatus ?? order.status, appointmentStatus: order.appointmentStatus, appointmentId: order.appointmentId ?? null, reviewRequired: order.reviewRequired ?? false, reviewReason: order.reviewReason ?? null }
-          : await appointmentService.getBookingPaymentStatus(order.bookingIntentId);
+      if (paymentMethod === 'WALLET' || ('mode' in order && order.mode === 'WALLET')) {
+        const initialStatus: BookingStatus = 'mode' in order
+          ? order.appointmentStatus
+            ? { bookingIntentId: order.bookingIntentId, paymentStatus: order.paymentStatus ?? order.status, appointmentStatus: order.appointmentStatus, appointmentId: order.appointmentId ?? null, reviewRequired: order.reviewRequired ?? false, reviewReason: order.reviewReason ?? null }
+            : await appointmentService.getBookingPaymentStatus(order.bookingIntentId)
+          : order;
         const status = await waitForConfirmation(order.bookingIntentId, initialStatus);
         if (status.appointmentStatus !== 'CONFIRMED' || !status.appointmentId) throw new Error(status.reviewReason || 'Wallet payment could not confirm this appointment. Check My Appointments before retrying.');
-      } else if (order.mode === 'MOCK') {
+      } else if ('mode' in order && order.mode === 'MOCK') {
         const status = await appointmentService.confirmTestBookingPayment(order.bookingIntentId);
         if (status.appointmentStatus !== 'CONFIRMED' || !status.appointmentId) throw new Error(status.reviewReason || 'Payment has not been confirmed.');
       } else {
+        if (!('mode' in order)) throw new Error('Secure payment order was not returned.');
         await loadCheckout();
         if (!window.Razorpay) throw new Error('Payment checkout is unavailable.');
         const verified = await new Promise<{ razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }>((resolve, reject) => {

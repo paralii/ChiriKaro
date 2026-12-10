@@ -107,7 +107,18 @@ export default function PatientAppointmentDetailsPage() {
       const updated = await appointmentService.cancel(appointment.appointmentId, cancelReason.trim());
       setAppointment(updated); setCancelOpen(false); setRescheduleOpen(false);
       setCancelReason('');
-      setActionError(updated.cancellationRequest?.status === 'PENDING_REVIEW' ? 'Cancellation sent to your clinic for review. The appointment remains booked until the clinic decides.' : updated.cancellationRequest?.refundAmountMinor ? 'Appointment cancelled. The eligible amount was credited to your wallet.' : 'Appointment cancelled.');
+      const cancellationStatus = updated.cancellationRequest?.status;
+      setActionError(cancellationStatus === 'PENDING_REVIEW'
+        ? 'Cancellation sent to your clinic for review. The appointment remains booked until the clinic decides.'
+        : cancellationStatus === 'REJECTED'
+          ? `The clinic declined this cancellation. ${updated.cancellationRequest?.reviewReason || 'Your appointment remains confirmed.'}`
+          : cancellationStatus === 'APPROVED'
+            ? updated.cancellationRequest?.refundAmountMinor
+              ? 'Cancellation approved. The eligible amount was credited to your wallet.'
+              : 'Cancellation approved.'
+            : updated.cancellationRequest?.refundAmountMinor
+              ? 'Appointment cancelled. The eligible amount was credited to your wallet.'
+              : 'Appointment cancelled.');
       void refreshPayment(updated.appointmentId, false);
     } catch (reason) { setActionError(getErrorMessage(reason, 'Could not cancel this appointment.')); }
     finally { setCancelBusy(false); }
@@ -223,7 +234,7 @@ export default function PatientAppointmentDetailsPage() {
 
       <Card className="mt-0 overflow-hidden lg:col-span-2"><SectionHeading title="Manage appointment" description="Available actions depend on the appointment status and clinic schedule." />
         <div className="grid gap-3 p-4 sm:p-5">
-          {actionError ? <Notice tone={actionError.startsWith('Appointment cancelled') || actionError.startsWith('Cancellation sent') || actionError.startsWith('Appointment rescheduled') ? 'success' : 'error'}>{actionError}</Notice> : null}
+          {actionError ? <Notice tone={actionError.startsWith('The clinic declined') ? 'warning' : actionError.startsWith('Appointment cancelled') || actionError.startsWith('Cancellation approved') || actionError.startsWith('Cancellation sent') || actionError.startsWith('Appointment rescheduled') ? 'success' : 'error'}>{actionError}</Notice> : null}
           {appointment.cancellationRequest?.status === 'PENDING_REVIEW' ? <Notice tone="warning">Cancellation is awaiting clinic review. Your appointment is still confirmed.</Notice> : null}
           {appointment.cancellationRequest?.status === 'REJECTED' ? <Notice tone="warning">The clinic declined this cancellation request: {appointment.cancellationRequest.reviewReason || 'Contact the clinic for details.'}</Notice> : null}
           {appointment.status === 'CONFIRMED' && new Date(appointment.startsAt).getTime() > currentTime ? <div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="secondary" disabled={appointment.cancellationRequest?.status === 'PENDING_REVIEW'} onClick={() => { setActionError(''); setCancelReason(''); setCancelOpen(true); }}>{appointment.cancellationRequest?.status === 'PENDING_REVIEW' ? 'Cancellation under review' : 'Cancel appointment'}</Button>{appointment.changeWindowOpen ? appointment.rescheduleCount < 1 ? <Button type="button" size="sm" variant="secondary" onClick={() => { setActionError(''); setRescheduleOpen((open) => !open); if (!rescheduleOpen) void loadAvailability(appointment.localDate); }}>{rescheduleOpen ? 'Close rescheduling' : 'Reschedule appointment'}</Button> : <span className="self-center text-xs text-text-muted">Reschedule limit used</span> : null}</div> : null}

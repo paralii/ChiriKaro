@@ -6,13 +6,13 @@ type ApiEnvelope<T> = { data?: T };
 
 export type PaymentOrder = { appointmentId: string; orderId: string; amountMinor: number; currency: string; keyId: string; mode: 'MOCK' | 'RAZORPAY'; status: string };
 export type AppointmentPaymentStatus = { appointmentId: string; paymentStatus: string; appointmentStatus: PatientAppointment['status']; refundReviewStatus?: 'NOT_REQUIRED' | 'PENDING_REVIEW' };
-export type BookingOrder = { bookingIntentId: string; orderId: string; amountMinor: number; currency: string; keyId: string; mode: 'MOCK' | 'RAZORPAY' | 'WALLET'; status: string; appointmentId?: string | null; appointmentStatus?: 'CONFIRMED' | 'NOT_CONFIRMED'; paymentStatus?: string; reviewRequired?: boolean; reviewReason?: string | null };
 export type BookingStatus = { bookingIntentId: string; paymentStatus: string; appointmentStatus: 'CONFIRMED' | 'NOT_CONFIRMED'; appointmentId: string | null; reviewRequired: boolean; reviewReason: string | null };
+export type BookingOrder = { bookingIntentId: string; orderId: string; amountMinor: number; currency: string; keyId: string; mode: 'MOCK' | 'RAZORPAY' | 'WALLET'; status: string; appointmentId?: string | null; appointmentStatus?: 'CONFIRMED' | 'NOT_CONFIRMED'; paymentStatus?: string; reviewRequired?: boolean; reviewReason?: string | null };
 export type PatientPrescription = { consultationId: string; doctorName: string; clinicName: string; appointmentId: string | null; visitDate: string; visitStartTime: string | null; visitEndTime: string | null; chiefComplaint: string; diagnoses: string[]; prescribedAt: string; prescriptions: Array<{ medicine: string; dosage: string; frequency: string; duration: string; instructions: string }> };
 
 export const appointmentService = {
   createBookingPaymentOrder: async (input: { listingId: string; date: string; startsAt: string; paymentMethod: 'RAZORPAY' | 'WALLET' }, idempotencyKey: string) => {
-    const response = await http.post<ApiEnvelope<BookingOrder>>(API_ROUTES.PATIENT.BOOKING_PAYMENT_ORDER, input, { headers: { 'Idempotency-Key': idempotencyKey } });
+    const response = await http.post<ApiEnvelope<BookingOrder | BookingStatus>>(API_ROUTES.PATIENT.BOOKING_PAYMENT_ORDER, input, { headers: { 'Idempotency-Key': idempotencyKey } });
     if (!response.data.data) throw new Error('Payment order was not returned.');
     return response.data.data;
   },

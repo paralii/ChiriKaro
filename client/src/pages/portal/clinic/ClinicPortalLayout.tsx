@@ -20,7 +20,7 @@ const items = [
   { path: '/clinic/queue', label: 'Today’s queue' },
   { path: '/clinic/treatment-plans', label: 'Guest treatment plans' },
   { path: '/clinic/billing', label: 'Billing' },
-  { path: '/clinic/refunds', label: 'Refunds' },
+  // { path: '/clinic/refunds', label: 'Refunds' },
   { path: '/clinic/cancellations', label: 'Cancellations' },
   { path: '/clinic/settings', label: 'Settings' },
 ];

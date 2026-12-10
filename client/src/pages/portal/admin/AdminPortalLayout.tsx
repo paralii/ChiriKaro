@@ -12,8 +12,8 @@ const items = [
   { path: 'patients', label: 'Patients' },
   { path: 'doctors', label: 'Doctors' },
   { path: 'pending', label: 'Pending review' },
-  { path: 'billing', label: 'Billing & settlement' },
-  { path: 'refunds', label: 'Refund oversight' },
+  // { path: 'billing', label: 'Billing & settlement' },
+  // { path: 'refunds', label: 'Refund oversight' },
   { path: 'wallet', label: 'Wallet oversight' },
   // { path: 'disputes', label: 'Disputes' }, // Hidden until dispute tracking is implemented.
   { path: 'profile', label: 'Profile settings' },

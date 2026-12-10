@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/atoms/Button';
 import { Card } from '@/components/atoms/Card';
 import { Dialog, DialogAction } from '@/components/atoms/Dialog';
@@ -25,6 +25,11 @@ export function PatientHealthRecordsSection() {
     catch (e) { setError(getErrorMessage(e, 'Could not load your health records.')); }
     finally { setBusy(''); }
   }, []);
+
+  useEffect(() => {
+    const initialLoad = window.setTimeout(() => { void load(); }, 0);
+    return () => window.clearTimeout(initialLoad);
+  }, [load]);
 
 
   const upload = async (file?: File) => {

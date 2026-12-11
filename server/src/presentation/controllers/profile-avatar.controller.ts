@@ -41,6 +41,23 @@ export class ProfileAvatarController {
     }
   };
 
+  read = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const key = typeof req.query.key === "string" ? req.query.key : "";
+      const image = await this._storage.read(key);
+      res.setHeader("Content-Type", image.contentType);
+      res.setHeader("Cache-Control", "private, no-store");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.status(200).send(image.content);
+    } catch (error) {
+      next(error);
+    }
+  };
+
   remove = async (
     req: Request,
     res: Response,

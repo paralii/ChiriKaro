@@ -7,5 +7,4 @@ export interface RegisterDTO {
   googleId?: string;
   role: Role.PATIENT | Role.CLINIC_ADMIN;
   clinicId: string | null;
-  avatar?: string | null;
 }

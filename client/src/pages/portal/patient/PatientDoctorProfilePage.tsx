@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
 import { Card } from '@/components/atoms/Card';
+import { AuthenticatedAvatar } from '@/components/atoms/AuthenticatedAvatar';
 import { Input } from '@/components/atoms/Input';
 import { Notice } from '@/components/atoms/Notice';
 import { DetailList } from '@/components/molecules/DetailList';
@@ -70,7 +71,7 @@ export default function PatientDoctorProfilePage() {
     {!loading && error ? <Card className="mt-0 p-4 sm:p-5"><Notice tone={notFound ? 'warning' : 'error'}>{notFound ? 'This doctor profile is no longer available.' : error}</Notice><Link to="/patient/clinics"><Button variant="secondary">Return to discovery</Button></Link></Card> : null}
     {!loading && !error && profile ? <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]">
       <Card className="mt-0 overflow-hidden"><div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:p-5">
-        {profile.avatar ? <img src={profile.avatar} alt={`${profile.name} profile`} className="size-24 shrink-0 rounded-lg border border-border object-cover" /> : <div aria-hidden="true" className="grid size-24 shrink-0 place-items-center rounded-lg bg-primary-soft text-2xl font-semibold text-primary-hover">{profile.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('')}</div>}
+        {profile.avatar ? <AuthenticatedAvatar avatar={profile.avatar} alt={`${profile.name} profile`} className="size-24 shrink-0 rounded-lg border border-border object-cover" fallback={<div aria-hidden="true" className="grid size-24 shrink-0 place-items-center rounded-lg bg-primary-soft text-2xl font-semibold text-primary-hover">{profile.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('')}</div>} /> : <div aria-hidden="true" className="grid size-24 shrink-0 place-items-center rounded-lg bg-primary-soft text-2xl font-semibold text-primary-hover">{profile.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('')}</div>}
         <div className="min-w-0"><h2 className="m-0 text-xl font-semibold text-text-primary">{profile.name}</h2><p className="mb-0 mt-1 text-sm text-text-secondary">{profile.professionalTitle ?? 'Verified doctor'}</p>
           {profile.specializations.length ? <div className="mt-3 flex flex-wrap gap-2">{profile.specializations.map((item) => <Badge key={item} tone="pill">{item}</Badge>)}</div> : null}
         </div>

@@ -5,6 +5,11 @@ import { logger } from "@infrastructure/logger/logger.ts";
 import { BadRequestError, InternalServerError } from "@shared/errors/index.ts";
 
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const IMAGE_EXTENSIONS: Record<string, string> = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+};
 const MAX_AVATAR_SIZE = 3 * 1024 * 1024;
 
 function matchesImageType(content: Buffer, contentType: string): boolean {
@@ -58,7 +63,7 @@ export class CloudinaryProfileAvatarStorage implements IProfileAvatarStorage {
 
     const timestamp = Math.floor(Date.now() / 1000).toString();
     const publicId = `profile-avatars/${randomUUID()}`;
-    const parameters = { public_id: publicId, timestamp };
+    const parameters = { public_id: publicId, timestamp, type: "private" };
     const form = new FormData();
     form.set(
       "file",
@@ -68,6 +73,7 @@ export class CloudinaryProfileAvatarStorage implements IProfileAvatarStorage {
     form.set("api_key", env.CLOUDINARY_API_KEY);
     form.set("timestamp", timestamp);
     form.set("public_id", publicId);
+    form.set("type", "private");
     form.set("signature", signature(parameters));
 
     let response: Response;
@@ -81,7 +87,6 @@ export class CloudinaryProfileAvatarStorage implements IProfileAvatarStorage {
     }
     const result = (await response.json().catch(() => null)) as {
       public_id?: unknown;
-      secure_url?: unknown;
       error?: { message?: unknown };
     } | null;
     if (!response.ok) {
@@ -97,10 +102,40 @@ export class CloudinaryProfileAvatarStorage implements IProfileAvatarStorage {
       });
       throw new InternalServerError("Could not save the profile picture");
     }
-    if (result?.public_id !== publicId || typeof result.secure_url !== "string")
+    if (result?.public_id !== publicId)
       throw new InternalServerError(
         "Profile picture storage returned an invalid result",
       );
-    return result.secure_url;
+    return `${publicId}${IMAGE_EXTENSIONS[contentType]}`;
+  }
+
+  async read(key: string): Promise<{ content: Buffer; contentType: string }> {
+    const match = /^profile-avatars\/([a-f\d-]{36})(\.jpg|\.png|\.webp)$/i.exec(key);
+    if (!match)
+      throw new BadRequestError("Invalid profile picture reference");
+    const publicId = `profile-avatars/${match[1]}`;
+
+    const expiresAt = (Math.floor(Date.now() / 1000) + 60).toString();
+    const timestamp = Math.floor(Date.now() / 1000).toString();
+    const parameters = { expires_at: expiresAt, public_id: publicId, timestamp };
+    const query = new URLSearchParams({
+      ...parameters,
+      api_key: env.CLOUDINARY_API_KEY,
+      signature: signature(parameters),
+    });
+    let response: Response;
+    try {
+      response = await fetch(
+        `https://api.cloudinary.com/v1_1/${encodeURIComponent(env.CLOUDINARY_CLOUD_NAME)}/image/download?${query.toString()}`,
+      );
+    } catch {
+      throw new InternalServerError("Profile picture storage is unavailable");
+    }
+    if (response.status === 404) throw new BadRequestError("Profile picture not found");
+    if (!response.ok) throw new InternalServerError("Could not retrieve the profile picture");
+    const contentType = response.headers.get("content-type")?.split(";")[0] ?? "";
+    if (!IMAGE_TYPES.has(contentType))
+      throw new InternalServerError("Profile picture storage returned an invalid image");
+    return { content: Buffer.from(await response.arrayBuffer()), contentType };
   }
 }

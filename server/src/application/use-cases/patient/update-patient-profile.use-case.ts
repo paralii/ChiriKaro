@@ -12,7 +12,7 @@ import {
   ValidationError,
 } from "@shared/errors/index.ts";
 
-const PROFILE_FIELDS = ["name", "avatar"] as const;
+const PROFILE_FIELDS = ["name"] as const;
 
 export class UpdatePatientProfileUseCase implements IUpdatePatientProfileUseCase {
   constructor(private readonly _userRepository: IUserRepository) {}
@@ -27,7 +27,7 @@ export class UpdatePatientProfileUseCase implements IUpdatePatientProfileUseCase
         (field) => !(PROFILE_FIELDS as readonly string[]).includes(field),
       )
     ) {
-      throw new ValidationError("Only name and avatar can be updated");
+      throw new ValidationError("Only name can be updated here");
     }
     if (
       dto.name !== undefined &&
@@ -39,13 +39,6 @@ export class UpdatePatientProfileUseCase implements IUpdatePatientProfileUseCase
         "Name must be between 2 and 100 characters long",
       );
     }
-    if (
-      dto.avatar !== undefined &&
-      dto.avatar !== null &&
-      (typeof dto.avatar !== "string" || dto.avatar.trim().length === 0)
-    ) {
-      throw new ValidationError("Avatar must be a non-empty string or null");
-    }
 
     const user = await this._userRepository.findById(dto.userId);
     if (!user) throw new NotFoundError("User");
@@ -55,9 +48,6 @@ export class UpdatePatientProfileUseCase implements IUpdatePatientProfileUseCase
 
     try {
       if (dto.name !== undefined) user.rename(dto.name);
-      if (dto.avatar !== undefined) {
-        user.updateAvatar(dto.avatar === null ? null : (dto.avatar as string));
-      }
     } catch (error) {
       if (error instanceof DomainError)
         throw new ValidationError(error.message);

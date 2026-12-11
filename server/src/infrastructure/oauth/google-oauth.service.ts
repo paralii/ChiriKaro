@@ -66,7 +66,7 @@ export class GoogleOAuthService implements IOAuthService {
         email: payload.email,
         emailVerified: payload.email_verified,
         name: payload.name?.trim() || payload.email.split("@")[0]!,
-        avatar: payload.picture ?? null,
+        avatar: null,
       };
     } catch (error) {
       if (error instanceof UnauthorizedError) {

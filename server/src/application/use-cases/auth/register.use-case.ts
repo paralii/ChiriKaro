@@ -49,7 +49,6 @@ export class RegisterUseCase implements IRegisterUseCase {
       clinicId: dto.clinicId,
       ...(passwordHash ? { passwordHash } : {}),
       ...(dto.googleId ? { googleId: dto.googleId } : {}),
-      ...(dto.avatar !== undefined ? { avatar: dto.avatar } : {}),
       isEmailVerified: false,
     });
 

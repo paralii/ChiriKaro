@@ -61,6 +61,11 @@ export function createAuthRouter(
     }),
     profileAvatarController.upload,
   );
+  router.get(
+    API_ROUTES.AUTH.PROFILE_AVATAR,
+    authenticate,
+    profileAvatarController.read,
+  );
   router.delete(
     API_ROUTES.AUTH.PROFILE_AVATAR,
     authenticate,

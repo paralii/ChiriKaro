@@ -71,7 +71,7 @@ export class GoogleAuthUseCase implements IGoogleAuthUseCase {
         email: profile.email,
         role: Role.PATIENT,
         googleId: profile.googleId,
-        avatar: profile.avatar ?? null,
+        avatar: null,
         clinicId: null,
         isEmailVerified: true,
         status: UserStatus.ACTIVE,

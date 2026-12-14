@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Button } from '@/components/atoms/Button';
+import { AuthenticatedAvatar } from '@/components/atoms/AuthenticatedAvatar';
 
 export function ProfilePictureControl({ name, avatar, busy, onUpload, onRemove }: {
   name: string; avatar?: string | null; busy: boolean; onUpload: (file: File) => void; onRemove: () => void;
@@ -18,7 +19,7 @@ export function ProfilePictureControl({ name, avatar, busy, onUpload, onRemove }
   };
 
   return <div className="grid gap-3 rounded-lg border border-border bg-surface p-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:p-4">
-    {avatar ? <img src={avatar} alt="Your profile" className="size-14 rounded-full border border-border object-cover" /> : <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-primary-soft text-xl font-semibold text-primary">{name.trim().slice(0, 1).toUpperCase()}</span>}
+    {avatar ? <AuthenticatedAvatar avatar={avatar} alt="Your profile" className="size-14 rounded-full border border-border object-cover" fallback={<span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-primary-soft text-xl font-semibold text-primary">{name.trim().slice(0, 1).toUpperCase()}</span>} /> : <span aria-hidden="true" className="grid size-14 place-items-center rounded-full bg-primary-soft text-xl font-semibold text-primary">{name.trim().slice(0, 1).toUpperCase()}</span>}
     <div><p className="m-0 text-sm font-semibold text-text-primary">Profile picture</p><p className="mb-0 mt-1 text-xs leading-relaxed text-text-muted">JPEG, PNG, or WebP · up to 3 MB</p></div>
     <div className="flex flex-wrap gap-2 sm:justify-end">
       <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={chooseAvatar} />

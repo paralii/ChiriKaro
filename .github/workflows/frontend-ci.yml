@@ -38,7 +38,11 @@ jobs:
 
       - name: Install Dependencies
         run: npm ci --include=optional
-
+      - name: Check Lightning CSS Dependencies
+        run: |
+          npm ls lightningcss
+          npm ls lightningcss-linux-x64-gnu
+            
       - name: Run ESLint
         run: npm run lint
 

@@ -47,7 +47,7 @@ jobs:
       - name: Build Backend
         run: npm run build
 
-  backend-deploy:
+  backend-cd:
     name: Deploy Backend to EC2
     needs: backend-ci
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'

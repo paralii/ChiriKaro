@@ -6,23 +6,23 @@ on:
       - master
     paths:
       - "client/**"
-      - ".github/workflows/frontend-ci.yml"
+      - ".github/workflows/frontend-ci-cd.yml"
 
   pull_request:
     branches:
       - master
     paths:
       - "client/**"
-      - ".github/workflows/frontend-ci.yml"
+      - ".github/workflows/frontend-ci-cd.yml"
 
   workflow_dispatch:
 
 permissions:
-  id-token: write
   contents: read
 
 jobs:
-  frontend-build:
+  frontend-ci:
+    name: Frontend CI
     runs-on: ubuntu-latest
 
     defaults:
@@ -50,40 +50,42 @@ jobs:
         run: npm run build
         env:
           VITE_API_URL: /api
-          
-      - name: Debug GitHub OIDC Claims
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-        shell: bash
-        run: |
-          TOKEN=$(curl -sS \
-            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com" \
-            | jq -r '.value')
 
-          PAYLOAD=$(python3 -c '
-          import sys, json, base64
-          token = sys.argv[1]
-          payload = token.split(".")[1]
-          payload += "=" * (-len(payload) % 4)
-          print(json.dumps(json.loads(base64.urlsafe_b64decode(payload))))
-          ' "$TOKEN")
+      - name: Upload Frontend Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-build
+          path: client/dist/
+          retention-days: 1
 
-          echo "$PAYLOAD" | jq '{iss, aud, sub, repository, ref}'
+  frontend-cd:
+    name: Deploy Frontend to AWS
+    needs: frontend-ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Download Frontend Build Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-build
+          path: dist/
 
       - name: Configure AWS Credentials
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ secrets.AWS_REGION }}
 
       - name: Deploy Frontend to S3
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         run: |
           aws s3 sync dist/ s3://${{ secrets.S3_BUCKET }}/ --delete
 
       - name: Invalidate CloudFront Cache
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         run: |
           aws cloudfront create-invalidation \
             --distribution-id E1WXFHH772QY46 \

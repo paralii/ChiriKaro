@@ -6,6 +6,6 @@ export class CloudinaryClinicDocumentStorage
   implements IClinicDocumentStorage
 {
   constructor() {
-    super("clinic-documents");
+    super("chirikaro-clinic-files", ["clinic-documents"]);
   }
 }

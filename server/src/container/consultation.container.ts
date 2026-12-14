@@ -63,7 +63,9 @@ const makeConsultationUseCase = () =>
     new ConsultationAttachmentUseCase(
       consultationRepository,
       clinicContext,
-      new CloudinaryDocumentStorage("patient-records"),
+      new CloudinaryDocumentStorage("chirikaro-consultation-files", [
+        "patient-records",
+      ]),
     ),
     new PrescriptionUseCase(consultationRepository, users, clinicContext),
     patientHistory,

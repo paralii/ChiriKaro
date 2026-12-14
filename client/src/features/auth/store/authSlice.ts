@@ -16,7 +16,21 @@ export interface UserProfile {
   avatar?: string | null;
 }
 
-export const withRoleAvatar = (user: UserProfile): UserProfile => user;
+const DEFAULT_AVATARS: Partial<Record<Role, string>> = {
+  PATIENT:
+    "chirikaro-profile-images/fda79d15-903f-48cc-8361-95894d1065df.png",
+  CLINIC_ADMIN:
+    "chirikaro-profile-images/5cd37f40-18e4-4893-98d1-f57f5fb7a84c.png",
+  DOCTOR:
+    "chirikaro-profile-images/65970b96-debc-471a-8cd2-3ec9d665e479.png",
+  STAFF:
+    "chirikaro-profile-images/03a307d0-679c-473c-a995-b86dd53a705c.png",
+};
+
+export const withRoleAvatar = (user: UserProfile): UserProfile => ({
+  ...user,
+  avatar: user.avatar ?? DEFAULT_AVATARS[user.role] ?? null,
+});
 
 interface AuthState {
   user: UserProfile | null;
@@ -24,7 +38,9 @@ interface AuthState {
 const persistedAuth = localStorage.getItem("chirikaro-auth");
 
 const initialState: AuthState = {
-  user: persistedAuth ? JSON.parse(persistedAuth).user : null,
+  user: persistedAuth
+    ? withRoleAvatar(JSON.parse(persistedAuth).user)
+    : null,
 };
 
 const authSlice = createSlice({

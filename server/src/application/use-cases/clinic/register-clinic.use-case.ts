@@ -2,6 +2,7 @@ import { Clinic } from "@domain/entities/clinic.entity.ts";
 import { User } from "@domain/entities/user.entity.ts";
 import { ClinicStatus } from "@domain/enum/clinic-status.enum.ts";
 import { Role } from "@domain/value-objects/Role.ts";
+import { defaultProfileAvatar } from "@application/constants/default-profile-avatars.ts";
 
 import {
   ConflictError,
@@ -91,6 +92,7 @@ export class RegisterClinicUseCase implements IRegisterClinicUseCase {
       name: admin.name,
       email,
       role: Role.CLINIC_ADMIN,
+      avatar: defaultProfileAvatar(Role.CLINIC_ADMIN),
       clinicId: savedClinic.id,
       passwordHash,
       isEmailVerified: false,

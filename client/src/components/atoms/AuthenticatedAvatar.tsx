@@ -50,7 +50,7 @@ export function AuthenticatedAvatar({ avatar, alt, className, fallback = null }:
   fallback?: ReactNode;
 }) {
   const [, setRefresh] = useState(0);
-  const validKey = avatar && /^profile-avatars\/[a-f\d-]{36}\.(jpg|png|webp)$/i.test(avatar)
+  const validKey = avatar && /^(?:chirikaro-profile-images|profile-avatars)\/[a-f\d-]{36}\.(jpg|png|webp)$/i.test(avatar)
     ? avatar
     : null;
   const cached = validKey ? avatarCache.get(validKey) : undefined;

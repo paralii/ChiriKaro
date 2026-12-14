@@ -2,6 +2,7 @@ import { DomainError } from "@domain/error/DomainError.ts";
 import { ClinicStatus } from "@domain/enum/clinic-status.enum.ts";
 import { User } from "@domain/entities/user.entity.ts";
 import { Role } from "@domain/value-objects/Role.ts";
+import { defaultProfileAvatar } from "@application/constants/default-profile-avatars.ts";
 import type { IClinicRepository } from "@application/interfaces/repositories/IClinicRepository.ts";
 import type { IInvitationRepository } from "@application/interfaces/repositories/IInvitationRepository.ts";
 import type { IUserRepository } from "@application/interfaces/repositories/IUserRepository.ts";
@@ -84,6 +85,7 @@ export class AcceptInvitationUseCase implements IAcceptInvitationUseCase {
         email: invitation.email,
         passwordHash,
         role: invitation.role,
+        avatar: defaultProfileAvatar(invitation.role),
         clinicId: invitation.clinicId,
         isEmailVerified: true,
       });

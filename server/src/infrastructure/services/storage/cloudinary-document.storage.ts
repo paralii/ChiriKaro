@@ -29,7 +29,20 @@ function signParameters(parameters: Record<string, string>): string {
 }
 
 export class CloudinaryDocumentStorage implements IDocumentStorage {
-  constructor(private readonly folder: string) {}
+  constructor(
+    private readonly folder: string,
+    private readonly legacyFolders: string[] = [],
+  ) {}
+
+  private isValidKey(key: string): boolean {
+    return [this.folder, ...this.legacyFolders].some((folder) => {
+      const escapedFolder = folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return new RegExp(
+        `^${escapedFolder}/[a-f\\d-]{36}\\.(pdf|jpg|png)$`,
+        "i",
+      ).test(key);
+    });
+  }
 
   async save(content: Buffer, contentType: string): Promise<string> {
     const extension = CONTENT_TYPES[contentType];
@@ -42,6 +55,7 @@ export class CloudinaryDocumentStorage implements IDocumentStorage {
     const timestamp = Math.floor(Date.now() / 1000).toString();
     const publicId = `${this.folder}/${randomUUID()}${extension}`;
     const signedParameters = {
+      asset_folder: this.folder,
       public_id: publicId,
       timestamp,
       type: "private",
@@ -54,6 +68,7 @@ export class CloudinaryDocumentStorage implements IDocumentStorage {
     );
     form.set("api_key", env.CLOUDINARY_API_KEY);
     form.set("timestamp", timestamp);
+    form.set("asset_folder", this.folder);
     form.set("public_id", publicId);
     form.set("type", "private");
     form.set("signature", signParameters(signedParameters));
@@ -106,12 +121,7 @@ export class CloudinaryDocumentStorage implements IDocumentStorage {
   }
 
   async read(key: string): Promise<StoredDocument> {
-    const escapedFolder = this.folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const match = new RegExp(
-      `^${escapedFolder}/[a-f\\d-]{36}\\.(pdf|jpg|png)$`,
-      "i",
-    ).exec(key);
-    if (!match) throw new NotFoundError("Document");
+    if (!this.isValidKey(key)) throw new NotFoundError("Document");
 
     const timestamp = Math.floor(Date.now() / 1000).toString();
     const expiresAt = (Number(timestamp) + 60).toString();
@@ -154,12 +164,7 @@ export class CloudinaryDocumentStorage implements IDocumentStorage {
   }
 
   async delete(key: string): Promise<void> {
-    const escapedFolder = this.folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const match = new RegExp(
-      `^${escapedFolder}/[a-f\\d-]{36}\\.(pdf|jpg|png)$`,
-      "i",
-    ).exec(key);
-    if (!match) throw new NotFoundError("Document");
+    if (!this.isValidKey(key)) throw new NotFoundError("Document");
 
     const timestamp = Math.floor(Date.now() / 1000).toString();
     const signedParameters = { public_id: key, timestamp, type: "private" };

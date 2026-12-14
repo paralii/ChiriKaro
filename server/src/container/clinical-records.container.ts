@@ -34,7 +34,8 @@ const auth = new AuthMiddleware({
 });
 const patientHealthRecordRepository = new PatientHealthRecordRepository();
 const patientHealthRecordStorage = new CloudinaryDocumentStorage(
-  "patient-health-records",
+  "chirikaro-patient-records",
+  ["patient-health-records"],
 );
 const followUps = createClinicalFollowUpUseCases(
   new ClinicalFollowUpsService(new ClinicalRecordsRepository(), clinics),

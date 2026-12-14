@@ -91,7 +91,7 @@ export function ClinicRegisterForm({
         }
 
         await authService.verifyOtp(normalizeEmail(email), otpCode.trim());
-
+        setMessage("Your email has been verified. You can now sign in to your clinic account.");
         navigate("/login/clinic", { replace: true });
       },
       {

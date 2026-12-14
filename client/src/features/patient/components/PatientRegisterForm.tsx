@@ -82,7 +82,7 @@ export function PatientRegisterForm({
         }
 
         await authService.verifyOtp(normalizeEmail(email), otpCode.trim());
-
+        setMessage("Your email has been verified. You can now sign in to your patient account.");
         navigate("/login/patient", { replace: true });
       },
       {

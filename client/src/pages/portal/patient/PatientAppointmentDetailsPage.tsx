@@ -12,6 +12,7 @@ import { PatientAppointmentStatusBadge } from '@/features/patient/components/Pat
 import { PatientPaymentSummary } from '@/features/patient/components/PatientPaymentSummary';
 import { getPaymentPresentation } from '@/features/patient/components/paymentPresentation';
 import { appointmentService, type AppointmentPaymentStatus } from '@/features/patient/services/appointmentService';
+import { patientQueueService, type PatientQueueEntry } from '@/features/patient/services/patientQueueService';
 import { publicDirectoryService } from '@/features/patient/services/publicDirectoryService';
 import { getErrorMessage } from '@/shared/lib/http';
 import type { DatedAvailability, PatientAppointment } from '@/shared/types';
@@ -58,6 +59,7 @@ export default function PatientAppointmentDetailsPage() {
   const [payment, setPayment] = useState<AppointmentPaymentStatus | null>(null);
   const [paymentError, setPaymentError] = useState('');
   const [paymentLoading, setPaymentLoading] = useState(false);
+  const [appointmentQueue, setAppointmentQueue] = useState<PatientQueueEntry | null>(null);
   const [paymentBusy, setPaymentBusy] = useState(false);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [paymentStage, setPaymentStage] = useState<PaymentStage>('summary');
@@ -92,6 +94,9 @@ export default function PatientAppointmentDetailsPage() {
         setAppointment(result);
         setError(null);
         void refreshPayment(appointmentId);
+        void patientQueueService.list().then((entries) => {
+          if (active) setAppointmentQueue(entries.find((entry) => entry.appointmentId === appointmentId) ?? null);
+        }).catch(() => { if (active) setAppointmentQueue(null); });
       }
     }).catch((reason: unknown) => {
       if (!active) return;
@@ -234,7 +239,7 @@ export default function PatientAppointmentDetailsPage() {
       <Card className="mt-0 overflow-hidden lg:col-span-2"><SectionHeading title="Manage appointment" description="Available actions depend on the appointment status and clinic schedule." />
         <div className="grid gap-3 p-4 sm:p-5">
           {actionError && !appointment.cancellationRequest ? <Notice tone={actionError.startsWith('The clinic declined') ? 'warning' : actionError.startsWith('Appointment cancelled') || actionError.startsWith('Cancellation approved') || actionError.startsWith('Cancellation sent') || actionError.startsWith('Appointment rescheduled') ? 'success' : 'error'}>{actionError}</Notice> : null}
-          {appointment.status === 'CONFIRMED' && new Date(appointment.startsAt).getTime() > currentTime ? <div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="secondary" disabled={appointment.cancellationRequest?.status === 'PENDING_REVIEW'} onClick={() => { setActionError(''); setCancelReason(''); setCancelOpen(true); }}>{appointment.cancellationRequest?.status === 'PENDING_REVIEW' ? 'Cancellation under review' : 'Cancel appointment'}</Button>{appointment.changeWindowOpen ? appointment.rescheduleCount < 1 ? <Button type="button" size="sm" variant="secondary" onClick={() => { setActionError(''); setRescheduleOpen((open) => !open); if (!rescheduleOpen) void loadAvailability(appointment.localDate); }}>{rescheduleOpen ? 'Close rescheduling' : 'Reschedule appointment'}</Button> : <span className="self-center text-xs text-text-muted">Reschedule limit used</span> : null}</div> : null}
+          {appointment.status === 'CONFIRMED' && (new Date(appointment.startsAt).getTime() > currentTime || ['WAITING', 'SKIPPED'].includes(appointmentQueue?.status ?? '')) ? <div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="secondary" disabled={appointment.cancellationRequest?.status === 'PENDING_REVIEW'} onClick={() => { setActionError(''); setCancelReason(''); setCancelOpen(true); }}>{appointmentQueue && ['WAITING', 'SKIPPED'].includes(appointmentQueue.status) ? 'Leave queue and cancel' : appointment.cancellationRequest?.status === 'PENDING_REVIEW' ? 'Cancellation under review' : 'Cancel appointment'}</Button>{appointment.changeWindowOpen ? appointment.rescheduleCount < 1 ? <Button type="button" size="sm" variant="secondary" onClick={() => { setActionError(''); setRescheduleOpen((open) => !open); if (!rescheduleOpen) void loadAvailability(appointment.localDate); }}>{rescheduleOpen ? 'Close rescheduling' : 'Reschedule appointment'}</Button> : <span className="self-center text-xs text-text-muted">Reschedule limit used</span> : null}</div> : null}
           {appointment.status === 'PENDING_PAYMENT' && !appointment.holdExpired && appointment.changeWindowOpen ? <Button type="button" size="sm" variant="secondary" className="justify-self-start" onClick={() => { setActionError(''); setCancelOpen(true); }}>Cancel appointment</Button> : null}
           {appointment.status === 'CONFIRMED' && !appointment.changeWindowOpen && new Date(appointment.startsAt).getTime() > currentTime ? <p className="m-0 text-sm text-text-muted">Rescheduling is closed within 24 hours. Cancellation requests still go to clinic review.</p> : null}
           {!['CONFIRMED', 'PENDING_PAYMENT'].includes(appointment.status) ? <p className="m-0 text-sm text-text-muted">No changes are available for this appointment.</p> : null}

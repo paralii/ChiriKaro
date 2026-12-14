@@ -7,6 +7,8 @@ import type { IAppointmentRepository } from "@application/interfaces/repositorie
 import type { IPublicListingIdService } from "@application/interfaces/services/IPublicListingIdService.ts";
 import { APPOINTMENT_CHANGE_POLICY } from "@domain/policies/appointment-change.policy.ts";
 import type { IAppointmentPaymentRepository } from "@application/interfaces/repositories/IAppointmentPaymentRepository.ts";
+import type { IQueueRepository } from "@application/interfaces/repositories/IQueueRepository.ts";
+import { QueueEntryStatus } from "@domain/enum/queue-entry-status.enum.ts";
 import type { ICreditWalletRefundUseCase } from "@application/interfaces/use-cases/wallet/ICreditWalletRefundUseCase.ts";
 import type { ICreateNotificationUseCase } from "@application/interfaces/use-cases/notifications/ICreateNotificationUseCase.ts";
 import { NotificationType } from "@domain/enum/notification-type.enum.ts";
@@ -69,6 +71,7 @@ export class CancelPatientAppointmentUseCase implements ICancelPatientAppointmen
     private readonly _payments: IAppointmentPaymentRepository,
     private readonly _creditWalletRefund?: ICreditWalletRefundUseCase,
     private readonly _notifications?: ICreateNotificationUseCase,
+    private readonly _queue?: IQueueRepository,
   ) {}
 
   async execute(
@@ -124,6 +127,13 @@ export class CancelPatientAppointmentUseCase implements ICancelPatientAppointmen
       }
       return toDTO(current, this._listingIdService);
     }
+    const queueEntry = await this._queue?.findByAppointmentId(appointmentId);
+    const checkedInAndWaiting = Boolean(
+      queueEntry &&
+        [QueueEntryStatus.WAITING, QueueEntryStatus.SKIPPED].includes(
+          queueEntry.status,
+        ),
+    );
     if (
       ![
         AppointmentStatus.CONFIRMED,
@@ -132,7 +142,7 @@ export class CancelPatientAppointmentUseCase implements ICancelPatientAppointmen
     )
       throw new ConflictError("This appointment can no longer be cancelled");
     const now = new Date();
-    if (current.slot.startsAt <= now)
+    if (current.slot.startsAt <= now && !checkedInAndWaiting)
       throw new ConflictError(
         "An appointment that has already started cannot be cancelled",
       );
@@ -167,11 +177,24 @@ export class CancelPatientAppointmentUseCase implements ICancelPatientAppointmen
       cleanReason,
       outcome,
       paidAmount ?? 0,
+      checkedInAndWaiting,
     );
     if (!cancelled)
       throw new ConflictError(
         "The appointment changed while cancellation was being processed. Refresh and try again.",
       );
+
+    if (outcome === "AUTO_APPROVED" && queueEntry && this._queue) {
+      await this._queue.transitionStatusForClinic({
+        queueEntryId: queueEntry.id,
+        clinicId: current.clinicId,
+        expectedStatus: queueEntry.status,
+        nextStatus: QueueEntryStatus.CANCELLED,
+        actorUserId: patientUserId,
+        actorRole: "PATIENT",
+        changedAt: now,
+      });
+    }
 
     if (
       outcome === "AUTO_APPROVED" &&

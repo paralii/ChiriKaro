@@ -2,6 +2,8 @@ import type { IAppointmentRepository } from "@application/interfaces/repositorie
 import type { IReviewClinicCancellationUseCase } from "@application/interfaces/use-cases/clinic/IReviewClinicCancellationUseCase.ts";
 import type { ClinicCancellationDTO } from "@application/dto/patient/appointment.dto.ts";
 import type { ICreditWalletRefundUseCase } from "@application/interfaces/use-cases/wallet/ICreditWalletRefundUseCase.ts";
+import type { IQueueRepository } from "@application/interfaces/repositories/IQueueRepository.ts";
+import { QueueEntryStatus } from "@domain/enum/queue-entry-status.enum.ts";
 import type { ICreateNotificationUseCase } from "@application/interfaces/use-cases/notifications/ICreateNotificationUseCase.ts";
 import { NotificationType } from "@domain/enum/notification-type.enum.ts";
 import { ConflictError } from "@shared/errors/index.ts";
@@ -12,6 +14,7 @@ export class ReviewClinicCancellationUseCase implements IReviewClinicCancellatio
     private readonly appointments: IAppointmentRepository,
     private readonly creditWalletRefund: ICreditWalletRefundUseCase,
     private readonly notifications?: ICreateNotificationUseCase,
+    private readonly queue?: IQueueRepository,
   ) {}
 
   async execute(input: {
@@ -55,6 +58,23 @@ export class ReviewClinicCancellationUseCase implements IReviewClinicCancellatio
         "The cancellation is approved but payment needs reconciliation before wallet credit",
       );
     if (input.status === "APPROVED") {
+      const queueEntry = await this.queue?.findByAppointmentId(appointment.id);
+      if (
+        queueEntry &&
+        [QueueEntryStatus.WAITING, QueueEntryStatus.SKIPPED].includes(
+          queueEntry.status,
+        )
+      ) {
+        await this.queue?.transitionStatusForClinic({
+          queueEntryId: queueEntry.id,
+          clinicId: appointment.clinicId,
+          expectedStatus: queueEntry.status,
+          nextStatus: QueueEntryStatus.CANCELLED,
+          actorUserId: input.actorId,
+          actorRole: "CLINIC_ADMIN",
+          changedAt: new Date(),
+        });
+      }
       await this.appointments.releaseSlot({
         clinicId: appointment.clinicId,
         doctorUserId: appointment.doctorUserId,

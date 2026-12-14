@@ -2,6 +2,7 @@ import { api } from '@/shared/lib/http';
 import { API_ROUTES } from '@/shared/constants/apiRoutes';
 
 export type PatientQueueEntry = {
+  appointmentId: string | null;
   tokenNumber: number;
   kind: 'WALK_IN' | 'APPOINTMENT';
   clinicName: string;

@@ -33,6 +33,7 @@ import { NotificationRepository } from "@infrastructure/repositories/notificatio
 import { AppointmentRepository } from "@infrastructure/repositories/appointment.repository.ts";
 import { ListClinicCancellationsUseCase } from "@application/use-cases/clinic/list-clinic-cancellations.use-case.ts";
 import { ReviewClinicCancellationUseCase } from "@application/use-cases/clinic/review-clinic-cancellation.use-case.ts";
+import { QueueRepository } from "@infrastructure/repositories/queue.repository.ts";
 import { CreateWalletTopupOrderUseCase } from "@application/use-cases/wallet-topup/create-wallet-topup-order.use-case.ts";
 import { CompleteWalletTopupUseCase } from "@application/use-cases/wallet-topup/complete-wallet-topup.use-case.ts";
 import { VerifyWalletTopupUseCase } from "@application/use-cases/wallet-topup/verify-wallet-topup.use-case.ts";
@@ -94,6 +95,7 @@ const reviewClinicCancellation = new ReviewClinicCancellationUseCase(
   appointmentRepository,
   creditWalletRefund,
   notificationUseCase,
+  new QueueRepository(),
 );
 const billingController = new BillingController(
   new ListBillingTransactionsUseCase(billingRepository),

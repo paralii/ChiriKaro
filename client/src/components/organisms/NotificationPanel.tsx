@@ -11,7 +11,7 @@ export function NotificationPanel() {
   const [error, setError] = useState('');
   const root = useRef<HTMLDivElement>(null);
   const openRef = useRef(open);
-  openRef.current = open;
+  useEffect(() => { openRef.current = open; }, [open]);
   const load = useCallback(async () => {
     setLoading(true); setError('');
     try {
@@ -20,7 +20,10 @@ export function NotificationPanel() {
     } catch { setError('Notifications could not be loaded.'); }
     finally { setLoading(false); }
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const task = setTimeout(() => { void load(); }, 0);
+    return () => clearTimeout(task);
+  }, [load]);
   useEffect(() => {
     let stopped = false;
     let socket: WebSocket | null = null;
@@ -29,7 +32,7 @@ export function NotificationPanel() {
     const connect = () => {
       if (stopped || document.visibilityState === 'hidden') return;
       if (socket && socket.readyState <= WebSocket.OPEN) return;
-      const endpoint = new URL(import.meta.env.VITE_API_URL || 'http://localhost:5000');
+      const endpoint = new URL(import.meta.env.VITE_API_URL || 'http://localhost:5000', window.location.origin);
       endpoint.protocol = endpoint.protocol === 'https:' ? 'wss:' : 'ws:';
       endpoint.pathname = `${endpoint.pathname.replace(/\/?api\/?$/, '').replace(/\/$/, '')}/ws/notifications`;
       const connection = new WebSocket(endpoint.toString());

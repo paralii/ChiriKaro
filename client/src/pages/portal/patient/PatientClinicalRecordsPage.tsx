@@ -35,7 +35,10 @@ export default function PatientClinicalRecordsPage() {
     finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    const task = setTimeout(() => { void refresh(); }, 0);
+    return () => clearTimeout(task);
+  }, [refresh]);
 
   const visibleFollowUps = useMemo(() => followUps.filter((item) => followUpFilter === 'ALL' || (followUpFilter === 'UPCOMING' ? item.timing === 'UPCOMING' || item.timing === 'OVERDUE' : item.timing === 'HISTORICAL')), [followUps, followUpFilter]);
   const visiblePlans = useMemo(() => plans.filter((item) => planFilter === 'NEEDS_DECISION' ? item.status === 'PENDING_APPROVAL' : planFilter === 'ACTIVE' ? ['APPROVED', 'IN_PROGRESS'].includes(item.status) : ['REJECTED', 'COMPLETED'].includes(item.status)), [plans, planFilter]);

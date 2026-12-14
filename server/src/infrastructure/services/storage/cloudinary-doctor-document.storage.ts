@@ -6,6 +6,6 @@ export class CloudinaryDoctorDocumentStorage
   implements IDoctorDocumentStorage
 {
   constructor() {
-    super("doctor-documents");
+    super("chirikaro-doctor-files", ["doctor-documents"]);
   }
 }

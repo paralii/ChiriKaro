@@ -11,6 +11,7 @@ import type { IPasswordService } from "@application/interfaces/services/IPasswor
 import type { IOtpService } from "@application/interfaces/services/IOtpService.ts";
 import type { IEmailService } from "@application/interfaces/services/IEmailService.ts";
 import { assertValidNewPassword } from "@shared/utils/password.policy.ts";
+import { defaultProfileAvatar } from "@application/constants/default-profile-avatars.ts";
 
 export class RegisterUseCase implements IRegisterUseCase {
   constructor(
@@ -42,11 +43,13 @@ export class RegisterUseCase implements IRegisterUseCase {
       ? await this._passwordService.hash(dto.password)
       : undefined;
 
+    const role = dto.role ?? Role.PATIENT;
     const user = User.create({
       name: dto.name,
       email: dto.email,
-      role: dto.role ?? Role.PATIENT,
+      role,
       clinicId: dto.clinicId,
+      avatar: defaultProfileAvatar(role),
       ...(passwordHash ? { passwordHash } : {}),
       ...(dto.googleId ? { googleId: dto.googleId } : {}),
       isEmailVerified: false,

@@ -19,6 +19,7 @@ import { ACCOUNT_SUSPENDED_MESSAGE } from "@shared/constants/messages.constants.
 import { CLINIC_BLOCKED_MESSAGE } from "@shared/constants/messages.constants.ts";
 import { canAccessClinicStatus } from "@domain/policies/clinic-access.policy.ts";
 import { ClinicStatus } from "@domain/enum/clinic-status.enum.ts";
+import { defaultProfileAvatar } from "@application/constants/default-profile-avatars.ts";
 
 export class GoogleAuthUseCase implements IGoogleAuthUseCase {
   constructor(
@@ -71,7 +72,7 @@ export class GoogleAuthUseCase implements IGoogleAuthUseCase {
         email: profile.email,
         role: Role.PATIENT,
         googleId: profile.googleId,
-        avatar: null,
+        avatar: defaultProfileAvatar(Role.PATIENT),
         clinicId: null,
         isEmailVerified: true,
         status: UserStatus.ACTIVE,

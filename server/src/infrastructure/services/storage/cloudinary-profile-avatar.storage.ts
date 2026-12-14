@@ -11,6 +11,7 @@ const IMAGE_EXTENSIONS: Record<string, string> = {
   "image/webp": ".webp",
 };
 const MAX_AVATAR_SIZE = 3 * 1024 * 1024;
+const AVATAR_FOLDER = "chirikaro-profile-images";
 
 function matchesImageType(content: Buffer, contentType: string): boolean {
   if (contentType === "image/jpeg")
@@ -62,8 +63,13 @@ export class CloudinaryProfileAvatarStorage implements IProfileAvatarStorage {
       );
 
     const timestamp = Math.floor(Date.now() / 1000).toString();
-    const publicId = `profile-avatars/${randomUUID()}`;
-    const parameters = { public_id: publicId, timestamp, type: "private" };
+    const publicId = `${AVATAR_FOLDER}/${randomUUID()}`;
+    const parameters = {
+      asset_folder: AVATAR_FOLDER,
+      public_id: publicId,
+      timestamp,
+      type: "private",
+    };
     const form = new FormData();
     form.set(
       "file",
@@ -72,6 +78,7 @@ export class CloudinaryProfileAvatarStorage implements IProfileAvatarStorage {
     );
     form.set("api_key", env.CLOUDINARY_API_KEY);
     form.set("timestamp", timestamp);
+    form.set("asset_folder", AVATAR_FOLDER);
     form.set("public_id", publicId);
     form.set("type", "private");
     form.set("signature", signature(parameters));
@@ -110,10 +117,12 @@ export class CloudinaryProfileAvatarStorage implements IProfileAvatarStorage {
   }
 
   async read(key: string): Promise<{ content: Buffer; contentType: string }> {
-    const match = /^profile-avatars\/([a-f\d-]{36})(\.jpg|\.png|\.webp)$/i.exec(key);
+    const match = /^(?:chirikaro-profile-images|profile-avatars)\/([a-f\d-]{36})(\.jpg|\.png|\.webp)$/i.exec(
+      key,
+    );
     if (!match)
       throw new BadRequestError("Invalid profile picture reference");
-    const publicId = `profile-avatars/${match[1]}`;
+    const publicId = `${key.split("/")[0]}/${match[1]}`;
 
     const expiresAt = (Math.floor(Date.now() / 1000) + 60).toString();
     const timestamp = Math.floor(Date.now() / 1000).toString();

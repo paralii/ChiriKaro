@@ -55,6 +55,7 @@ export interface IAppointmentRepository {
     reason: string,
     outcome: "AUTO_APPROVED" | "PENDING_REVIEW",
     refundAmountMinor: number,
+    allowStartedCheckedIn?: boolean,
   ): Promise<AppointmentRecord | null>;
   listPendingCancellations(clinicId: string): Promise<ClinicCancellationDTO[]>;
   reviewCancellation(input: {

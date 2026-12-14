@@ -33,6 +33,7 @@ import { DebitWalletBookingUseCase } from "@application/use-cases/wallet/debit-w
 import { ReverseWalletBookingDebitUseCase } from "@application/use-cases/wallet/reverse-wallet-booking-debit.use-case.ts";
 import { NotificationRepository } from "@infrastructure/repositories/notification.repository.ts";
 import { CreateNotificationUseCase } from "@application/use-cases/notifications/create-notification.use-case.ts";
+import { QueueRepository } from "@infrastructure/repositories/queue.repository.ts";
 
 export const patientBookingDependencies = (() => {
   const clinics = new ClinicRepository();
@@ -136,6 +137,7 @@ export const patientBookingDependencies = (() => {
     new AppointmentPaymentRepository(),
     creditWalletRefund,
     new CreateNotificationUseCase(new NotificationRepository()),
+    new QueueRepository(),
   );
   const reschedulePatientAppointment = new ReschedulePatientAppointmentUseCase(
     appointments,

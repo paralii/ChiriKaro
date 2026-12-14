@@ -12,6 +12,7 @@ export class ListPatientQueueUseCase implements IListPatientQueueUseCase {
       throw new BadRequestError("Authenticated patient identity is invalid");
     const entries = await this.queue.findForPatient(patientUserId);
     return entries.map((entry) => ({
+      appointmentId: entry.appointmentId,
       tokenNumber: entry.tokenNumber,
       kind: entry.kind,
       clinicName: entry.clinicNameSnapshot,

@@ -138,6 +138,7 @@ export class AppointmentRepository implements IAppointmentRepository {
     reason: string,
     outcome: "AUTO_APPROVED" | "PENDING_REVIEW",
     refundAmountMinor: number,
+    allowStartedCheckedIn = false,
   ): Promise<AppointmentRecord | null> {
     const ids = {
       _id: new Types.ObjectId(appointmentId),
@@ -148,7 +149,10 @@ export class AppointmentRepository implements IAppointmentRepository {
     const doc = await AppointmentModel.findOneAndUpdate(
       {
         ...ids,
-        startsAt: { $eq: current.startsAt, $gt: now },
+        startsAt: {
+          $eq: current.startsAt,
+          ...(!allowStartedCheckedIn ? { $gt: now } : {}),
+        },
         status: current.status,
         ...(current.status === AppointmentStatus.PENDING_PAYMENT
           ? { holdExpiresAt: { $gt: now } }

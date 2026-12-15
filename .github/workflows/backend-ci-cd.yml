@@ -61,23 +61,140 @@ jobs:
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_PRIVATE_KEY }}
           script: |
-            set -e
+            set -Eeuo pipefail
 
-            cd ${{ secrets.EC2_REPO_PATH }}
+            REPO_PATH="${{ secrets.EC2_REPO_PATH }}"
+            BACKEND_PATH="${{ secrets.EC2_BACKEND_PATH }}"
+            PM2_NAME="chirikaro-api"
+            HEALTH_URL="http://localhost:5000/health"
+
+            cd "$REPO_PATH"
+
+            PREVIOUS_COMMIT=$(git rev-parse HEAD)
+
+            echo "Previous commit: $PREVIOUS_COMMIT"
+
+            rollback() {
+              trap - ERR
+
+              echo "Deployment failed. Starting rollback..."
+
+              cd "$REPO_PATH"
+
+              if ! git reset --hard "$PREVIOUS_COMMIT"; then
+                echo "CRITICAL: Could not restore previous Git commit."
+                return 1
+              fi
+
+              cd "$BACKEND_PATH"
+
+              echo "Restoring previous dependencies..."
+
+              if ! npm ci; then
+                echo "CRITICAL: Previous dependencies could not be installed."
+                return 1
+              fi
+
+              echo "Rebuilding previous backend..."
+
+              if ! npm run build; then
+                echo "CRITICAL: Previous backend build failed."
+                return 1
+              fi
+
+              echo "Restarting previous backend..."
+
+              if ! pm2 restart "$PM2_NAME" --update-env; then
+                echo "CRITICAL: Previous backend could not restart."
+                return 1
+              fi
+
+              echo "Checking rollback health..."
+
+              for attempt in {1..15}; do
+                if curl --fail --silent "$HEALTH_URL" > /dev/null; then
+                  echo "Rollback successful. Previous version is healthy."
+                  pm2 status
+                  return 0
+                fi
+
+                echo "Rollback health check attempt $attempt failed."
+                sleep 2
+              done
+
+              echo "CRITICAL: Rollback health check failed."
+              pm2 logs "$PM2_NAME" --lines 50 --nostream || true
+              return 1
+            }
+
+            deployment_failed() {
+              local exit_code=$?
+
+              trap - ERR
+
+              echo "Unexpected deployment failure. Starting rollback..."
+
+              if rollback; then
+                echo "Previous version restored successfully."
+              else
+                echo "CRITICAL: Automatic rollback failed."
+              fi
+              
+              exit "$exit_code"
+            }
+
+            trap deployment_failed ERR
 
             echo "Pulling latest backend code..."
-            git pull --ff-only origin master
 
-            cd ${{ secrets.EC2_BACKEND_PATH }}
+            if ! git pull --ff-only origin master; then
+              echo "Git pull failed."
+              exit 1
+            fi
+
+            cd "$BACKEND_PATH"
 
             echo "Installing dependencies..."
-            npm ci
+
+            if ! npm ci; then
+              rollback
+              exit 1
+            fi
 
             echo "Building backend..."
-            npm run build
+
+            if ! npm run build; then
+              rollback
+              exit 1
+            fi
 
             echo "Restarting backend..."
-            pm2 restart chirikaro-api --update-env
 
-            echo "Backend deployment completed!"
-            pm2 status
+            if ! pm2 restart "$PM2_NAME" --update-env; then
+              rollback
+              exit 1
+            fi
+
+            echo "Running health checks..."
+
+            for attempt in {1..15}; do
+              if curl --fail --silent "$HEALTH_URL" > /dev/null; then
+                echo "Backend health check successful."
+                echo "Deployment completed successfully!"
+                pm2 status
+                exit 0
+              fi
+
+              echo "Health check attempt $attempt failed. Retrying..."
+              sleep 2
+            done
+
+            echo "Backend health check failed."
+
+            if rollback; then
+              echo "Previous version restored successfully."
+            else
+              echo "Rollback failed. Manual investigation required."
+            fi
+
+            exit 1

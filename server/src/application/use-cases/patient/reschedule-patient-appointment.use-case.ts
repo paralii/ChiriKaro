@@ -10,6 +10,12 @@ import type { IPublicListingIdService } from "@application/interfaces/services/I
 import type { IGetPublicListingAvailabilityUseCase } from "@application/interfaces/use-cases/search/IGetPublicListingAvailabilityUseCase.ts";
 import { APPOINTMENT_CHANGE_POLICY } from "@domain/policies/appointment-change.policy.ts";
 import type { IAppointmentPaymentRepository } from "@application/interfaces/repositories/IAppointmentPaymentRepository.ts";
+import type { IClinicRepository } from "@application/interfaces/repositories/IClinicRepository.ts";
+import type { IUserRepository } from "@application/interfaces/repositories/IUserRepository.ts";
+import type { ICreateNotificationUseCase } from "@application/interfaces/use-cases/notifications/ICreateNotificationUseCase.ts";
+import { NotificationType } from "@domain/enum/notification-type.enum.ts";
+import { Role } from "@domain/value-objects/Role.ts";
+import { UserStatus } from "@domain/enum/user-statues.enum.ts";
 
 import {
   BadRequestError,
@@ -70,6 +76,9 @@ export class ReschedulePatientAppointmentUseCase implements IReschedulePatientAp
     private readonly _listingIdService: IPublicListingIdService,
     private readonly _availabilityUseCase: IGetPublicListingAvailabilityUseCase,
     private readonly _payments: IAppointmentPaymentRepository,
+    private readonly _clinics?: IClinicRepository,
+    private readonly _notifications?: ICreateNotificationUseCase,
+    private readonly _users?: IUserRepository,
   ) {}
 
   async execute(input: RescheduleAppointmentInput): Promise<AppointmentDTO> {
@@ -198,6 +207,46 @@ export class ReschedulePatientAppointmentUseCase implements IReschedulePatientAp
       endsAt: current.slot.endsAt,
       holdExpiresAt: current.holdExpiresAt,
     });
+    await this.notifyRescheduled(current, updated);
     return toDTO(updated, this._listingIdService);
+  }
+
+  private async notifyRescheduled(
+    previous: AppointmentRecord,
+    updated: AppointmentRecord,
+  ): Promise<void> {
+    if (!this._notifications) return;
+    const recipients = new Map<string, string>([
+      [updated.patientUserId, "/patient/appointments"],
+      [updated.doctorUserId, "/doctor/queue"],
+    ]);
+    const [clinic, members] = await Promise.all([
+      this._clinics?.findById(updated.clinicId).catch(() => null) ?? null,
+      this._users?.findByClinic(updated.clinicId).catch(() => []) ?? [],
+    ]);
+    if (clinic?.ownerAdminId)
+      recipients.set(clinic.ownerAdminId, "/clinic/queue");
+    for (const member of members) {
+      if (member.role === Role.STAFF && member.status === UserStatus.ACTIVE)
+        recipients.set(member.id, "/staff/queue");
+    }
+    await Promise.all(
+      [...recipients].map(async ([userId, targetPath]) => {
+        try {
+          await this._notifications!.execute({
+            userId,
+            type: NotificationType.APPOINTMENT_RESCHEDULED,
+            title: "Appointment rescheduled",
+            message: `An appointment at ${updated.clinicNameSnapshot} with ${updated.doctorNameSnapshot} was moved from ${previous.slot.localDate} at ${previous.slot.localStartTime} to ${updated.slot.localDate} at ${updated.slot.localStartTime}.`,
+            targetPath: userId === updated.patientUserId
+              ? `/patient/appointments/${updated.id}`
+              : targetPath,
+            eventKey: `appointment:${updated.id}:rescheduled:${updated.rescheduleCount}:${userId}`,
+          });
+        } catch {
+          // Appointment state remains authoritative if notification delivery fails.
+        }
+      }),
+    );
   }
 }

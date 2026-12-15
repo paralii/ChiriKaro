@@ -54,6 +54,8 @@ import { ConfigureDoctorAvailabilityUseCase } from "@application/use-cases/docto
 import type { IConfigureClinicDoctorWorkingHoursUseCase } from "@application/interfaces/use-cases/doctor/IConfigureClinicDoctorWorkingHoursUseCase.ts";
 import { ListPendingDoctorFeeChangeRequestsUseCase } from "@application/use-cases/doctor/list-pending-doctor-fee-change-requests.use-case.ts";
 import { ReviewDoctorFeeChangeRequestUseCase } from "@application/use-cases/doctor/review-doctor-fee-change-request.use-case.ts";
+import { CreateNotificationUseCase } from "@application/use-cases/notifications/create-notification.use-case.ts";
+import { NotificationRepository } from "@infrastructure/repositories/notification.repository.ts";
 
 const clinicRepository = new ClinicRepository();
 const userRepository = new MongoUserRepository();
@@ -62,6 +64,9 @@ const passwordService = new PasswordService();
 const otpService = new OtpService();
 const otpRepository = new RedisService();
 const emailService = new EmailService();
+const notificationUseCase = new CreateNotificationUseCase(
+  new NotificationRepository(),
+);
 const documentStorage: IDoctorDocumentStorage =
   new CloudinaryDoctorDocumentStorage();
 
@@ -72,6 +77,7 @@ const registerClinicUseCase: IRegisterClinicUseCase = new RegisterClinicUseCase(
   otpService,
   otpRepository,
   emailService,
+  notificationUseCase,
 );
 
 const getClinicProfileUseCase: IGetClinicProfileUseCase =
@@ -94,9 +100,9 @@ const listPendingDoctorVerificationsUseCase: IListPendingDoctorVerificationsUseC
 const getDoctorVerificationDetailsUseCase: IGetDoctorVerificationDetailsUseCase =
   new GetDoctorVerificationDetailsUseCase(doctorRepository);
 const approveDoctorVerificationUseCase: IApproveDoctorVerificationUseCase =
-  new ApproveDoctorVerificationUseCase(doctorRepository);
+  new ApproveDoctorVerificationUseCase(doctorRepository, notificationUseCase);
 const rejectDoctorVerificationUseCase: IRejectDoctorVerificationUseCase =
-  new RejectDoctorVerificationUseCase(doctorRepository);
+  new RejectDoctorVerificationUseCase(doctorRepository, notificationUseCase);
 const getClinicDoctorDocumentUseCase: IGetClinicDoctorDocumentUseCase =
   new GetClinicDoctorDocumentUseCase(doctorRepository, documentStorage);
 const updateDoctorConsultationFeeUseCase: IUpdateDoctorConsultationFeeUseCase =

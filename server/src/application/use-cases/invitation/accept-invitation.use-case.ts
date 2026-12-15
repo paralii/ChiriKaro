@@ -10,6 +10,8 @@ import type { IPasswordService } from "@application/interfaces/services/IPasswor
 import { assertValidNewPassword } from "@shared/utils/password.policy.ts";
 import type { IInvitationTokenService } from "@application/interfaces/services/IInvitationTokenService.ts";
 import type { IAcceptInvitationUseCase } from "@application/interfaces/use-cases/invitation/IAcceptInvitationUseCase.ts";
+import type { ICreateNotificationUseCase } from "@application/interfaces/use-cases/notifications/ICreateNotificationUseCase.ts";
+import { NotificationType } from "@domain/enum/notification-type.enum.ts";
 import type {
   AcceptInvitationDTO,
   AcceptInvitationResultDTO,
@@ -28,6 +30,7 @@ export class AcceptInvitationUseCase implements IAcceptInvitationUseCase {
     private readonly _userRepository: IUserRepository,
     private readonly _tokenService: IInvitationTokenService,
     private readonly _passwordService: IPasswordService,
+    private readonly _notifications?: ICreateNotificationUseCase,
   ) {}
 
   async execute(dto: AcceptInvitationDTO): Promise<AcceptInvitationResultDTO> {
@@ -107,6 +110,24 @@ export class AcceptInvitationUseCase implements IAcceptInvitationUseCase {
     } catch (error) {
       await this._userRepository.deleteById(savedUser.id);
       throw error;
+    }
+
+    const clinicForNotification = await this._clinicRepository
+      .findById(invitation.clinicId)
+      .catch(() => null);
+    if (clinicForNotification?.ownerAdminId && this._notifications) {
+      try {
+        await this._notifications.execute({
+          userId: clinicForNotification.ownerAdminId,
+          type: NotificationType.TEAM_MEMBER_JOINED,
+          title: "Team member joined",
+          message: `${savedUser.name} accepted the invitation and joined your clinic as a ${savedUser.role === Role.DOCTOR ? "doctor" : "staff member"}.`,
+          targetPath: savedUser.role === Role.DOCTOR ? "/clinic/doctors" : "/clinic/staff",
+          eventKey: `invitation:${invitation.id}:accepted`,
+        });
+      } catch {
+        // Invitation acceptance remains complete if notification delivery fails.
+      }
     }
 
     return {

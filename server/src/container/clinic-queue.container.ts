@@ -29,6 +29,7 @@ const appointments = new AppointmentRepository();
 const clinicContext = new QueueClinicContextService(clinics, doctors);
 const queueNotifications = new QueueNotificationService(
   new CreateNotificationUseCase(new NotificationRepository()),
+  users,
 );
 const auth = new AuthMiddleware({
   tokenService: new TokenService(),

@@ -8,9 +8,16 @@ import {
   ValidationError,
 } from "@shared/errors/index.ts";
 import { toDoctorOnboardingDTO } from "@application/mappers/doctor-onboarding.mapper.ts";
+import type { IClinicRepository } from "@application/interfaces/repositories/IClinicRepository.ts";
+import type { ICreateNotificationUseCase } from "@application/interfaces/use-cases/notifications/ICreateNotificationUseCase.ts";
+import { NotificationType } from "@domain/enum/notification-type.enum.ts";
 
 export class SubmitDoctorVerificationUseCase implements ISubmitDoctorVerificationUseCase {
-  constructor(private readonly _doctorRepository: IDoctorRepository) {}
+  constructor(
+    private readonly _doctorRepository: IDoctorRepository,
+    private readonly _clinics?: IClinicRepository,
+    private readonly _notifications?: ICreateNotificationUseCase,
+  ) {}
 
   async execute(
     userId: string,
@@ -29,6 +36,22 @@ export class SubmitDoctorVerificationUseCase implements ISubmitDoctorVerificatio
         throw new ValidationError(error.message);
       throw error;
     }
-    return toDoctorOnboardingDTO(await this._doctorRepository.save(doctor));
+    const saved = await this._doctorRepository.save(doctor);
+    const clinic = await this._clinics?.findById(clinicId).catch(() => null);
+    if (clinic?.ownerAdminId && this._notifications) {
+      try {
+        await this._notifications.execute({
+          userId: clinic.ownerAdminId,
+          type: NotificationType.DOCTOR_VERIFICATION_SUBMITTED,
+          title: "Doctor verification submitted",
+          message: `${saved.firstName} ${saved.lastName} submitted their profile and documents for review.`,
+          targetPath: "/clinic/review-doctors",
+          eventKey: `doctor:${saved.userId}:verification:submitted:${saved.updatedAt.getTime()}`,
+        });
+      } catch {
+        // Doctor onboarding remains saved if notification delivery fails.
+      }
+    }
+    return toDoctorOnboardingDTO(saved);
   }
 }

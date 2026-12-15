@@ -8,9 +8,14 @@ import {
   ValidationError,
 } from "@shared/errors/index.ts";
 import { toDoctorOnboardingDTO } from "@application/mappers/doctor-onboarding.mapper.ts";
+import type { ICreateNotificationUseCase } from "@application/interfaces/use-cases/notifications/ICreateNotificationUseCase.ts";
+import { NotificationType } from "@domain/enum/notification-type.enum.ts";
 
 export class ApproveDoctorVerificationUseCase implements IApproveDoctorVerificationUseCase {
-  constructor(private readonly _doctorRepository: IDoctorRepository) {}
+  constructor(
+    private readonly _doctorRepository: IDoctorRepository,
+    private readonly _notifications?: ICreateNotificationUseCase,
+  ) {}
 
   async execute(
     doctorId: string,
@@ -30,6 +35,19 @@ export class ApproveDoctorVerificationUseCase implements IApproveDoctorVerificat
         throw new ValidationError(error.message);
       throw error;
     }
-    return toDoctorOnboardingDTO(await this._doctorRepository.save(doctor));
+    const saved = await this._doctorRepository.save(doctor);
+    try {
+      await this._notifications?.execute({
+        userId: saved.userId,
+        type: NotificationType.DOCTOR_VERIFICATION_APPROVED,
+        title: "Doctor profile approved",
+        message: "Your clinic approved your verification. Your doctor profile is ready for the next onboarding steps.",
+        targetPath: "/doctor/dashboard",
+        eventKey: `doctor:${saved.userId}:verification:approved:${saved.updatedAt.getTime()}`,
+      });
+    } catch {
+      // The verification decision remains saved if notification delivery fails.
+    }
+    return toDoctorOnboardingDTO(saved);
   }
 }

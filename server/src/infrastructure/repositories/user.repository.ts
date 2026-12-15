@@ -46,6 +46,11 @@ export class MongoUserRepository
     return docs.map((doc) => this.toDomain(doc));
   }
 
+  async findByRole(role: Role): Promise<User[]> {
+    const docs = await super.findDocument({ role });
+    return docs.map((doc) => this.toDomain(doc));
+  }
+
   async existsByEmail(email: string): Promise<boolean> {
     const document = await this.model.exists({
       email: email.toLowerCase().trim(),

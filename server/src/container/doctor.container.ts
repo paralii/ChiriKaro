@@ -39,12 +39,17 @@ import { ListDoctorLeavesUseCase } from "@application/use-cases/doctor/list-doct
 import { CreateDoctorLeaveUseCase } from "@application/use-cases/doctor/create-doctor-leave.use-case.ts";
 import { DeleteDoctorLeaveUseCase } from "@application/use-cases/doctor/delete-doctor-leave.use-case.ts";
 import { IdGenerator } from "@infrastructure/services/UuidGenerator.ts";
+import { CreateNotificationUseCase } from "@application/use-cases/notifications/create-notification.use-case.ts";
+import { NotificationRepository } from "@infrastructure/repositories/notification.repository.ts";
 
 const doctorRepository = new DoctorRepository();
 const clinicRepository = new ClinicRepository();
 const userRepository = new MongoUserRepository();
 const documentStorage: IDoctorDocumentStorage =
   new CloudinaryDoctorDocumentStorage();
+const notificationUseCase = new CreateNotificationUseCase(
+  new NotificationRepository(),
+);
 
 const getDoctorOnboardingUseCase: IGetDoctorOnboardingUseCase =
   new GetDoctorOnboardingUseCase(doctorRepository, clinicRepository);
@@ -66,7 +71,11 @@ const getDoctorDocumentUseCase: IGetDoctorDocumentUseCase =
 const deleteDoctorDocumentUseCase: IDeleteDoctorDocumentUseCase =
   new DeleteDoctorDocumentUseCase(doctorRepository, documentStorage);
 const submitDoctorVerificationUseCase: ISubmitDoctorVerificationUseCase =
-  new SubmitDoctorVerificationUseCase(doctorRepository);
+  new SubmitDoctorVerificationUseCase(
+    doctorRepository,
+    clinicRepository,
+    notificationUseCase,
+  );
 const getDoctorConsultationFeeUseCase: IGetDoctorConsultationFeeUseCase =
   new GetDoctorConsultationFeeUseCase(doctorRepository);
 const getDoctorAvailabilityUseCase: IGetDoctorAvailabilityUseCase =

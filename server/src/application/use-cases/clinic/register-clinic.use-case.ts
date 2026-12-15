@@ -24,6 +24,9 @@ import type { IOtpService } from "@application/interfaces/services/IOtpService.t
 import type { IEmailService } from "@application/interfaces/services/IEmailService.ts";
 import { assertValidNewPassword } from "@shared/utils/password.policy.ts";
 import { normalizeValidatedEmail } from "@shared/utils/email-validation.ts";
+import type { ICreateNotificationUseCase } from "@application/interfaces/use-cases/notifications/ICreateNotificationUseCase.ts";
+import { NotificationType } from "@domain/enum/notification-type.enum.ts";
+import { UserStatus } from "@domain/enum/user-statues.enum.ts";
 
 export class RegisterClinicUseCase implements IRegisterClinicUseCase {
   constructor(
@@ -33,6 +36,7 @@ export class RegisterClinicUseCase implements IRegisterClinicUseCase {
     private readonly _otpService: IOtpService,
     private readonly _otpRepository: IOtpRepository,
     private readonly _emailService: IEmailService,
+    private readonly _notifications?: ICreateNotificationUseCase,
   ) {}
 
   public async execute(
@@ -134,6 +138,30 @@ export class RegisterClinicUseCase implements IRegisterClinicUseCase {
 
       throw new InternalServerError(
         "Clinic registered, but verification email could not be sent. Please request a new code.",
+      );
+    }
+
+    if (this._notifications) {
+      const superAdmins = await this._userRepository
+        .findByRole(Role.SUPER_ADMIN)
+        .catch(() => []);
+      await Promise.all(
+        superAdmins
+          .filter((user) => user.status === UserStatus.ACTIVE)
+          .map(async (user) => {
+            try {
+              await this._notifications!.execute({
+                userId: user.id,
+                type: NotificationType.CLINIC_APPLICATION_SUBMITTED,
+                title: "New clinic application",
+                message: `${finalClinic.name} submitted a clinic application for review.`,
+                targetPath: "/app/pending",
+                eventKey: `clinic:${finalClinic.id}:submitted:${user.id}`,
+              });
+            } catch {
+              // The clinic registration remains complete if notification delivery fails.
+            }
+          }),
       );
     }
 

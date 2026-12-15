@@ -8,6 +8,7 @@ import type { IPublicListingIdService } from "@application/interfaces/services/I
 import { APPOINTMENT_CHANGE_POLICY } from "@domain/policies/appointment-change.policy.ts";
 import type { IAppointmentPaymentRepository } from "@application/interfaces/repositories/IAppointmentPaymentRepository.ts";
 import type { IQueueRepository } from "@application/interfaces/repositories/IQueueRepository.ts";
+import type { IClinicRepository } from "@application/interfaces/repositories/IClinicRepository.ts";
 import { QueueEntryStatus } from "@domain/enum/queue-entry-status.enum.ts";
 import type { ICreditWalletRefundUseCase } from "@application/interfaces/use-cases/wallet/ICreditWalletRefundUseCase.ts";
 import type { ICreateNotificationUseCase } from "@application/interfaces/use-cases/notifications/ICreateNotificationUseCase.ts";
@@ -72,6 +73,7 @@ export class CancelPatientAppointmentUseCase implements ICancelPatientAppointmen
     private readonly _creditWalletRefund?: ICreditWalletRefundUseCase,
     private readonly _notifications?: ICreateNotificationUseCase,
     private readonly _queue?: IQueueRepository,
+    private readonly _clinics?: IClinicRepository,
   ) {}
 
   async execute(
@@ -96,8 +98,7 @@ export class CancelPatientAppointmentUseCase implements ICancelPatientAppointmen
       );
     if (current.cancellationRequest?.status === "PENDING_REVIEW") {
       await this.notifyCancellation(
-        patientUserId,
-        appointmentId,
+        current,
         current.cancellationRequest.status,
         current.cancellationRequest.refundAmountMinor,
       );
@@ -119,8 +120,7 @@ export class CancelPatientAppointmentUseCase implements ICancelPatientAppointmen
           amountMinor: current.cancellationRequest.refundAmountMinor,
         });
         await this.notifyCancellation(
-          patientUserId,
-          appointmentId,
+          current,
           current.cancellationRequest.status,
           current.cancellationRequest.refundAmountMinor,
         );
@@ -224,8 +224,7 @@ export class CancelPatientAppointmentUseCase implements ICancelPatientAppointmen
     const finalRequest = cancelled.cancellationRequest;
     if (finalRequest)
       await this.notifyCancellation(
-        patientUserId,
-        appointmentId,
+        cancelled,
         finalRequest.status,
         finalRequest.refundAmountMinor,
       );
@@ -237,13 +236,14 @@ export class CancelPatientAppointmentUseCase implements ICancelPatientAppointmen
   }
 
   private async notifyCancellation(
-    patientId: string,
-    appointmentId: string,
+    appointment: AppointmentRecord,
     status: string,
     refundAmountMinor: number,
   ): Promise<void> {
     if (!this._notifications) return;
     const automatic = status === "AUTO_APPROVED";
+    const appointmentId = appointment.id;
+    const patientId = appointment.patientUserId;
     try {
       await this._notifications.execute({
         userId: patientId,
@@ -264,5 +264,30 @@ export class CancelPatientAppointmentUseCase implements ICancelPatientAppointmen
     } catch {
       /* Financial state remains authoritative if notification storage is unavailable. */
     }
+    const clinic = await this._clinics
+      ?.findById(appointment.clinicId)
+      .catch(() => null);
+    const recipients = [
+      appointment.doctorUserId,
+      ...(clinic?.ownerAdminId ? [clinic.ownerAdminId] : []),
+    ];
+    await Promise.all(
+      [...new Set(recipients)].map(async (userId) => {
+        try {
+          await this._notifications!.execute({
+            userId,
+            type: NotificationType.APPOINTMENT_CANCELLATION_REQUESTED,
+            title: status === "PENDING_REVIEW" ? "Cancellation needs review" : "Appointment cancelled",
+            message: status === "PENDING_REVIEW"
+              ? `A patient requested to cancel an appointment at ${appointment.clinicNameSnapshot} with ${appointment.doctorNameSnapshot}.`
+              : `An appointment at ${appointment.clinicNameSnapshot} with ${appointment.doctorNameSnapshot} was cancelled.`,
+            targetPath: userId === appointment.doctorUserId ? "/doctor/queue" : "/clinic/cancellations",
+            eventKey: `appointment:${appointmentId}:cancellation:${status}:${userId}`,
+          });
+        } catch {
+          // Appointment and refund state remain authoritative if notification delivery fails.
+        }
+      }),
+    );
   }
 }

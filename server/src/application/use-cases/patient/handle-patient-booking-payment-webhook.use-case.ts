@@ -4,10 +4,13 @@ import { BadRequestError } from "@shared/errors/index.ts";
 import type { BookingWebhookOrderInput } from "@application/interfaces/use-cases/patient/booking-checkout.dto.ts";
 import type { IHandlePatientBookingPaymentWebhookUseCase } from "@application/interfaces/use-cases/patient/IHandlePatientBookingPaymentWebhookUseCase.ts";
 import type { ICapturePatientBookingPaymentUseCase } from "@application/interfaces/use-cases/patient/ICapturePatientBookingPaymentUseCase.ts";
+import type { ICreateNotificationUseCase } from "@application/interfaces/use-cases/notifications/ICreateNotificationUseCase.ts";
+import { NotificationType } from "@domain/enum/notification-type.enum.ts";
 
 export class HandlePatientBookingPaymentWebhookUseCase implements IHandlePatientBookingPaymentWebhookUseCase {
   constructor(
     private readonly capturePayment: ICapturePatientBookingPaymentUseCase,
+    private readonly notifications?: ICreateNotificationUseCase,
   ) {}
 
   async execute({
@@ -29,6 +32,18 @@ export class HandlePatientBookingPaymentWebhookUseCase implements IHandlePatient
         { _id: intent._id, status: "PENDING" },
         { $set: { status: "FAILED", providerPaymentId: paymentId } },
       ).exec();
+      try {
+        await this.notifications?.execute({
+          userId: intent.patientUserId.toString(),
+          type: NotificationType.APPOINTMENT_PAYMENT_FAILED,
+          title: "Appointment payment failed",
+          message: "Your appointment payment was not completed. Review your booking status before trying again.",
+          targetPath: "/patient/appointments",
+          eventKey: `booking:${intent._id.toString()}:payment:failed`,
+        });
+      } catch {
+        // Payment status remains authoritative if notification delivery fails.
+      }
       return true;
     }
     await this.capturePayment.execute({

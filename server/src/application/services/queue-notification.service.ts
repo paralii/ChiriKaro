@@ -2,6 +2,9 @@ import type { QueueEntryRecord } from "@domain/entities/booking-workflow.entity.
 import { QueueEntryStatus } from "@domain/enum/queue-entry-status.enum.ts";
 import { NotificationType } from "@domain/enum/notification-type.enum.ts";
 import type { ICreateNotificationUseCase } from "@application/interfaces/use-cases/notifications/ICreateNotificationUseCase.ts";
+import type { IUserRepository } from "@application/interfaces/repositories/IUserRepository.ts";
+import { Role } from "@domain/value-objects/Role.ts";
+import { UserStatus } from "@domain/enum/user-statues.enum.ts";
 import { ClinicModel } from "@infrastructure/database/mongodb/models/ClinicModel.ts";
 
 const labels: Record<QueueEntryStatus, string> = {
@@ -14,7 +17,10 @@ const labels: Record<QueueEntryStatus, string> = {
 };
 
 export class QueueNotificationService {
-  constructor(private readonly notifications: ICreateNotificationUseCase) {}
+  constructor(
+    private readonly notifications: ICreateNotificationUseCase,
+    private readonly users?: IUserRepository,
+  ) {}
 
   async created(entry: QueueEntryRecord): Promise<void> {
     const notificationType = NotificationType.QUEUE_JOINED;
@@ -30,6 +36,14 @@ export class QueueNotificationService {
         targetPath: patientPath,
         eventKey: `queue:${entry.id}:created:patient`,
       });
+    await this.safeCreate({
+      userId: entry.doctorUserId,
+      type: NotificationType.QUEUE_ACTIVITY,
+      title: "Patient joined your queue",
+      message: `${entry.patientNameSnapshot} joined the queue at ${entry.clinicNameSnapshot} as token ${entry.tokenNumber}.`,
+      targetPath: "/doctor/queue",
+      eventKey: `queue:${entry.id}:created:doctor`,
+    });
     const clinic = await ClinicModel.findById(entry.clinicId)
       .select({ ownerAdminId: 1 })
       .lean()
@@ -44,6 +58,12 @@ export class QueueNotificationService {
         targetPath: "/clinic/queue",
         eventKey: `queue:${entry.id}:created:clinic`,
       });
+    await this.notifyClinicStaff(entry, {
+      type: NotificationType.QUEUE_ACTIVITY,
+      title: "Patient joined the queue",
+      message: `${entry.patientNameSnapshot} joined the queue as token ${entry.tokenNumber}.`,
+      eventKey: `queue:${entry.id}:created:staff`,
+    });
   }
 
   async statusChanged(entry: QueueEntryRecord): Promise<void> {
@@ -101,6 +121,37 @@ export class QueueNotificationService {
         targetPath: "/clinic/queue",
         eventKey: `queue:${entry.id}:status:${entry.statusHistory.length}:${entry.status}:clinic`,
       });
+    await this.notifyClinicStaff(entry, {
+      type: NotificationType.QUEUE_ACTIVITY,
+      title: "Queue status changed",
+      message: `${entry.patientNameSnapshot}'s token ${entry.tokenNumber} is ${labels[entry.status]}.`,
+      eventKey: `queue:${entry.id}:status:${entry.statusHistory.length}:${entry.status}:staff`,
+    });
+  }
+
+  private async notifyClinicStaff(
+    entry: QueueEntryRecord,
+    notification: {
+      type: NotificationType;
+      title: string;
+      message: string;
+      eventKey: string;
+    },
+  ): Promise<void> {
+    if (!this.users) return;
+    const members = await this.users.findByClinic(entry.clinicId).catch(() => []);
+    await Promise.all(
+      members
+        .filter((member) => member.role === Role.STAFF && member.status === UserStatus.ACTIVE)
+        .map((member) =>
+          this.safeCreate({
+            userId: member.id,
+            ...notification,
+            targetPath: "/staff/queue",
+            eventKey: `${notification.eventKey}:${member.id}`,
+          }),
+        ),
+    );
   }
 
   private async safeCreate(

@@ -20,6 +20,8 @@ import type { IResendInvitationUseCase } from "@application/interfaces/use-cases
 import type { IValidateInvitationUseCase } from "@application/interfaces/use-cases/invitation/IValidateInvitationUseCase.ts";
 import type { IAcceptInvitationUseCase } from "@application/interfaces/use-cases/invitation/IAcceptInvitationUseCase.ts";
 import { Role } from "@domain/value-objects/Role.ts";
+import { CreateNotificationUseCase } from "@application/use-cases/notifications/create-notification.use-case.ts";
+import { NotificationRepository } from "@infrastructure/repositories/notification.repository.ts";
 
 const invitationRepository = new InvitationRepository();
 const clinicRepository = new ClinicRepository();
@@ -60,6 +62,7 @@ const acceptInvitationUseCase: IAcceptInvitationUseCase =
     userRepository,
     invitationTokenService,
     passwordService,
+    new CreateNotificationUseCase(new NotificationRepository()),
   );
 
 const controller = new InvitationController(

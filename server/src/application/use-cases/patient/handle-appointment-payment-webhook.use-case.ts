@@ -65,6 +65,10 @@ export class HandleAppointmentPaymentWebhookUseCase implements IHandleAppointmen
           },
         },
       ).exec();
+      await this.support.notifyPaymentFailed(
+        record.appointmentId.toString(),
+        record.patientUserId.toString(),
+      );
       return;
     }
     if (event.event !== "payment.captured") return;

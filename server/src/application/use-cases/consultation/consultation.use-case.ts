@@ -24,6 +24,8 @@ import type { ConsultationDTO } from "@application/dto/consultation/consultation
 import type { IConsultationAttachmentUseCase } from "@application/interfaces/use-cases/consultation/IConsultationAttachmentUseCase.ts";
 import type { PrescriptionUseCase } from "@application/use-cases/consultation/prescription.use-case.ts";
 import type { QueueNotificationService } from "@application/services/queue-notification.service.ts";
+import type { ICreateNotificationUseCase } from "@application/interfaces/use-cases/notifications/ICreateNotificationUseCase.ts";
+import { NotificationType } from "@domain/enum/notification-type.enum.ts";
 
 const EMPTY_HISTORY: MedicalHistory = {
   existingConditions: [],
@@ -69,6 +71,7 @@ export class ConsultationUseCase implements IConsultationUseCase {
     private readonly prescriptions: PrescriptionUseCase,
     private readonly patientHistory: IPatientHistoryRepository,
     private readonly queueNotifications?: QueueNotificationService,
+    private readonly notifications?: ICreateNotificationUseCase,
   ) {}
   private async authorize(clinicId: string, doctorUserId: string) {
     if (!Types.ObjectId.isValid(doctorUserId))
@@ -288,6 +291,20 @@ export class ConsultationUseCase implements IConsultationUseCase {
         completed.completedAt ?? new Date(),
       );
     await this.queueNotifications?.statusChanged(moved);
+    if (completed.patientUserId && completed.data.prescriptions.length) {
+      try {
+        await this.notifications?.execute({
+          userId: completed.patientUserId,
+          type: NotificationType.PRESCRIPTION_READY,
+          title: "Prescription ready",
+          message: "Your doctor finalized a prescription from your visit. Open your patient portal to review it.",
+          targetPath: "/patient/prescriptions",
+          eventKey: `consultation:${completed.id}:prescription-ready`,
+        });
+      } catch {
+        // Consultation completion remains saved if notification delivery fails.
+      }
+    }
     return dto(completed);
   }
   async addAttachment(

@@ -49,8 +49,12 @@ const auth = new AuthMiddleware({
 });
 const clinicContext = new QueueClinicContextService(clinics, doctors);
 const consultationRepository = new ConsultationRepository();
+const notificationUseCase = new CreateNotificationUseCase(
+  new NotificationRepository(),
+);
 const queueNotifications = new QueueNotificationService(
-  new CreateNotificationUseCase(new NotificationRepository()),
+  notificationUseCase,
+  users,
 );
 const makeConsultationUseCase = () =>
   new ConsultationUseCase(
@@ -70,6 +74,7 @@ const makeConsultationUseCase = () =>
     new PrescriptionUseCase(consultationRepository, users, clinicContext),
     patientHistory,
     queueNotifications,
+    notificationUseCase,
   );
 const consultationUseCase = makeConsultationUseCase();
 const aiProvider = createAIProvider(env.AI_PROVIDER, {

@@ -6,6 +6,7 @@ export interface IUserRepository {
   findByEmail(email: string): Promise<User | null>;
   findByGoogleId(googleId: string): Promise<User | null>;
   findByClinic(clinicId: string): Promise<User[]>;
+  findByRole(role: Role): Promise<User[]>;
   existsByEmail(email: string): Promise<boolean>;
   existsByRole(role: Role): Promise<boolean>;
   save(user: User): Promise<User>;

@@ -34,6 +34,7 @@ export class NotificationRepository implements INotificationRepository {
       const preferenceField = input.type.startsWith("QUEUE_")
         ? "queueUpdates"
         : input.type.startsWith("REFUND_") ||
+            input.type.startsWith("APPOINTMENT_PAYMENT_") ||
             input.type.startsWith("APPOINTMENT_CANCELLATION_")
           ? "refundUpdates"
           : "accountUpdates";

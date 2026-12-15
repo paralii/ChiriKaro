@@ -16,6 +16,11 @@ import { NotFoundError } from "@shared/errors/index.ts";
 
 import type { BookingCaptureInput } from "@application/interfaces/use-cases/patient/booking-checkout.dto.ts";
 import type { ICapturePatientBookingPaymentUseCase } from "@application/interfaces/use-cases/patient/ICapturePatientBookingPaymentUseCase.ts";
+import type { ICreateNotificationUseCase } from "@application/interfaces/use-cases/notifications/ICreateNotificationUseCase.ts";
+import type { IUserRepository } from "@application/interfaces/repositories/IUserRepository.ts";
+import { NotificationType } from "@domain/enum/notification-type.enum.ts";
+import { Role } from "@domain/value-objects/Role.ts";
+import { UserStatus } from "@domain/enum/user-statues.enum.ts";
 
 export class CapturePatientBookingPaymentUseCase implements ICapturePatientBookingPaymentUseCase {
   constructor(
@@ -23,6 +28,8 @@ export class CapturePatientBookingPaymentUseCase implements ICapturePatientBooki
     private readonly clinics: IClinicRepository,
     private readonly doctors: IDoctorRepository,
     private readonly availability: IGetPublicListingAvailabilityUseCase,
+    private readonly notifications?: ICreateNotificationUseCase,
+    private readonly users?: IUserRepository,
   ) {}
 
   async execute({ intent: source, paymentId, eventId }: BookingCaptureInput) {
@@ -34,7 +41,10 @@ export class CapturePatientBookingPaymentUseCase implements ICapturePatientBooki
     if (!intent) {
       intent = await AppointmentBookingIntentModel.findById(source._id).exec();
       if (!intent) throw new NotFoundError("Booking request");
-      if (intent.status !== "PROCESSING") return this.statusDTO(intent);
+      if (intent.status !== "PROCESSING") {
+        if (intent.status === "SUCCEEDED") await this.notifyConfirmed(intent);
+        return this.statusDTO(intent);
+      }
       if (!intent.appointmentId) {
         const existing = await this.appointments.findByIdempotencyKey(
           intent.patientUserId.toString(),
@@ -71,9 +81,10 @@ export class CapturePatientBookingPaymentUseCase implements ICapturePatientBooki
             },
           },
         ).exec();
-        return this.statusDTO(
-          (await AppointmentBookingIntentModel.findById(intent._id).exec())!,
-        );
+        const reviewIntent =
+          (await AppointmentBookingIntentModel.findById(intent._id).exec())!;
+        await this.notifyPaymentReview(reviewIntent);
+        return this.statusDTO(reviewIntent);
       }
       const available = await this.availability.execute(
         intent.listingId,
@@ -108,9 +119,10 @@ export class CapturePatientBookingPaymentUseCase implements ICapturePatientBooki
             },
           },
         ).exec();
-        return this.statusDTO(
-          (await AppointmentBookingIntentModel.findById(intent._id).exec())!,
-        );
+        const reviewIntent =
+          (await AppointmentBookingIntentModel.findById(intent._id).exec())!;
+        await this.notifyPaymentReview(reviewIntent);
+        return this.statusDTO(reviewIntent);
       }
       const record: AppointmentRecord = {
         id: appointmentId,
@@ -181,8 +193,98 @@ export class CapturePatientBookingPaymentUseCase implements ICapturePatientBooki
         { $set: { status: "SUCCEEDED", providerPaymentId: paymentId } },
       ).exec();
     }
-    return this.statusDTO(
-      (await AppointmentBookingIntentModel.findById(intent._id).exec())!,
+    const completedIntent =
+      (await AppointmentBookingIntentModel.findById(intent._id).exec())!;
+    if (completedIntent.status === "SUCCEEDED")
+      await this.notifyConfirmed(completedIntent);
+    return this.statusDTO(completedIntent);
+  }
+
+  private async notifyConfirmed(
+    intent: IAppointmentBookingIntentDocument,
+  ): Promise<void> {
+    if (!this.notifications || !intent.appointmentId) return;
+    const recipients = new Map<string, { path: string; title: string }>();
+    const appointmentPath = `/patient/appointments/${intent.appointmentId}`;
+    recipients.set(intent.patientUserId.toString(), {
+      path: appointmentPath,
+      title: "Appointment confirmed",
+    });
+    recipients.set(intent.doctorUserId.toString(), {
+      path: "/doctor/queue",
+      title: "New appointment booked",
+    });
+
+    const [clinic, members] = await Promise.all([
+      this.clinics.findById(intent.clinicId.toString()).catch(() => null),
+      this.users?.findByClinic(intent.clinicId.toString()).catch(() => []) ?? [],
+    ]);
+    if (clinic?.ownerAdminId)
+      recipients.set(clinic.ownerAdminId, {
+        path: "/clinic/queue",
+        title: "New appointment booked",
+      });
+    for (const member of members) {
+      if (member.role === Role.STAFF && member.status === UserStatus.ACTIVE)
+        recipients.set(member.id, {
+          path: "/staff/queue",
+          title: "New appointment booked",
+        });
+    }
+
+    await Promise.all(
+      [...recipients].map(async ([userId, recipient]) => {
+        try {
+          await this.notifications!.execute({
+            userId,
+            type: NotificationType.APPOINTMENT_CONFIRMED,
+            title: recipient.title,
+            message: `Your appointment at ${intent.clinicName} with ${intent.doctorName} is confirmed for ${intent.localDate} at ${intent.localStartTime}.`,
+            targetPath: recipient.path,
+            eventKey: `appointment:${intent.appointmentId}:confirmed:${userId}`,
+          });
+        } catch {
+          // Payment and appointment state remain authoritative if notification delivery fails.
+        }
+      }),
+    );
+  }
+
+  private async notifyPaymentReview(
+    intent: IAppointmentBookingIntentDocument,
+  ): Promise<void> {
+    if (!this.notifications) return;
+    const recipients = new Map<string, { path: string; title: string }>([
+      [intent.patientUserId.toString(), {
+        path: "/patient/appointments",
+        title: "Payment received, booking under review",
+      }],
+    ]);
+    const superAdmins = await this.users
+      ?.findByRole(Role.SUPER_ADMIN)
+      .catch(() => []);
+    for (const user of superAdmins ?? []) {
+      if (user.status === UserStatus.ACTIVE)
+        recipients.set(user.id, {
+          path: "/app/billing",
+          title: "Appointment payment needs review",
+        });
+    }
+    await Promise.all(
+      [...recipients].map(async ([userId, recipient]) => {
+        try {
+          await this.notifications!.execute({
+            userId,
+            type: NotificationType.APPOINTMENT_PAYMENT_REVIEW,
+            title: recipient.title,
+            message: `${intent.clinicName} · ${intent.localDate} at ${intent.localStartTime}. The payment was captured but the appointment could not be confirmed automatically.`,
+            targetPath: recipient.path,
+            eventKey: `booking:${intent._id.toString()}:review-required:${userId}`,
+          });
+        } catch {
+          // Booking and payment review state remain authoritative.
+        }
+      }),
     );
   }
 

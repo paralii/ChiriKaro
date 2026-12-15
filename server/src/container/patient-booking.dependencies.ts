@@ -38,6 +38,10 @@ import { QueueRepository } from "@infrastructure/repositories/queue.repository.t
 export const patientBookingDependencies = (() => {
   const clinics = new ClinicRepository();
   const doctors = new DoctorRepository();
+  const users = new MongoUserRepository();
+  const notifications = new CreateNotificationUseCase(
+    new NotificationRepository(),
+  );
   const appointments = new AppointmentRepository();
   const listingIds = new PublicListingIdService();
   const paymentGateway = new RazorpayService();
@@ -55,7 +59,7 @@ export const patientBookingDependencies = (() => {
   );
   const auth = new AuthMiddleware({
     tokenService: new TokenService(),
-    userRepository: new MongoUserRepository(),
+    userRepository: users,
     clinicRepository: clinics,
   });
   const captureBookingPayment = new CapturePatientBookingPaymentUseCase(
@@ -63,6 +67,8 @@ export const patientBookingDependencies = (() => {
     clinics,
     doctors,
     availability,
+    notifications,
+    users,
   );
   const processBookingWalletPayment =
     new ProcessPatientBookingWalletPaymentUseCase(
@@ -90,9 +96,15 @@ export const patientBookingDependencies = (() => {
   );
   const getBookingPaymentStatus = new GetPatientBookingPaymentStatusUseCase();
   const handleBookingPaymentWebhook =
-    new HandlePatientBookingPaymentWebhookUseCase(captureBookingPayment);
+    new HandlePatientBookingPaymentWebhookUseCase(
+      captureBookingPayment,
+      notifications,
+    );
   const appointmentPaymentSupport = new AppointmentPaymentSupportService(
     paymentGateway,
+    notifications,
+    clinics,
+    users,
   );
   const createAppointmentPaymentOrder =
     new CreateAppointmentPaymentOrderUseCase(
@@ -136,14 +148,18 @@ export const patientBookingDependencies = (() => {
     listingIds,
     new AppointmentPaymentRepository(),
     creditWalletRefund,
-    new CreateNotificationUseCase(new NotificationRepository()),
+    notifications,
     new QueueRepository(),
+    clinics,
   );
   const reschedulePatientAppointment = new ReschedulePatientAppointmentUseCase(
     appointments,
     listingIds,
     availability,
     new AppointmentPaymentRepository(),
+    clinics,
+    notifications,
+    users,
   );
   const middleware = {
     authenticate: auth.authenticate,

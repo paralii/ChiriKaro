@@ -3,12 +3,14 @@ import { Button } from '@components/atoms/Button';
 import { Form } from '@components/atoms/Form';
 import { Input } from '@components/atoms/Input';
 import { SectionHeading } from '@components/molecules/SectionHeading';
+import { Notice } from '@/components/atoms/Notice';
 import { Notices } from '@components/molecules/Notices';
 import { Dialog, DialogAction } from '@/components/atoms/Dialog';
 import { useAction } from '@shared/hooks/useAction';
 import { authService } from '@/features/auth/services/authService';
 import { useAppSelector } from '@/store/hooks';
 import { validatePassword } from '@shared/utils/validators';
+import toast from 'react-hot-toast';
 
 function PasswordField({ id, label, value, onChange, placeholder, autoComplete, visible, onToggle, minLength, maxLength, title }: {
   id: string; label: string; value: string; onChange: (value: string) => void; placeholder: string; autoComplete: string;
@@ -48,11 +50,14 @@ export function ChangePasswordForm({ mode = 'form' }: { mode?: 'form' | 'inline'
       setCurrent(''); setNext(''); setConfirm('');
       return true;
     }, { success: 'Password changed successfully.', fallback: 'Could not update password.' });
-    if (changed && mode === 'inline') setDialogOpen(false);
+    if (changed && mode === 'inline') {
+      setDialogOpen(false);
+      toast.success('Password changed successfully.');
+    }
   };
 
   const passwordFields = <>
-      <Notices error={error} message={message} />
+      {mode === 'inline' && dialogOpen ? error ? <Notice tone="error">{error}</Notice> : null : <Notices error={mode === 'form' ? error : ''} message={mode === 'form' ? message : ''} />}
       <PasswordField id="current-password" label="Current password" value={current} onChange={setCurrent} placeholder="Enter your current password" autoComplete="current-password" visible={showCurrent} onToggle={() => setShowCurrent((shown) => !shown)} />
       <PasswordField id="new-password" label="New password" value={next} onChange={setNext} placeholder="8+ characters, uppercase, number, symbol" autoComplete="new-password" visible={showNext} onToggle={() => setShowNext((shown) => !shown)} minLength={8} maxLength={128} title="Use 8–128 characters with an uppercase letter, a number, and a special character. Spaces are not allowed." />
       <p className="-mt-2 mb-0 rounded-lg bg-primary-soft/60 px-3 py-2 text-xs leading-relaxed text-text-secondary">Use 8–128 characters with an uppercase letter, a number, and a special character. Spaces aren’t allowed.</p>

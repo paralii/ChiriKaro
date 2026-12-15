@@ -26,6 +26,7 @@ export type PublicDirectoryListing = {
   pincode: string | null;
   phone: string | null;
   doctorName: string;
+  doctorAvatar: string | null;
   professionalTitle: string | null;
   specializations: string[];
   consultationFee: number;
@@ -33,6 +34,7 @@ export type PublicDirectoryListing = {
 };
 export type PublicClinicProfile = {
   name: string;
+  avatar: string | null;
   description: string | null;
   address: string | null;
   city: string | null;
@@ -40,7 +42,7 @@ export type PublicClinicProfile = {
   pincode: string | null;
   phone: string | null;
   specializations: string[];
-  doctors: Array<Pick<PublicDirectoryListing, 'listingId' | 'doctorName' | 'professionalTitle' | 'specializations' | 'consultationFee' | 'currency'>>;
+  doctors: Array<Pick<PublicDirectoryListing, 'listingId' | 'doctorName' | 'professionalTitle' | 'specializations' | 'consultationFee' | 'currency'> & { avatar: string | null }>;
 };
 export type PublicDoctorProfile = {
   listingId: string;

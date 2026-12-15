@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
+import { AuthenticatedAvatar } from '@/components/atoms/AuthenticatedAvatar';
 import { Card } from '@/components/atoms/Card';
 import { Input } from '@/components/atoms/Input';
 import { EmptyState } from '@/components/molecules/EmptyState';
@@ -111,7 +112,7 @@ export default function PatientClinicsPage() {
           {sortedListings.map((doctor) => <article key={doctor.listingId} className="flex min-w-0 flex-col rounded-xl border border-border bg-surface-elevated p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3">
-                <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full border border-primary/10 bg-primary-soft text-sm font-semibold text-primary-hover">{initials(doctor.doctorName)}</span>
+                <AuthenticatedAvatar avatar={doctor.doctorAvatar} alt={`${doctor.doctorName} profile`} className="size-12 shrink-0 rounded-full border border-primary/10 object-cover" fallback={<span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full border border-primary/10 bg-primary-soft text-sm font-semibold text-primary-hover">{initials(doctor.doctorName)}</span>} />
                 <div className="min-w-0"><p className="m-0 text-xs font-medium text-text-muted">{doctor.professionalTitle || 'Dentist'}</p><h3 className="mt-0.5 mb-0 wrap-break-word text-base font-semibold leading-snug text-text-primary"><Link to={`/patient/doctors/${encodeURIComponent(doctor.listingId)}`} className="rounded-sm text-inherit hover:text-primary-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">{doctor.doctorName}</Link></h3></div>
               </div>
               <div className="shrink-0 rounded-lg bg-primary-soft px-3 py-2 text-right"><span className="block text-[11px] text-text-muted">Consultation</span><strong className="text-sm font-semibold text-text-primary">{formatFee(doctor)}</strong></div>

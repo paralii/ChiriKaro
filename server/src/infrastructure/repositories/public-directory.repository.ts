@@ -184,7 +184,7 @@ export class PublicDirectoryRepository implements IPublicDirectoryRepository {
                 },
               },
             },
-            { $project: { _id: 1 } },
+            { $project: { _id: 1, avatar: 1 } },
           ],
           as: "activeDoctorUser",
         },
@@ -213,6 +213,12 @@ export class PublicDirectoryRepository implements IPublicDirectoryRepository {
                 phone: { $ifNull: ["$phone", null] },
                 doctorName: {
                   $concat: ["$doctor.firstName", " ", "$doctor.lastName"],
+                },
+                doctorAvatar: {
+                  $ifNull: [
+                    { $arrayElemAt: ["$activeDoctorUser.avatar", 0] },
+                    null,
+                  ],
                 },
                 professionalTitle: {
                   $ifNull: ["$doctor.professionalTitle", null],

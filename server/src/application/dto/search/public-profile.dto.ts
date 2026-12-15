@@ -1,6 +1,7 @@
 export interface PublicClinicDoctorDTO {
   listingId: string;
   doctorName: string;
+  avatar: string | null;
   professionalTitle: string | null;
   specializations: string[];
   consultationFee: number;
@@ -9,6 +10,7 @@ export interface PublicClinicDoctorDTO {
 
 export interface PublicClinicProfileDTO {
   name: string;
+  avatar: string | null;
   description: string | null;
   address: string | null;
   city: string | null;

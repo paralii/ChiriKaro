@@ -15,7 +15,7 @@ const items = [
   { path: '/patient/wallet', label: 'My wallet' },
   { path: '/patient/prescriptions', label: 'Prescriptions' },
   { path: '/patient/care-records', label: 'Follow-ups & plans' },
-  { path: '/patient/settings', label: 'Settings' },
+  // { path: '/patient/settings', label: 'Settings' },
 ];
 
 export default function PatientPortalLayout() {

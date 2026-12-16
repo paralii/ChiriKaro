@@ -86,7 +86,7 @@ export default function PatientAppointmentReviewPage() {
 
   if (!selection) return <Card><Notice tone="warning">Choose an available time from Find Care to review your appointment.</Notice><Link to="/patient/clinics"><Button>Find care</Button></Link></Card>;
   return <>
-    <PageHeading eyebrow="APPOINTMENT REVIEW" title="Review and pay" />
+    <PageHeading eyebrow="APPOINTMENT REVIEW" title="" />
     <Card className="overflow-hidden"><SectionHeading title="Booking details" description="Confirm the clinic, doctor, schedule, payment and patient details." />
       <dl className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
         <div><dt className="text-xs font-semibold uppercase text-text-muted">Clinic</dt><dd className="m-0 mt-1 font-medium">{profile?.clinic.name ?? 'Loading clinic…'}</dd></div>

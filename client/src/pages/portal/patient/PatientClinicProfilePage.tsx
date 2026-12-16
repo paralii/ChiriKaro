@@ -8,7 +8,7 @@ import { AuthenticatedAvatar } from '@/components/atoms/AuthenticatedAvatar';
 import { Notice } from '@/components/atoms/Notice';
 import { DetailList } from '@/components/molecules/DetailList';
 import { EmptyState } from '@/components/molecules/EmptyState';
-import { PageHeading } from '@/components/molecules/PageHeading';
+// import { PageHeading } from '@/components/molecules/PageHeading';
 import { SectionHeading } from '@/components/molecules/SectionHeading';
 import { publicDirectoryService } from '@/features/patient/services/publicDirectoryService';
 import { getErrorMessage } from '@/shared/lib/http';
@@ -40,7 +40,7 @@ export default function PatientClinicProfilePage() {
 
   return <>
     <div className="mb-5"><Link to="/patient/clinics" className="text-sm font-semibold text-primary-hover underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">← Back to discovery</Link></div>
-    <PageHeading eyebrow="CLINIC PROFILE" title={loading ? 'Loading clinic…' : profile?.name ?? 'Clinic profile'} />
+    {/* <PageHeading eyebrow="CLINIC PROFILE" title={loading ? 'Loading clinic…' : profile?.name ?? 'Clinic profile'} /> */}
     {loading ? <div aria-busy="true" className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)]"><div className="h-56 animate-pulse rounded-lg border border-border bg-surface-elevated" /><div className="h-56 animate-pulse rounded-lg border border-border bg-surface-elevated" /><span className="sr-only">Loading clinic profile</span></div> : null}
     {!loading && error ? <Card className="p-4 sm:p-5"><Notice tone={notFound ? 'warning' : 'error'}>{notFound ? 'This clinic profile is no longer available.' : error}</Notice><Link to="/patient/clinics"><Button variant="secondary">Return to discovery</Button></Link></Card> : null}
     {!loading && !error && profile ? <div className="grid gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)]">

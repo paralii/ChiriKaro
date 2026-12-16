@@ -9,6 +9,13 @@ export interface PatientQueueEntryDTO {
   localDate: string;
   timeZone: string;
   status: QueueEntryStatus;
+  statusHistory: Array<{
+    fromStatus: QueueEntryStatus | null;
+    toStatus: QueueEntryStatus;
+    changedAt: Date;
+  }>;
+  queuePosition: number | null;
+  estimatedWaitMinutes: number | null;
   createdAt: Date;
   updatedAt: Date;
 }

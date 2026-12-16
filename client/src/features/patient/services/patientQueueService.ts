@@ -10,6 +10,13 @@ export type PatientQueueEntry = {
   localDate: string;
   timeZone: string;
   status: 'WAITING' | 'IN_CONSULTATION' | 'COMPLETED' | 'SKIPPED' | 'CANCELLED' | 'NO_SHOW';
+  statusHistory: Array<{
+    fromStatus: PatientQueueEntry['status'] | null;
+    toStatus: PatientQueueEntry['status'];
+    changedAt: string;
+  }>;
+  queuePosition: number | null;
+  estimatedWaitMinutes: number | null;
   createdAt: string;
   updatedAt: string;
 };

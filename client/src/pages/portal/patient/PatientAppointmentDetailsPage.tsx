@@ -50,6 +50,10 @@ function formatLocalDate(date: string) {
   return new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${date}T12:00:00`));
 }
 
+function calendarTimestamp(value: string) {
+  return new Date(value).toISOString().replaceAll('-', '').replaceAll(':', '').replace(/\.\d{3}Z$/, 'Z');
+}
+
 export default function PatientAppointmentDetailsPage() {
   const { appointmentId = '' } = useParams();
   const [appointment, setAppointment] = useState<PatientAppointment | null>(null);
@@ -59,7 +63,8 @@ export default function PatientAppointmentDetailsPage() {
   const [payment, setPayment] = useState<AppointmentPaymentStatus | null>(null);
   const [paymentError, setPaymentError] = useState('');
   const [paymentLoading, setPaymentLoading] = useState(false);
-  const [appointmentQueue, setAppointmentQueue] = useState<PatientQueueEntry | null>(null);
+  const [queueResult, setQueueResult] = useState<{ appointmentId: string; entry: PatientQueueEntry | null; error: boolean } | null>(null);
+  const [clinicContact, setClinicContact] = useState<{ address: string | null; city: string | null; state: string | null; pincode: string | null; phone: string | null } | null>(null);
   const [paymentBusy, setPaymentBusy] = useState(false);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [paymentStage, setPaymentStage] = useState<PaymentStage>('summary');
@@ -78,6 +83,10 @@ export default function PatientAppointmentDetailsPage() {
   const [actionError, setActionError] = useState('');
   const loading = loadedId !== appointmentId;
   const currentError = error?.id === appointmentId ? error : null;
+  const currentQueueResult = queueResult?.appointmentId === appointmentId ? queueResult : null;
+  const appointmentQueue = currentQueueResult?.entry ?? null;
+  const queueStatusLoaded = currentQueueResult !== null;
+  const queueStatusError = currentQueueResult?.error ?? false;
 
   const refreshPayment = useCallback(async (id: string, showError = true) => {
     setPaymentLoading(true);
@@ -92,11 +101,12 @@ export default function PatientAppointmentDetailsPage() {
     void appointmentService.get(appointmentId).then((result) => {
       if (active) {
         setAppointment(result);
+        setClinicContact(null);
+        void publicDirectoryService.clinicProfile(result.listingId).then((profile) => {
+          if (active) setClinicContact(profile);
+        }).catch(() => { if (active) setClinicContact(null); });
         setError(null);
         void refreshPayment(appointmentId);
-        void patientQueueService.list().then((entries) => {
-          if (active) setAppointmentQueue(entries.find((entry) => entry.appointmentId === appointmentId) ?? null);
-        }).catch(() => { if (active) setAppointmentQueue(null); });
       }
     }).catch((reason: unknown) => {
       if (!active) return;
@@ -104,6 +114,20 @@ export default function PatientAppointmentDetailsPage() {
     }).finally(() => { if (active) setLoadedId(appointmentId); });
     return () => { active = false; };
   }, [appointmentId, refreshPayment]);
+
+  useEffect(() => {
+    let active = true;
+    const refreshQueue = () => {
+      void patientQueueService.list().then((entries) => {
+        if (active) {
+          setQueueResult({ appointmentId, entry: entries.find((entry) => entry.appointmentId === appointmentId) ?? null, error: false });
+        }
+      }).catch(() => { if (active) setQueueResult({ appointmentId, entry: null, error: true }); });
+    };
+    refreshQueue();
+    const timer = window.setInterval(refreshQueue, 15_000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [appointmentId]);
 
   const changeAppointment = async () => {
     if (!appointment || cancelBusy) return;
@@ -205,6 +229,22 @@ export default function PatientAppointmentDetailsPage() {
   };
 
   const paymentPresentation = appointment ? getPaymentPresentation(appointment, payment) : null;
+  const formatMoney = (amountMinor: number) => appointment
+    ? new Intl.NumberFormat('en-IN', { style: 'currency', currency: appointment.feeCurrency }).format(amountMinor / 100)
+    : '';
+  const latestQueueTransition = appointmentQueue?.statusHistory[appointmentQueue.statusHistory.length - 1];
+  const queueWasRecalled = appointmentQueue?.status === 'WAITING' && latestQueueTransition?.fromStatus === 'SKIPPED' && latestQueueTransition.toStatus === 'WAITING';
+  const queueStatusLabel = !appointmentQueue ? 'Not checked in yet' : queueWasRecalled ? 'Recalled · waiting' : ({ WAITING: 'Checked in · waiting', SKIPPED: 'Skipped', IN_CONSULTATION: 'Consultation in progress', COMPLETED: 'Consultation completed', CANCELLED: 'Queue entry cancelled', NO_SHOW: 'Marked as no-show' } as const)[appointmentQueue.status];
+  const clinicAddress = clinicContact ? [clinicContact.address, clinicContact.city, clinicContact.state, clinicContact.pincode].filter(Boolean).join(', ') : '';
+  const googleCalendarUrl = appointment ? `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: `Dental appointment · ${appointment.doctorName}`, dates: `${calendarTimestamp(appointment.startsAt)}/${calendarTimestamp(appointment.endsAt)}`, details: `Appointment ${appointment.reference} at ${appointment.clinicName}${clinicContact?.phone ? ` · Phone: ${clinicContact.phone}` : ''}`, location: clinicAddress, ctz: appointment.timeZone }).toString()}` : '';
+  const timeline = appointment ? [
+    { at: appointment.createdAt, title: 'Appointment booked', detail: `Reference ${appointment.reference}` },
+    ...appointment.changeHistory.map((change) => ({ at: change.changedAt, title: change.type === 'CANCELLED' ? 'Cancellation recorded' : 'Appointment rescheduled', detail: `Previous time: ${change.previousLocalDate}, ${change.previousLocalStartTime}–${change.previousLocalEndTime}` })),
+    ...(appointment.cancellationRequest ? [
+      { at: appointment.cancellationRequest.requestedAt, title: 'Cancellation requested', detail: appointment.cancellationRequest.reason },
+      ...(appointment.cancellationRequest.reviewedAt ? [{ at: appointment.cancellationRequest.reviewedAt, title: appointment.cancellationRequest.status === 'REJECTED' ? 'Cancellation declined' : 'Cancellation reviewed', detail: appointment.cancellationRequest.reviewReason || appointment.cancellationRequest.status.replaceAll('_', ' ').toLowerCase() }] : []),
+    ] : []),
+  ].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime()) : [];
 
   return <>
     <div className="mb-5"><Link to="/patient/appointments" className="text-sm font-semibold text-primary-hover underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">← Back to appointments</Link></div>
@@ -222,7 +262,13 @@ export default function PatientAppointmentDetailsPage() {
           ['Booking created', new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: appointment.timeZone }).format(new Date(appointment.createdAt))],
           ...(appointment.status === 'PENDING_PAYMENT' ? [['Payment hold expires', new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: appointment.timeZone }).format(new Date(appointment.holdExpiresAt))] as [string, string]] : []),
         ]} />
-        {appointment.changeHistory.length ? <div className="border-t border-border px-4 py-4 sm:px-5"><h2 className="m-0 text-sm font-semibold text-text-primary">Change history</h2><ol className="mb-0 mt-3 grid gap-3 pl-5 text-sm text-text-secondary">{appointment.changeHistory.map((change, index) => <li key={`${change.type}-${change.changedAt}-${index}`}>{change.type === 'CANCELLED' ? 'Cancelled' : 'Rescheduled'} · previous time {change.previousLocalDate}, {change.previousLocalStartTime}–{change.previousLocalEndTime} · {new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: appointment.timeZone }).format(new Date(change.changedAt))}</li>)}</ol></div> : null}
+        <div className="border-t border-border px-4 py-4 sm:px-5"><div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="m-0 text-sm font-semibold text-text-primary">Clinic visit status</h2><p className="mb-0 mt-1 text-xs text-text-muted">Queue status updates automatically every 15 seconds.</p></div>{appointmentQueue ? <span className="rounded-full bg-info-soft px-3 py-1.5 text-xs font-semibold text-info">Token {appointmentQueue.tokenNumber}</span> : null}</div><p className="mb-0 mt-3 text-sm font-semibold text-text-primary">{queueStatusError ? 'Queue status unavailable' : !queueStatusLoaded ? 'Checking queue status…' : queueStatusLabel}</p>{appointmentQueue ? <><p className="mb-0 mt-1 text-xs text-text-secondary">{appointmentQueue.clinicName} · {appointmentQueue.doctorName}</p>{appointmentQueue.queuePosition !== null ? <div className="mt-3 grid gap-1 rounded-lg bg-page/60 p-3 text-sm sm:grid-cols-2"><p className="m-0 text-text-secondary"><span className="font-medium text-text-primary">Queue position:</span> {appointmentQueue.status === 'IN_CONSULTATION' ? 'Now being seen' : `#${appointmentQueue.queuePosition}`}</p><p className="m-0 text-text-secondary"><span className="font-medium text-text-primary">Estimated wait:</span> {appointmentQueue.status === 'IN_CONSULTATION' ? 'You are being seen' : appointmentQueue.estimatedWaitMinutes === null ? 'Not available yet' : appointmentQueue.estimatedWaitMinutes === 0 ? 'You are next' : `About ${appointmentQueue.estimatedWaitMinutes} min`}</p></div> : null}{appointmentQueue.statusHistory.length ? <ol className="mb-0 mt-3 grid gap-2 border-l border-border pl-4 text-xs text-text-muted">{appointmentQueue.statusHistory.map((event, index) => <li key={`${event.changedAt}-${index}`}><span className="font-medium text-text-secondary">{event.toStatus === 'WAITING' && event.fromStatus === 'SKIPPED' ? 'Recalled to queue' : event.toStatus.replaceAll('_', ' ')}</span> · {new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: appointmentQueue.timeZone }).format(new Date(event.changedAt))}</li>)}</ol> : null}</> : queueStatusLoaded && !queueStatusError ? <p className="mb-0 mt-1 text-sm text-text-secondary">The clinic has not checked you into today’s queue yet.</p> : null}{appointmentQueue && appointmentQueue.estimatedWaitMinutes !== null && appointmentQueue.status !== 'IN_CONSULTATION' ? <p className="mb-0 mt-2 text-[11px] text-text-muted">Estimate based on completed consultations today; actual wait can vary.</p> : null}</div>
+        <div className="border-t border-border px-4 py-4 sm:px-5"><h2 className="m-0 text-sm font-semibold text-text-primary">Preparation checklist</h2><p className="mb-0 mt-1 text-xs text-text-muted">General reminders for your visit. Contact the clinic if you need specific instructions.</p><ul className="mb-0 mt-3 grid list-disc gap-2 pl-5 text-sm text-text-secondary"><li>Plan to arrive 10–15 minutes early for check-in.</li><li>Bring a photo ID and any relevant dental or medical records, X-rays, or referral documents.</li><li>Keep your appointment reference handy: <span className="font-medium text-text-primary">{appointment.reference}</span>.</li><li>If you need to change your plans, use the appointment actions or contact the clinic.</li></ul></div>
+        <div className="border-t border-border px-4 py-4 sm:px-5"><h2 className="m-0 text-sm font-semibold text-text-primary">Fee breakdown</h2><dl className="mb-0 mt-3 grid gap-2 text-sm"><div className="flex justify-between gap-4 text-text-secondary"><dt>Consultation fee</dt><dd className="m-0 font-medium text-text-primary">{formatMoney(appointment.feeAmountMinor)}</dd></div><div className="flex justify-between gap-4 border-t border-border pt-2 font-semibold text-text-primary"><dt>Total appointment fee</dt><dd className="m-0">{formatMoney(appointment.feeAmountMinor)}</dd></div>{appointment.cancellationRequest && appointment.cancellationRequest.refundAmountMinor > 0 ? <div className="flex justify-between gap-4 text-text-secondary"><dt>Refund {['APPROVED', 'AUTO_APPROVED'].includes(appointment.cancellationRequest.status) ? 'credited' : 'if approved'}</dt><dd className="m-0 font-medium text-text-primary">{formatMoney(appointment.cancellationRequest.refundAmountMinor)}</dd></div> : null}<p className="m-0 text-xs text-text-muted">Any separate taxes or additional charges are not itemized in the appointment details.</p></dl></div>
+        <div className="border-t border-border px-4 py-4 sm:px-5"><h2 className="m-0 text-sm font-semibold text-text-primary">Status timeline</h2><p className="mb-0 mt-1 text-xs text-text-muted">Appointment and cancellation events recorded so far.</p><ol className="mb-0 mt-4 grid gap-0">{timeline.map((event, index) => <li key={`${event.title}-${event.at}-${index}`} className="relative grid grid-cols-[1rem_minmax(0,1fr)] gap-3 pb-4 last:pb-0"><span aria-hidden="true" className={`relative mt-1 h-3 w-3 rounded-full ${index === timeline.length - 1 ? 'bg-primary' : 'bg-border-strong'} after:absolute after:left-1/2 after:top-3 after:h-full after:w-px after:-translate-x-1/2 after:bg-border last:after:hidden`} /><div><p className="m-0 text-sm font-semibold text-text-primary">{event.title}</p><p className="mb-0 mt-0.5 text-xs text-text-muted">{new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: appointment.timeZone }).format(new Date(event.at))}</p>{event.detail ? <p className="mb-0 mt-1 text-sm text-text-secondary">{event.detail}</p> : null}</div></li>)}</ol><p className="mb-0 mt-4 text-xs text-text-muted">Current appointment status: {appointment.status.replaceAll('_', ' ')}{payment?.paymentStatus ? ` · Payment: ${payment.paymentStatus.replaceAll('_', ' ')}` : ''}</p></div>
+        <div className="border-t border-border px-4 py-4 sm:px-5"><h2 className="m-0 text-sm font-semibold text-text-primary">Clinic contact</h2>{clinicContact ? <div className="mt-2 grid gap-1 text-sm text-text-secondary">{[clinicContact.address, [clinicContact.city, clinicContact.state, clinicContact.pincode].filter(Boolean).join(', ')].filter(Boolean).map((line, index) => <p key={index} className="m-0">{line}</p>)}{clinicContact.phone ? <a className="font-semibold text-primary-hover underline-offset-4 hover:underline" href={`tel:${clinicContact.phone}`}>{clinicContact.phone}</a> : null}{!clinicContact.address && !clinicContact.city && !clinicContact.state && !clinicContact.pincode && !clinicContact.phone ? <p className="m-0">Contact details are not available.</p> : null}</div> : <p className="mb-0 mt-2 text-sm text-text-muted">Clinic contact details are unavailable right now.</p>}</div>
+        {appointment.status === 'CONFIRMED' && new Date(appointment.startsAt).getTime() > currentTime ? <div className="border-t border-border px-4 py-4 sm:px-5"><h2 className="m-0 text-sm font-semibold text-text-primary">Add to calendar</h2><p className="mb-0 mt-1 text-xs text-text-muted">Save this appointment using the clinic’s local time and location.</p><div className="mt-3 flex flex-wrap gap-2"><a href={googleCalendarUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center justify-center rounded-ui border border-border-strong bg-surface-elevated px-3.5 text-sm font-semibold text-primary-hover transition-colors hover:border-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">Google Calendar</a></div></div> : null}
+        {appointment.changeHistory.length ? <div className="border-t border-border px-4 py-4 sm:px-5"><h2 className="m-0 text-sm font-semibold text-text-primary">Previous appointment times</h2><p className="mb-0 mt-1 text-xs text-text-muted">Earlier scheduled times for this appointment.</p><ol className="mb-0 mt-3 grid gap-2">{[...appointment.changeHistory].reverse().map((change, index) => <li key={`${change.type}-${change.changedAt}-${index}`} className="rounded-lg border border-border bg-page/50 p-3"><p className="m-0 text-sm font-semibold text-text-primary">{formatLocalDate(change.previousLocalDate)}</p><p className="mb-0 mt-1 text-sm text-text-secondary">{change.previousLocalStartTime}–{change.previousLocalEndTime} · {change.type === 'CANCELLED' ? 'Cancelled' : 'Rescheduled'}</p><p className="mb-0 mt-1 text-xs text-text-muted">Changed {new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: appointment.timeZone }).format(new Date(change.changedAt))}</p></li>)}</ol></div> : null}
       </Card>
 
       <Card className="mt-0 overflow-hidden"><SectionHeading title="Payment" description="Payment and appointment confirmation are checked with the server." />

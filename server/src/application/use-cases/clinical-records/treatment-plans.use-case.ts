@@ -1,5 +1,6 @@
 import type { IClinicalRecordsRepository } from "@application/interfaces/repositories/IClinicalRecordsRepository.ts";
 import type { TreatmentPlanRecord } from "@domain/entities/clinical-record.entity.ts";
+import type { IQueueClinicContext } from "@application/interfaces/services/IQueueClinicContext.ts";
 import {
   ForbiddenError,
   NotFoundError,
@@ -103,22 +104,31 @@ type TreatmentPlanRepository = Pick<
 >;
 
 export class TreatmentPlansService {
-  constructor(private readonly records: TreatmentPlanRepository) {}
+  constructor(private readonly records: TreatmentPlanRepository, private readonly context?: IQueueClinicContext) {}
   async listPlans(filter: {
     patientUserId?: string;
     clinicId?: string;
     doctorUserId?: string;
   }) {
     const rows = await this.records.plans(filter);
-    return filter.patientUserId
-      ? rows.map((row) => ({
-          ...row,
-          estimatedTotal: row.procedures.reduce(
-            (sum, p) => sum + (p.estimatedCost ?? 0),
-            0,
-          ),
-        }))
-      : rows;
+    if (!filter.patientUserId) return rows;
+    return Promise.all(rows.map(async (row) => {
+      const consultation = await this.records.consultation(row.consultationId, row.clinicId);
+      const [clinic, doctor] = this.context ? await Promise.all([
+        this.context.getOperationalClinic(row.clinicId).catch(() => null),
+        this.context.getVerifiedDoctor(row.clinicId, row.doctorUserId).catch(() => null),
+      ]) : [null, null];
+      return {
+        ...row,
+        visitDate: consultation?.visitDetails.localDate ?? null,
+        clinicName: clinic?.name ?? '',
+        doctorName: doctor ? `${doctor.firstName} ${doctor.lastName}`.trim() : '',
+        estimatedTotal: row.procedures.reduce(
+          (sum, p) => sum + (p.estimatedCost ?? 0),
+          0,
+        ),
+      };
+    }));
   }
   async getPatientPlan(id: string, patientUserId: string) {
     const row = await this.records.planForPatient(id, patientUserId);

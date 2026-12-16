@@ -4,6 +4,7 @@ import { useAppDispatch } from '@/store/hooks';
 import { setUser } from '@/features/auth/store/authSlice';
 import { authService } from '@/features/auth/services/authService';
 import { Notice } from '@/components/atoms/Notice';
+import { Skeleton } from '@/components/atoms/Skeleton';
 import { TextLink } from '@/components/atoms/TextLink';
 
 const destinations = {
@@ -48,7 +49,15 @@ export default function GoogleAuthCallbackPage() {
             <Notice tone="error" className="mb-5 text-left">{error}</Notice>
             <TextLink to="/register/patient" className="min-h-10 justify-center">Return to patient registration</TextLink>
           </>
-        ) : <p role="status" className="m-0 text-base leading-relaxed text-text-secondary">Completing Google sign-up…</p>}
+        ) : <div role="status" aria-busy="true" className="grid justify-items-center gap-4">
+          <span className="sr-only">Completing Google sign-up…</span>
+          <Skeleton className="size-14 rounded-full" />
+          <div className="grid w-full justify-items-center gap-2">
+            <Skeleton className="h-5 w-2/3" />
+            <Skeleton className="h-4 w-full max-w-xs" />
+          </div>
+          <Skeleton className="h-10 w-40 rounded-md" />
+        </div>}
       </section>
     </main>
   );

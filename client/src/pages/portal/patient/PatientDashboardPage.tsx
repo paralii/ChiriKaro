@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/atoms/Button';
 import { Card } from '@/components/atoms/Card';
+import { Skeleton } from '@/components/atoms/Skeleton';
 import { Notices } from '@/components/molecules/Notices';
 import { SectionHeading } from '@/components/molecules/SectionHeading';
 import { PatientAppointmentStatusBadge } from '@/features/patient/components/PatientAppointmentStatusBadge';
@@ -67,7 +68,7 @@ export default function PatientDashboardPage() {
         <Card className="mt-0 min-w-0 overflow-hidden shadow-sm">
           <SectionHeading title="Next appointment" description="Your next visit and anything you need to do." />
           <div className="p-3 sm:p-4">
-            {loading ? <p className="m-0 py-3 text-sm text-text-muted">Loading your appointments…</p> : null}
+            {loading ? <div role="status" aria-label="Loading next appointment" aria-busy="true" className="grid grid-cols-[4.5rem_1fr] gap-3 rounded-lg border border-border p-3 sm:grid-cols-[5rem_1fr_auto] sm:p-4"><span className="sr-only">Loading your appointments…</span><Skeleton className="h-20 w-full" /><div className="grid content-center gap-2"><Skeleton className="h-5 w-3/5" /><Skeleton className="h-4 w-4/5" /><Skeleton className="h-3 w-2/5" /></div><Skeleton className="col-span-2 h-9 w-full sm:col-span-1 sm:w-24" /></div> : null}
             {!loading && nextAppointment ? <article className="overflow-hidden rounded-lg border border-border bg-surface transition-colors duration-interactive hover:border-primary/25">
               <div className="grid min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] gap-3 p-3 sm:grid-cols-[5rem_minmax(0,1fr)_auto] sm:gap-4 sm:p-4">
                 <div className="flex flex-col items-center justify-center rounded-lg bg-primary-soft px-2 py-3 text-center text-primary-hover"><span className="text-[10px] font-bold uppercase tracking-wider">{new Intl.DateTimeFormat('en-IN', { month: 'short', timeZone: 'UTC' }).format(new Date(`${nextAppointment.localDate}T00:00:00Z`))}</span><strong className="mt-0.5 text-2xl leading-none font-semibold">{new Intl.DateTimeFormat('en-IN', { day: '2-digit', timeZone: 'UTC' }).format(new Date(`${nextAppointment.localDate}T00:00:00Z`))}</strong><span className="mt-1 text-[10px] font-medium">{new Intl.DateTimeFormat('en-IN', { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${nextAppointment.localDate}T00:00:00Z`))}</span></div>
@@ -83,7 +84,7 @@ export default function PatientDashboardPage() {
         <Card className="mt-0 min-w-0 overflow-hidden shadow-sm">
           <SectionHeading title="Upcoming appointments" description="Your next confirmed visits." action={upcoming.length > 0 ? <Link to="/patient/appointments" className="text-sm font-semibold text-primary-hover hover:underline">View all</Link> : null} />
           <div className="divide-y divide-border">
-            {loading ? <p className="m-0 px-4 py-4 text-sm text-text-muted">Loading appointments…</p> : null}
+            {loading ? <div role="status" aria-label="Loading appointments" aria-busy="true" className="grid gap-3 px-4 py-4"><span className="sr-only">Loading appointments…</span>{Array.from({ length: 3 }, (_, index) => <div key={index} className="grid gap-2 border-b border-border pb-3 sm:grid-cols-[1fr_auto] sm:items-center"><Skeleton className="h-4 w-2/3" /><Skeleton className="h-4 w-1/2" /></div>)}</div> : null}
             {!loading && laterAppointments.length > 0 ? laterAppointments.map((appointment) => <Link key={appointment.appointmentId} to={`/patient/appointments?appointmentId=${encodeURIComponent(appointment.appointmentId)}`} className="flex min-w-0 flex-col gap-2 px-4 py-3 transition-colors duration-interactive hover:bg-page sm:flex-row sm:items-center sm:justify-between sm:px-5"><div className="min-w-0"><p className="m-0 break-word text-sm font-semibold text-text-primary">{appointment.clinicName}</p><p className="mb-0 mt-1 break-word text-sm text-text-secondary">{appointment.doctorName} · {appointmentTime(appointment)} · {appointment.localStartTime}</p></div><PatientAppointmentStatusBadge appointment={appointment} /></Link>) : null}
             {!loading && laterAppointments.length === 0 ? <div className="m-3 flex flex-col gap-3 rounded-lg bg-surface p-4 sm:m-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="m-0 text-sm font-semibold text-text-primary">{nextAppointment ? 'You’re all caught up' : hasPastAppointments ? 'Your care journey is ready to continue' : 'Your appointment list is clear'}</p><p className="mb-0 mt-1 text-sm text-text-secondary">{nextAppointment ? 'There are no other upcoming visits scheduled.' : hasPastAppointments ? 'Your past visits are saved in appointment history.' : 'Once you book a visit, you’ll find the details here.'}</p></div>{!nextAppointment ? <Link to={hasPastAppointments ? '/patient/appointments' : '/patient/clinics'} className="shrink-0 text-sm font-semibold text-primary-hover hover:underline">{hasPastAppointments ? 'View history' : 'Browse clinics'} &#8594;</Link> : null}</div> : null}
           </div>

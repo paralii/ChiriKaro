@@ -1,6 +1,7 @@
 import { Card } from '@/components/atoms/Card';
 import { MetricCard, MetricGrid } from '@/components/molecules/MetricCard';
 import { SectionHeading } from '@/components/molecules/SectionHeading';
+import { Skeleton } from '@/components/atoms/Skeleton';
 import type { AnalyticsDTO, AnalyticsRange } from '@/shared/types';
 
 export function AnalyticsPanel({ data, busy, range, setRange, mode }: { data: AnalyticsDTO | null; busy: boolean; range: AnalyticsRange; setRange: (range: AnalyticsRange) => void; mode: 'platform' | 'clinic' | 'doctor' }) {
@@ -11,7 +12,7 @@ export function AnalyticsPanel({ data, busy, range, setRange, mode }: { data: An
       : [['Appointments', data?.period.appointments, 'Selected period'], ['Finalized consultations', data?.period.finalizedConsultations, 'Selected period'], ['Patients active', data?.period.activePatients, 'Selected period · appointments and consultations'], ['Waiting queue', data?.operational.waitingQueueCount, 'Current queue'], ['In progress', data?.operational.inProgressQueueCount, 'Current queue'], ['Successful payments', data?.period.successfulPaymentCount, 'Selected period'], ['Successful payment total', `₹${((data?.period.successfulPaymentAmountMinor ?? 0) / 100).toLocaleString()}`, 'Gross amount · selected period']];
   return <section className="grid gap-4" aria-busy={busy}>
     <div className="flex flex-wrap items-center justify-between gap-3"><SectionHeading title="Analytics" description={`Activity and totals${data ? ` · ${data.range.timezone}` : ''}`} /><label className="text-sm font-medium">Date range <select className="ml-2 min-h-10 rounded-md border border-border bg-surface px-3" value={range} onChange={(event) => setRange(event.target.value as AnalyticsRange)}>{[['7d', '7 days'], ['30d', '30 days'], ['90d', '90 days'], ['all', 'All time']].map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label></div>
-    {!data && busy ? <Card className="p-5 text-sm text-text-muted">Loading analytics…</Card> : null}
+    {!data && busy ? <div role="status" aria-label="Loading analytics" className="grid gap-4" aria-busy="true"><span className="sr-only">Loading analytics…</span><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: mode === 'platform' ? 8 : 4 }, (_, index) => <Card key={index} className="p-4"><Skeleton className="h-3 w-2/5" /><Skeleton className="mt-4 h-6 w-1/2" /><Skeleton className="mt-3 h-3 w-3/5" /></Card>)}</div><div className="grid gap-4 lg:grid-cols-2">{trendKeys.map((key) => <Card key={key} className="grid gap-3 p-4"><Skeleton className="h-4 w-2/5" />{Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="h-4 w-full" />)}</Card>)}</div></div> : null}
     {!data && !busy ? <Card className="p-5 text-sm text-text-muted">Analytics are temporarily unavailable.</Card> : null}
     {data ? <>
       <MetricGrid cols={4}>{cards.map(([label, value, note]) => <MetricCard key={label} label={label} value={busy ? '…' : value ?? 0} note={note} />)}</MetricGrid>

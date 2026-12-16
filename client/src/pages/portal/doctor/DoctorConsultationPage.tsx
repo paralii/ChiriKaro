@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/atoms/Button';
 import { Card } from '@/components/atoms/Card';
+import { Skeleton } from '@/components/atoms/Skeleton';
 import { Input } from '@/components/atoms/Input';
 import { StepTabs } from '@/components/molecules/StepTabs';
 import { Notices } from '@/components/molecules/Notices';
@@ -115,7 +116,7 @@ export default function DoctorConsultationPage() {
 
   return <div className="grid gap-4">
     <Notices error={error} message={notice} />
-    {loading ? <Card className="p-5 text-sm text-text-muted">Loading consultation…</Card> : null}
+    {loading ? <div role="status" aria-label="Loading consultation" aria-busy="true" className="grid gap-4 rounded-lg border border-border bg-surface-elevated p-5"><span className="sr-only">Loading consultation…</span><div className="flex items-start justify-between gap-4"><div className="grid flex-1 gap-2"><Skeleton className="h-5 w-2/5" /><Skeleton className="h-4 w-3/5" /></div><Skeleton className="h-7 w-24 rounded-full" /></div><Skeleton className="h-10 w-full" /><div className="grid gap-3 sm:grid-cols-2"><Skeleton className="h-24 w-full" /><Skeleton className="h-24 w-full" /></div><Skeleton className="h-40 w-full" /></div> : null}
     {record ? <>
       <Card className="grid gap-4 p-4 sm:p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="m-0 text-lg font-semibold text-text-primary">{record.patientNameSnapshot}</h2><p className="mb-0 mt-1 text-sm text-text-muted">{record.appointmentId ? `Appointment · ${record.visitDetails.localDate}${record.visitDetails.localStartTime ? ` · ${record.visitDetails.localStartTime}–${record.visitDetails.localEndTime}` : ''}` : `Walk-in · ${record.visitDetails.localDate}`} · Started {new Date(record.startedAt).toLocaleString()}</p></div><span className="rounded-full bg-info-soft px-3 py-1.5 text-xs font-semibold text-info">{record.status.replace('_', ' ')}</span></div><StepTabs steps={tabs} active={tab} onSelect={setTab} /></Card>
       {/* <ConsultationAIAssistance key={record.id} consultationId={record.id} patientAvailable={Boolean(record.patientUserId)} editable={record.status === 'IN_PROGRESS'} data={data} medicalHistory={history} /> */}

@@ -23,6 +23,12 @@ export function PatientAppointmentsRouter(
     middleware.authorizePatient,
     controller.get,
   );
+  router.get(
+    API_ROUTES.PATIENT.APPOINTMENT_OUTCOME,
+    middleware.authenticate,
+    middleware.authorizePatient,
+    controller.getOutcome,
+  );
   router.post(
     API_ROUTES.PATIENT.APPOINTMENT_CANCEL,
     middleware.authenticate,

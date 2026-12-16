@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/atoms/Badge';
 import { Button } from '@/components/atoms/Button';
+import { AuthenticatedAvatar } from '@/components/atoms/AuthenticatedAvatar';
 import { Card } from '@/components/atoms/Card';
 import { Input } from '@/components/atoms/Input';
 import { EmptyState } from '@/components/molecules/EmptyState';
@@ -13,7 +14,7 @@ import type { PublicDirectoryListing, PublicDirectoryPage } from '@/shared/types
 const EMPTY: PublicDirectoryPage = { items: [], page: 1, limit: 50, totalItems: 0, totalPages: 0 };
 type SearchDraft = { q: string; city: string; specialization: string };
 type FilterKey = keyof SearchDraft;
-type SortMode = 'fee-low' | 'fee-high';
+type SortMode = 'fee-low' | 'fee-high' | 'clinic-name' | 'doctor-name';
 const FILTER_LABELS: Record<FilterKey, string> = { q: 'Dentist or clinic', city: 'City', specialization: 'Specialty' };
 
 const formatFee = (listing: PublicDirectoryListing) => new Intl.NumberFormat('en-IN', {
@@ -50,9 +51,24 @@ export default function PatientClinicsPage() {
 
   const activeFilters = (Object.keys(FILTER_LABELS) as FilterKey[]).filter((key) => Boolean(filters[key]));
   const hasDraft = Object.values(draft).some((value) => value.trim());
-  const sortedListings = [...result.items].sort((a, b) => {
-    if (sort === 'fee-low') return a.consultationFee - b.consultationFee;
-    return b.consultationFee - a.consultationFee;
+  const groupedListings = Object.values(result.items.reduce<Record<string, { clinic: PublicDirectoryListing; doctors: PublicDirectoryListing[] }>>((groups, listing) => {
+    const key = listing.clinicName.trim().toLocaleLowerCase();
+    const group = groups[key] ??= { clinic: listing, doctors: [] };
+    group.doctors.push(listing);
+    return groups;
+  }, {}));
+  const sortedGroups = groupedListings.map((group) => ({
+    ...group,
+    doctors: [...group.doctors].sort((a, b) => {
+      if (sort === 'fee-low') return a.consultationFee - b.consultationFee;
+      if (sort === 'fee-high') return b.consultationFee - a.consultationFee;
+      if (sort === 'doctor-name') return a.doctorName.localeCompare(b.doctorName);
+      return a.consultationFee - b.consultationFee;
+    }),
+  })).sort((a, b) => {
+    if (sort === 'clinic-name') return a.clinic.clinicName.localeCompare(b.clinic.clinicName);
+    if (sort === 'doctor-name') return a.doctors[0]!.doctorName.localeCompare(b.doctors[0]!.doctorName);
+    return a.doctors[0]!.consultationFee - b.doctors[0]!.consultationFee;
   });
 
   const search = (event: FormEvent) => {
@@ -94,24 +110,31 @@ export default function PatientClinicsPage() {
         </div> : null}
 
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-          <div><h2 id="dentist-results-title" className="m-0 text-lg font-semibold text-text-primary">Dentists</h2><p className="mb-0 mt-1 text-sm text-text-muted">{loading ? 'Finding dentists…' : `${result.totalItems} ${result.totalItems === 1 ? 'dentist' : 'dentists'} found`}</p></div>
-          <label className="ml-auto grid gap-1 text-right text-xs font-medium text-text-muted">Sort by consultation fee
+          <div><h2 id="dentist-results-title" className="m-0 text-lg font-semibold text-text-primary">Clinics and dentists</h2><p className="mb-0 mt-1 text-sm text-text-muted">{loading ? 'Finding dentists…' : `${result.totalItems} ${result.totalItems === 1 ? 'dentist' : 'dentists'} across ${groupedListings.length} ${groupedListings.length === 1 ? 'clinic' : 'clinics'} on this page`}</p></div>
+          <label className="ml-auto grid gap-1 text-right text-xs font-medium text-text-muted">Sort results
             <select value={sort} onChange={(event) => setSort(event.target.value as SortMode)} className="min-h-10 rounded-md border border-border bg-surface-elevated px-3 text-sm font-medium text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
-              <option value="fee-low">Lowest first</option><option value="fee-high">Highest first</option>
+              <option value="fee-low">Lowest fee first</option><option value="fee-high">Highest fee first</option><option value="clinic-name">Clinic name A–Z</option><option value="doctor-name">Dentist name A–Z</option>
             </select>
           </label>
         </div>
-        {result.totalItems > result.limit ? <p className="mb-3 text-xs text-text-muted">Sorting applies to the dentists shown on this page.</p> : null}
+        <p className="mb-3 text-xs text-text-muted">Clinic counts and sorting reflect the results on this page.</p>
 
         {error ? <div role="alert" className="mb-4 flex flex-col items-start gap-3 rounded-xl border border-danger/20 bg-danger-soft p-4 sm:flex-row sm:items-center sm:justify-between"><p className="m-0 text-sm text-danger">{error}</p><Button type="button" size="sm" variant="secondary" onClick={retry}>Try again</Button></div> : null}
         {loading ? <div aria-busy="true" className="grid items-stretch gap-4 lg:grid-cols-2">{Array.from({ length: 4 }, (_, index) => <DoctorCardSkeleton key={index} />)}</div> : null}
         {!loading && !error && !result.items.length ? <Card className="mt-0 overflow-hidden"><EmptyState><div className="mx-auto max-w-md"><span aria-hidden="true" className="mx-auto mb-3 grid size-12 place-items-center rounded-full bg-primary-soft text-xl text-primary-hover">⌕</span><h3 className="m-0 text-base font-semibold text-text-primary">No dentists match these filters</h3><p className="mb-4 mt-2">Try a different city or specialty, or clear your filters to browse all available dentists.</p><Button type="button" variant="secondary" onClick={clearFilters}>Clear filters</Button></div></EmptyState></Card> : null}
 
-        {!loading && !error && result.items.length ? <div className="grid items-stretch gap-4 lg:grid-cols-2">
-          {sortedListings.map((doctor) => <article key={doctor.listingId} className="flex min-w-0 flex-col rounded-xl border border-border bg-surface-elevated p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
+        {!loading && !error && result.items.length ? <div className="grid items-start gap-4">
+          {sortedGroups.map(({ clinic, doctors }) => <article key={clinic.clinicName.toLocaleLowerCase()} className="min-w-0 rounded-xl border border-border bg-surface-elevated p-4 shadow-sm sm:p-5">
+            <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+              <div className="min-w-0"><p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-text-muted">Clinic</p><h3 className="mt-1 mb-0 wrap-break-word text-lg font-semibold text-text-primary"><Link to={`/patient/clinics/${encodeURIComponent(clinic.listingId)}`} className="text-inherit underline-offset-4 hover:text-primary-hover hover:underline">{clinic.clinicName}</Link></h3><p className="mb-0 mt-1 text-sm text-text-muted">{[clinic.address, clinic.city, clinic.state, clinic.pincode].filter(Boolean).join(', ') || 'Location details unavailable'}</p>
+                <p className="mb-0 mt-1 text-xs text-text-muted">{doctors.length} bookable {doctors.length === 1 ? 'dentist' : 'dentists'} in these results</p></div>
+              <div className="flex shrink-0 flex-wrap gap-2"><Link to={`/patient/clinics/${encodeURIComponent(clinic.listingId)}`} className="inline-flex min-h-9 items-center rounded-md border border-border-strong px-3 text-xs font-semibold text-primary-hover hover:bg-primary-soft">View clinic<span className="sr-only"> details for {clinic.clinicName}</span></Link><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([clinic.address, clinic.city, clinic.state, clinic.pincode].filter(Boolean).join(', ') || clinic.clinicName)}`} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center rounded-md border border-border-strong px-3 text-xs font-semibold text-primary-hover hover:bg-primary-soft">Open map<span className="sr-only"> for {clinic.clinicName}</span></a></div>
+            </header>
+            <div className="mt-4 grid gap-3 lg:grid-cols-2">
+          {doctors.map((doctor) => <article key={doctor.listingId} className="flex min-w-0 flex-col rounded-lg border border-border bg-page/40 p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3">
-                <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full border border-primary/10 bg-primary-soft text-sm font-semibold text-primary-hover">{initials(doctor.doctorName)}</span>
+                <AuthenticatedAvatar avatar={doctor.doctorAvatar} alt={`${doctor.doctorName} profile`} className="size-12 shrink-0 rounded-full border border-primary/10 object-cover" fallback={<span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full border border-primary/10 bg-primary-soft text-sm font-semibold text-primary-hover">{initials(doctor.doctorName)}</span>} />
                 <div className="min-w-0"><p className="m-0 text-xs font-medium text-text-muted">{doctor.professionalTitle || 'Dentist'}</p><h3 className="mt-0.5 mb-0 wrap-break-word text-base font-semibold leading-snug text-text-primary"><Link to={`/patient/doctors/${encodeURIComponent(doctor.listingId)}`} className="rounded-sm text-inherit hover:text-primary-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">{doctor.doctorName}</Link></h3></div>
               </div>
               <div className="shrink-0 rounded-lg bg-primary-soft px-3 py-2 text-right"><span className="block text-[11px] text-text-muted">Consultation</span><strong className="text-sm font-semibold text-text-primary">{formatFee(doctor)}</strong></div>
@@ -121,12 +144,9 @@ export default function PatientClinicsPage() {
               {doctor.specializations.length ? <div className="flex flex-wrap gap-1.5" aria-label="Specialties">{doctor.specializations.slice(0, 3).map((specialty) => <Badge key={specialty} tone="pill">{specialty}</Badge>)}{doctor.specializations.length > 3 ? <Badge tone="neutral">+{doctor.specializations.length - 3}</Badge> : null}</div> : <span className="text-xs text-text-muted">Specialty details available on profile</span>}
             </div>
 
-            <div className="mt-4 rounded-lg border border-border bg-page/70 p-3">
-              <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-text-muted">Clinic</p>
-              <div className="mt-1 flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><Link to={`/patient/clinics/${encodeURIComponent(doctor.listingId)}`} className="wrap-break-word text-sm font-semibold text-text-primary underline-offset-4 hover:text-primary-hover hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">{doctor.clinicName}</Link><p className="mb-0 mt-0.5 text-xs text-text-muted">{doctor.phone}</p><p className="mb-0 mt-0.5 text-xs leading-relaxed text-text-muted">{[doctor.address, doctor.city, doctor.state, doctor.pincode].filter(Boolean).join(', ') || 'Location details unavailable'}</p></div><Link to={`/patient/clinics/${encodeURIComponent(doctor.listingId)}`} className="shrink-0 rounded-sm text-xs font-semibold text-primary-hover underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">View clinic<span className="sr-only"> details for {doctor.clinicName}</span></Link></div>
-            </div>
-
             <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4"><Link to={`/patient/doctors/${encodeURIComponent(doctor.listingId)}`} className="rounded-sm text-sm font-semibold text-primary-hover underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">View dentist profile</Link><Link to={`/patient/doctors/${encodeURIComponent(doctor.listingId)}`}><Button type="button" size="sm">View availability</Button></Link></div>
+          </article>)}
+            </div>
           </article>)}
         </div> : null}
 

@@ -61,6 +61,19 @@ export class ConsultationRepository
     }).exec();
     return doc ? this.toRecord(doc) : null;
   }
+  async findCompletedForAppointmentAndPatient(
+    appointmentId: string,
+    patientUserId: string,
+  ) {
+    if (![appointmentId, patientUserId].every(Types.ObjectId.isValid))
+      return null;
+    const doc = await ConsultationModel.findOne({
+      appointmentId: new Types.ObjectId(appointmentId),
+      patientUserId: new Types.ObjectId(patientUserId),
+      status: "COMPLETED",
+    }).exec();
+    return doc ? this.toRecord(doc) : null;
+  }
   async create(record: ConsultationRecord) {
     const doc = await ConsultationModel.create({
       _id: new Types.ObjectId(record.id),

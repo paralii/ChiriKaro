@@ -4,6 +4,7 @@ import type { IListPatientAppointmentsUseCase } from "@application/interfaces/us
 import type { IGetPatientAppointmentUseCase } from "@application/interfaces/use-cases/patient/IGetPatientAppointmentUseCase.ts";
 import type { ICancelPatientAppointmentUseCase } from "@application/interfaces/use-cases/patient/ICancelPatientAppointmentUseCase.ts";
 import type { IReschedulePatientAppointmentUseCase } from "@application/interfaces/use-cases/patient/IReschedulePatientAppointmentUseCase.ts";
+import type { GetPatientAppointmentOutcomeUseCase } from "@application/use-cases/patient/get-patient-appointment-outcome.use-case.ts";
 import { ApiResponse } from "@presentation/http/ApiResponse.ts";
 import { ValidationError } from "@shared/errors/index.ts";
 import { MESSAGES } from "@shared/constants/messages.constants.ts";
@@ -15,6 +16,7 @@ export class PatientAppointmentsController {
     private readonly _getAppointment: IGetPatientAppointmentUseCase,
     private readonly _cancelAppointment: ICancelPatientAppointmentUseCase,
     private readonly _rescheduleAppointment: IReschedulePatientAppointmentUseCase,
+    private readonly _getAppointmentOutcome: GetPatientAppointmentOutcomeUseCase,
   ) {}
 
   create = async (
@@ -69,6 +71,25 @@ export class PatientAppointmentsController {
         res,
         MESSAGES.response.patientAppointmentRetrieved,
         await this._getAppointment.execute(appointmentId, req.user!.sub),
+      );
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  getOutcome = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const appointmentId = req.params.appointmentId;
+      if (typeof appointmentId !== "string")
+        throw new ValidationError(MESSAGES.request.appointmentIdRequired);
+      ApiResponse.success(
+        res,
+        "Appointment visit outcome retrieved",
+        await this._getAppointmentOutcome.execute(appointmentId, req.user!.sub),
       );
     } catch (error) {
       next(error);

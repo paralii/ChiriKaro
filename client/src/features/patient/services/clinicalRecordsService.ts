@@ -2,7 +2,7 @@ import { http } from '@/shared/lib/http';
 import { API_ROUTES } from '@/shared/constants/apiRoutes';
 type Envelope<T> = { data?: T };
 export type FollowUp = { _id: string; consultationId: string; patientName: string; doctorUserId: string; scheduledAt: string; timeZone: string; timing: 'UPCOMING' | 'OVERDUE' | 'HISTORICAL'; reason: string; notes: string; status: string; rescheduleHistory: Array<{ from: string; to: string; changedAt: string }> };
-export type TreatmentPlan = { _id: string; consultationId: string; title: string; diagnosis: string; status: string; version: number; previousVersionId: string | null; procedures: Array<{ procedure: string; affectedTeeth: string[]; estimatedCost: number | null; requiredSessions: number | null; instructions: string }>; estimatedTotal?: number };
+export type TreatmentPlan = { _id: string; consultationId: string; title: string; diagnosis: string; status: string; version: number; previousVersionId: string | null; visitDate?: string | null; clinicName?: string; doctorName?: string; procedures: Array<{ procedure: string; affectedTeeth: string[]; estimatedCost: number | null; requiredSessions: number | null; instructions: string }>; estimatedTotal?: number };
 export type PatientHealthRecord = { id: string; category: string | null; fileName: string; contentType: string; fileSize: number; uploadedAt: string };
 const unwrap = <T>(response: { data: Envelope<T> }, message: string): T => { if (response.data.data === undefined) throw new Error(message); return response.data.data; };
 export const clinicalRecordsService = {

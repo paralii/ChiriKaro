@@ -15,6 +15,7 @@ export interface PublicDirectoryListingDTO {
   pincode: string | null;
   phone: string | null;
   doctorName: string;
+  doctorAvatar: string | null;
   professionalTitle: string | null;
   specializations: string[];
   consultationFee: number;

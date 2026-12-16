@@ -107,6 +107,7 @@ export const API_ROUTES = {
     DASHBOARD: "/dashboard",
     APPOINTMENTS: "/appointments",
     APPOINTMENT_BY_ID: "/appointments/:appointmentId",
+    APPOINTMENT_OUTCOME: "/appointments/:appointmentId/outcome",
     QUEUE: "/queue",
     PRESCRIPTIONS: "/prescriptions",
     PRESCRIPTION_PDF: "/prescriptions/:consultationId.pdf",

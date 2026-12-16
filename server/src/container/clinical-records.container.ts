@@ -13,6 +13,8 @@ import { RemovePatientHealthRecordUseCase } from "@application/use-cases/patient
 import { CloudinaryDocumentStorage } from "@infrastructure/services/storage/cloudinary-document.storage.ts";
 import { PatientHealthRecordRepository } from "@infrastructure/repositories/patient-health-record.repository.ts";
 import { ClinicalRecordsRepository } from "@infrastructure/repositories/clinical-records.repository.ts";
+import { QueueClinicContextService } from "@application/services/queue-clinic-context.service.ts";
+import { DoctorRepository } from "@infrastructure/repositories/doctor.repository.ts";
 import {
   ClinicalFollowUpsService,
   createClinicalFollowUpUseCases,
@@ -41,7 +43,7 @@ const followUps = createClinicalFollowUpUseCases(
   new ClinicalFollowUpsService(new ClinicalRecordsRepository(), clinics),
 );
 const plans = createTreatmentPlanUseCases(
-  new TreatmentPlansService(new ClinicalRecordsRepository()),
+  new TreatmentPlansService(new ClinicalRecordsRepository(), new QueueClinicContextService(clinics, new DoctorRepository())),
 );
 const records = new PatientHealthRecordController(
   new ListPatientHealthRecordsUseCase(

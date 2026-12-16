@@ -8,7 +8,7 @@ import { AuthenticatedAvatar } from '@/components/atoms/AuthenticatedAvatar';
 import { Input } from '@/components/atoms/Input';
 import { Notice } from '@/components/atoms/Notice';
 import { DetailList } from '@/components/molecules/DetailList';
-import { PageHeading } from '@/components/molecules/PageHeading';
+// import { PageHeading } from '@/components/molecules/PageHeading';
 import { SectionHeading } from '@/components/molecules/SectionHeading';
 import { publicDirectoryService } from '@/features/patient/services/publicDirectoryService';
 import { getErrorMessage } from '@/shared/lib/http';
@@ -66,7 +66,7 @@ export default function PatientDoctorProfilePage() {
 
   return <>
     <div className="mb-5"><Link to="/patient/clinics" className="text-sm font-semibold text-primary-hover underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">← Back to discovery</Link></div>
-    <PageHeading eyebrow="DOCTOR PROFILE" title={loading ? 'Loading doctor…' : profile?.name ?? 'Doctor profile'} chip={profile?.professionalTitle ?? undefined} />
+    {/* <PageHeading eyebrow="DOCTOR PROFILE" title={loading ? 'Loading doctor…' : profile?.name ?? 'Doctor profile'} chip={profile?.professionalTitle ?? undefined} /> */}
     {loading ? <div aria-busy="true" className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]"><div className="h-64 animate-pulse rounded-lg border border-border bg-surface-elevated" /><div className="h-64 animate-pulse rounded-lg border border-border bg-surface-elevated" /><span className="sr-only">Loading doctor profile</span></div> : null}
     {!loading && error ? <Card className="mt-0 p-4 sm:p-5"><Notice tone={notFound ? 'warning' : 'error'}>{notFound ? 'This doctor profile is no longer available.' : error}</Notice><Link to="/patient/clinics"><Button variant="secondary">Return to discovery</Button></Link></Card> : null}
     {!loading && !error && profile ? <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.8fr)]">

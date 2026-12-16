@@ -69,6 +69,9 @@ export class GetPublicClinicProfileUseCase implements IGetPublicClinicProfileUse
       this._doctorRepository.findByUserId(claims.doctorUserId),
       this._userRepository.findByClinic(clinic.id!),
     ]);
+    const clinicAdmin = clinicUsers.find(
+      (user) => user.id === clinic.ownerAdminId && user.role === Role.CLINIC_ADMIN,
+    );
     const activeDoctorIds = new Set(
       clinicUsers
         .filter(
@@ -103,6 +106,7 @@ export class GetPublicClinicProfileUseCase implements IGetPublicClinicProfileUse
 
     return {
       name: clinic.name,
+      avatar: clinicAdmin?.avatar ?? null,
       description: clinic.description,
       address: clinic.address ?? null,
       city: clinic.city ?? null,
@@ -116,6 +120,7 @@ export class GetPublicClinicProfileUseCase implements IGetPublicClinicProfileUse
           doctorUserId: doctor.userId,
         }),
         doctorName: `${doctor.firstName} ${doctor.lastName}`,
+        avatar: clinicUsers.find((user) => user.id === doctor.userId)?.avatar ?? null,
         professionalTitle: doctor.professionalTitle,
         specializations: doctor.specializations,
         consultationFee: doctor.consultationFee!,

@@ -11,6 +11,10 @@ export interface IConsultationRepository {
     id: string,
     patientUserId: string,
   ): Promise<ConsultationRecord | null>;
+  findCompletedForAppointmentAndPatient(
+    appointmentId: string,
+    patientUserId: string,
+  ): Promise<ConsultationRecord | null>;
   create(record: ConsultationRecord): Promise<ConsultationRecord>;
   saveDraft(
     id: string,

@@ -9,6 +9,19 @@ export type AppointmentPaymentStatus = { appointmentId: string; paymentStatus: s
 export type BookingStatus = { bookingIntentId: string; paymentStatus: string; appointmentStatus: 'CONFIRMED' | 'NOT_CONFIRMED'; appointmentId: string | null; reviewRequired: boolean; reviewReason: string | null };
 export type BookingOrder = { bookingIntentId: string; orderId: string; amountMinor: number; currency: string; keyId: string; mode: 'MOCK' | 'RAZORPAY' | 'WALLET'; status: string; appointmentId?: string | null; appointmentStatus?: 'CONFIRMED' | 'NOT_CONFIRMED'; paymentStatus?: string; reviewRequired?: boolean; reviewReason?: string | null };
 export type PatientPrescription = { consultationId: string; doctorName: string; clinicName: string; appointmentId: string | null; visitDate: string; visitStartTime: string | null; visitEndTime: string | null; chiefComplaint: string; diagnoses: string[]; prescribedAt: string; prescriptions: Array<{ medicine: string; dosage: string; frequency: string; duration: string; instructions: string }> };
+export type PatientAppointmentOutcome = {
+  consultationId: string;
+  completedAt: string | null;
+  visitDate: string;
+  chiefComplaint: string;
+  symptoms: string[];
+  examinationFindings: string;
+  diagnoses: Array<{ diagnosis: string; affectedTeeth: string[]; severity: string; remarks: string }>;
+  treatmentRecommendations: Array<{ procedure: string; affectedTeeth: string[]; estimatedCost: number | null; numberOfSessions: number | null; instructions: string }>;
+  prescriptions: Array<{ medicine: string; dosage: string; frequency: string; duration: string; instructions: string }>;
+  followUps: Array<{ id: string; scheduledAt: string; timeZone: string; reason: string; notes: string; status: string }>;
+  treatmentPlans: Array<{ id: string; title: string; diagnosis: string; status: string; procedures: Array<{ procedure: string; affectedTeeth: string[]; estimatedCost: number | null; requiredSessions: number | null; instructions: string }> }>;
+};
 
 export const appointmentService = {
   createBookingPaymentOrder: async (input: { listingId: string; date: string; startsAt: string; paymentMethod: 'RAZORPAY' | 'WALLET' }, idempotencyKey: string) => {
@@ -55,6 +68,11 @@ export const appointmentService = {
   get: async (appointmentId: string) => {
     const response = await http.get<ApiEnvelope<PatientAppointment>>(API_ROUTES.PATIENT.APPOINTMENT_BY_ID(appointmentId));
     if (!response.data.data) throw new Error('Appointment was not returned.');
+    return response.data.data;
+  },
+  getOutcome: async (appointmentId: string) => {
+    const response = await http.get<ApiEnvelope<PatientAppointmentOutcome | null>>(API_ROUTES.PATIENT.APPOINTMENT_OUTCOME(appointmentId));
+    if (response.data.data === undefined) throw new Error('Visit outcome was not returned.');
     return response.data.data;
   },
   createPaymentOrder: async (appointmentId: string) => {

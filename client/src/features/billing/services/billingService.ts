@@ -37,13 +37,13 @@ export const billingService = {
     if (!result.data) throw new Error('Cancellation review was not returned.');
     return result.data;
   },
-  async patientWallet() {
+  async patientWallet(page = 1, limit = 50) {
     const [balance, ledger] = await Promise.all([
       api.get<Envelope<WalletBalance>>(API_ROUTES.PATIENT.WALLET),
-      api.get<Envelope<WalletLedgerEntry[]>>(`${API_ROUTES.PATIENT.WALLET_LEDGER}?page=1&limit=50`),
+      api.get<Envelope<WalletLedgerEntry[]>>(`${API_ROUTES.PATIENT.WALLET_LEDGER}?${query({ page, limit })}`),
     ]);
     if (!balance.data) throw new Error('Wallet balance was not returned.');
-    return { balance: balance.data, entries: ledger.data ?? [], meta: ledger.meta ?? { page: 1, limit: 50, totalItems: 0, totalPages: 0 } };
+    return { balance: balance.data, entries: ledger.data ?? [], meta: ledger.meta ?? { page, limit, totalItems: ledger.data?.length ?? 0, totalPages: ledger.data?.length ? 1 : 0 } };
   },
   async refunds(filters: { page: number; limit: number; status: string }) {
     const result = await api.get<Envelope<Refund[]>>(`${API_ROUTES.BILLING.SUPER_ADMIN_REFUNDS}?${query(filters)}`);

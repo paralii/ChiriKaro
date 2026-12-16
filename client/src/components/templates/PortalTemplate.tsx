@@ -6,7 +6,7 @@ export function PortalTemplate({ sidebar, topbar, children }: { sidebar: ReactNo
       {sidebar}
       <main className="min-h-screen min-w-0 bg-page max-md:min-h-0">
         {topbar}
-        <div className="mx-auto w-full max-w-310 px-4 py-6 sm:px-6 sm:py-7 lg:px-8 lg:py-8 xl:px-10">{children}</div>
+        <div className="mx-auto w-full max-w-390 px-4 py-6 sm:px-6 sm:py-7 lg:px-8 lg:py-8 xl:px-6">{children}</div>
       </main>
     </div>
   );

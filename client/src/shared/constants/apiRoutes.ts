@@ -202,6 +202,7 @@ export const API_ROUTES = {
     HEALTH_RECORDS: "/patient/health-records",
     HEALTH_RECORD: (id: string) => `/patient/health-records/${encodeURIComponent(id)}`,
     APPOINTMENT_BY_ID: (appointmentId: string) => `/patient/appointments/${encodeURIComponent(appointmentId)}`,
+    APPOINTMENT_OUTCOME: (appointmentId: string) => `/patient/appointments/${encodeURIComponent(appointmentId)}/outcome`,
     APPOINTMENT_CANCEL: (appointmentId: string) => `/patient/appointments/${encodeURIComponent(appointmentId)}/cancel`,
     APPOINTMENT_RESCHEDULE: (appointmentId: string) => `/patient/appointments/${encodeURIComponent(appointmentId)}/reschedule`,
     APPOINTMENT_PAYMENT_ORDER: (appointmentId: string) => `/patient/appointments/${encodeURIComponent(appointmentId)}/payment/order`,

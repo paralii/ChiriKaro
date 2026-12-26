@@ -106,10 +106,15 @@ export default function ClinicSetupPage() {
   }, { success: 'Clinic setup submitted for verification.', fallback: 'Could not submit clinic setup.' });
 
   const documents = Array.isArray(profile?.documents)
-    ? profile.documents.filter((document) => document && typeof document === 'object' && typeof document.documentType === 'string' && document.documentType.trim().length > 0).map((document) => ({
-      ...document,
-      documentType: document.documentType.replaceAll('_', ' '),
-    }))
+    ? profile.documents.flatMap((document, index) => {
+      if (!document || typeof document !== 'object') return [];
+      const documentType = typeof document.documentType === 'string' ? document.documentType.trim() : '';
+      // Older production responses can omit documentType even though the stored
+      // document is valid. Keep the entry visible and let the user select its type.
+      const fallbackType = ['Clinic registration', 'Operating license', 'Insurance certificate', 'Other'][index];
+      const type = documentType || (profile.documents.length === 1 ? fallbackType : 'Uploaded clinic document');
+      return [{ ...document, documentType: type.replaceAll('_', ' ') }];
+    })
     : [];
   const reviewPending = profile?.setupStatus === 'PENDING_VERIFICATION';
   const clinicApproved = profile?.setupStatus === 'VERIFIED' || profile?.status === 'APPROVED';
